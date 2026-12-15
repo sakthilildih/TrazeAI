@@ -9,7 +9,9 @@ import { useNow } from '../../lib/hooks'
 import { osdStamp } from '../../lib/format'
 import { cx } from '../../lib/cx'
 import { Button, ProvenanceBadge } from '../ui/primitives'
-import { RoadScene } from './RoadScene'
+import { CctvView } from '../cctv/CctvView'
+import type { LedContent } from '../led/matrix'
+import empty from '../../assets/stills/cctv-empty.webp'
 
 export type PlayerMode = 'simulation' | 'footage'
 
@@ -62,7 +64,7 @@ function SpeedSign({ kmh, compact }: { kmh: number; compact?: boolean }) {
     <span
       title={`Speed limit for this camera: ${kmh} km/h`}
       className={cx(
-        'numeral flex items-center justify-center rounded-full bg-white text-[#111] shadow-[0_2px_8px_rgb(0_0_0/0.5)]',
+        'numeral flex aspect-square shrink-0 items-center justify-center rounded-full bg-white text-[#111] shadow-[0_2px_8px_rgb(0_0_0/0.5)]',
         compact ? 'size-9 border-[4px] text-[15px]' : 'size-12 border-[5px] text-[21px]',
       )}
       style={{ borderColor: '#d8262c' }}
@@ -73,9 +75,10 @@ function SpeedSign({ kmh, compact }: { kmh: number; compact?: boolean }) {
   )
 }
 
-/* ------------------------------------------------------- simulation view */
+/* ------------------------------------------------------------- flat view */
 
-function SimulationView({ sim, paused, compact }: { sim: Simulation; paused: boolean; compact?: boolean }) {
+/** The simulation in 2D, for browsers without WebGL. */
+function FlatView({ sim, paused, compact }: { sim: Simulation; paused: boolean; compact?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pausedRef = useRef(paused)
@@ -133,7 +136,7 @@ function SimulationView({ sim, paused, compact }: { sim: Simulation; paused: boo
 
   return (
     <div ref={wrapRef} className="absolute inset-0">
-      <RoadScene className="absolute inset-0 size-full" />
+      <img src={empty} alt="" className="absolute inset-0 size-full object-cover" />
       <canvas ref={canvasRef} className="absolute inset-0 size-full" />
     </div>
   )
@@ -446,13 +449,13 @@ function FootageView({
         />
         <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" />
         <div className="osd pointer-events-none absolute top-3 left-4 text-[13px]">{cameraName}</div>
-        <div className="pointer-events-none absolute bottom-14 left-4 inline-flex items-center gap-1.5 rounded bg-black/75 px-2 py-1 text-[12.5px] font-semibold text-fg">
+        <div className="pointer-events-none absolute bottom-14 left-4 inline-flex items-center gap-1.5 rounded bg-black/75 px-2 py-1 text-[12.5px] font-semibold text-white">
           <EyeOff aria-hidden className="size-3.5" />
           Faces and plates masked: public sample footage
         </div>
         <div className="absolute top-2.5 right-3 flex max-w-[60%] flex-col items-end gap-1.5">
-          <span className="rounded bg-black/70 px-2 py-1 text-[12px] text-fg-2">{localVideo ? localVideo.name : 'Demo footage'}</span>
-          <span className={cx('rounded bg-black/70 px-2 py-1 text-[12px]', det.status === 'error' ? 'text-warning' : 'text-fg-2')}>
+          <span className="rounded bg-black/70 px-2 py-1 text-[12px] text-white">{localVideo ? localVideo.name : 'Demo footage'}</span>
+          <span className={cx('rounded bg-black/70 px-2 py-1 text-[12px]', det.status === 'error' ? 'text-marigold' : 'text-white')}>
             {detNote}
           </span>
           {det.status === 'ready' && det.file.simulated ? (
@@ -467,7 +470,7 @@ function FootageView({
     const dur = det.file.source.duration_s
     return (
       <div className="absolute inset-0">
-        <RoadScene className="absolute inset-0 size-full" />
+        <img src={empty} alt="" className="absolute inset-0 size-full object-cover" />
         <canvas ref={canvasRef} className="absolute inset-0 size-full" />
         <Osd
           cameraName={cameraName}
@@ -475,7 +478,7 @@ function FootageView({
           badge={
             <div className="flex items-center gap-2">
               <ProvenanceBadge kind="simulated" />
-              <span className="rounded bg-black/65 px-2 py-0.5 text-[12.5px] text-fg">
+              <span className="rounded bg-black/65 px-2 py-0.5 text-[12.5px] text-white">
                 Sample detections JSON over a drawing of the scene. No video loaded.
               </span>
             </div>
@@ -488,7 +491,7 @@ function FootageView({
           <span className="osd tabular rounded bg-black/60 px-2 py-1 text-[12px]">
             {previewT.toFixed(1)} / {dur.toFixed(1)} s
           </span>
-          <Button size="sm" variant="ghost" onClick={() => setPreview(false)}>
+          <Button size="sm" variant="secondary" onClick={() => setPreview(false)}>
             Close preview
           </Button>
         </div>
@@ -497,9 +500,9 @@ function FootageView({
   }
 
   return (
-    <div className="hatch-faint absolute inset-0 flex items-center justify-center bg-ink-0">
-      <RoadScene className="absolute inset-0 size-full opacity-[0.13] grayscale" />
-      <div className="relative max-w-[520px] rounded-[12px] border border-line-strong bg-ink-1/95 px-7 py-6 shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
+    <div className="hatch-faint absolute inset-0 flex items-center justify-center bg-ink-0 max-sm:relative">
+      <img src={empty} alt="" className="absolute inset-0 size-full object-cover opacity-[0.13] grayscale" />
+      <div className="relative max-w-[520px] rounded-[12px] border border-line-strong bg-ink-1/95 px-7 py-6 max-sm:m-3 max-sm:px-4 max-sm:py-4 shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-ink-3 text-fg-2">
             <VideoOff aria-hidden className="size-5" />
@@ -562,7 +565,7 @@ function FilePick({
 /* --------------------------------------------------------------- player */
 
 /**
- * Live player. "simulation": synthetic road users drawn over an SVG road, labelled SIMULATION.
+ * Live player. "simulation": synthetic road users on the 3D street, labelled SIMULATION.
  * "footage": a <video> (VITE_DEMO_VIDEO_URL or a local file) with a canvas overlay drawn from a
  * detections JSON (trazeai.detections/v1) synced to the video's presentation time.
  */
@@ -570,6 +573,7 @@ export function VideoOverlayPlayer({
   mode,
   sim,
   paused,
+  led,
   cameraName,
   speedLimitKmh,
   compact,
@@ -579,6 +583,8 @@ export function VideoOverlayPlayer({
   mode: PlayerMode
   sim: Simulation
   paused: boolean
+  /** What the LED board in the picture shows. Must be a stable object, see CctvView. */
+  led: LedContent
   cameraName: string
   speedLimitKmh: number
   compact?: boolean
@@ -588,13 +594,18 @@ export function VideoOverlayPlayer({
 }) {
   return (
     <div
-      className={cx('relative aspect-video w-full overflow-hidden rounded-[10px] bg-black ring-1 ring-line', className)}
+      className={cx(
+        'relative aspect-video w-full overflow-hidden rounded-[10px] bg-black ring-1 ring-line',
+        // on a phone the "open a file" card is taller than the picture
+        mode === 'footage' && 'max-sm:aspect-auto max-sm:min-h-[56vw]',
+        className,
+      )}
       role="region"
       aria-label={mode === 'simulation' ? `Simulated view of ${cameraName}` : `Footage view of ${cameraName}`}
     >
       {mode === 'simulation' ? (
         <>
-          <SimulationView sim={sim} paused={paused} compact={compact} />
+          <CctvView sim={sim} paused={paused} led={led} compact={compact} fallback={<FlatView sim={sim} paused={paused} compact={compact} />} />
           <Osd
             cameraName={cameraName}
             speedLimitKmh={speedLimitKmh}
@@ -603,7 +614,7 @@ export function VideoOverlayPlayer({
               <div className="flex items-center gap-2">
                 <ProvenanceBadge kind="simulation" size={compact ? 'sm' : 'md'} />
                 {!compact ? (
-                  <span className="rounded bg-black/60 px-2 py-0.5 text-[12.5px] text-fg">
+                  <span className="rounded bg-black/60 px-2 py-0.5 text-[12.5px] text-white">
                     Synthetic road users drawn in the browser. Not real footage.
                   </span>
                 ) : null}

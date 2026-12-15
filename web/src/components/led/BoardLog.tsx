@@ -88,9 +88,9 @@ export function BoardLog({ displays, onRetracted }: { displays: BoardDisplay[]; 
                     <td className="px-2 py-2.5">
                       <span
                         className={cx(
-                          'font-mono text-[12.5px] tracking-[0.03em]',
+                          'inline-block rounded-[5px] bg-asphalt px-2 py-0.5 font-mono text-[12.5px] tracking-[0.03em]',
                           d.tone === 'red' ? 'text-[#ff8a80]' : d.tone === 'amber' ? 'text-[#ffc56b]' : 'text-[#7ff5bd]',
-                          d.status === 'retracted' && 'line-through decoration-fg-2',
+                          d.status === 'retracted' && 'line-through decoration-white',
                         )}
                       >
                         {d.lines.join(' / ')}
@@ -159,7 +159,7 @@ export function BoardLog({ displays, onRetracted }: { displays: BoardDisplay[]; 
         }
       >
         {confirm ? (
-          <p className="rounded-md bg-ink-0 px-3 py-2 font-mono text-[13px] tracking-[0.04em] text-[#ff8a80]">{confirm.lines.join(' / ')}</p>
+          <p className="rounded-md bg-asphalt px-3 py-2 font-mono text-[13px] tracking-[0.04em] text-[#ff8a80]">{confirm.lines.join(' / ')}</p>
         ) : null}
       </Dialog>
     </section>

@@ -130,7 +130,7 @@ export function BoardPolicyPanel({ policy, footageOverride }: { policy: BoardPol
                   draft.photo === v ? (v === 'faces_visible' ? 'border-warning/60 bg-warning/8' : 'border-info/55 bg-info/8') : 'border-line',
                 )}
               >
-                <input type="radio" name="photo-mode" checked={draft.photo === v} onChange={() => set('photo', v)} className="accent-[#5da9ff]" />
+                <input type="radio" name="photo-mode" checked={draft.photo === v} onChange={() => set('photo', v)} className="accent-asphalt" />
                 <span className="flex-1 text-fg">
                   {PHOTO_LABEL[v]}
                   {v === 'faces_blurred' ? <span className="text-fg-2"> (default)</span> : null}
@@ -165,7 +165,7 @@ export function BoardPolicyPanel({ policy, footageOverride }: { policy: BoardPol
                 step={0.01}
                 value={draft.min_confidence}
                 onChange={(e) => set('min_confidence', Number(e.target.value))}
-                className="w-32 accent-[#5da9ff]"
+                className="w-32 accent-asphalt"
                 aria-valuetext={draft.min_confidence.toFixed(2)}
               />
               <span className="tabular w-10 text-fg">{draft.min_confidence.toFixed(2)}</span>
@@ -193,7 +193,7 @@ export function BoardPolicyPanel({ policy, footageOverride }: { policy: BoardPol
                     draft.response_mode === v ? 'border-info/55 bg-info/8' : 'border-line',
                   )}
                 >
-                  <input type="radio" name="response-mode" checked={draft.response_mode === v} onChange={() => set('response_mode', v)} className="accent-[#5da9ff]" />
+                  <input type="radio" name="response-mode" checked={draft.response_mode === v} onChange={() => set('response_mode', v)} className="accent-asphalt" />
                   <span className="numeral w-4 text-[15px] text-fg-3">{i + 1}</span>
                   <span className="flex-1 text-fg">{RESPONSE_LABEL[v]}</span>
                   {IS_MOCK && i > 0 ? <ProvenanceBadge kind="simulated" size="sm" /> : null}

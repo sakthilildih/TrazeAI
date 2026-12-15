@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { EyeOff, Pause, Play, Siren } from 'lucide-react'
 import { api, demo } from '../api'
 import type { BoardDisplay, LedMessage, TrazeEvent } from '../api/types'
@@ -7,14 +7,15 @@ import { CAM01_TODAY_BASELINE } from '../api/mock/data'
 import { LedController, ledForEvent, positiveMessages, type BoardItem } from '../lib/led'
 import { confirmationGate, defaultBoardPolicy, plateForBoard } from '../lib/boardPolicy'
 import { toIsoIst } from '../lib/format'
+import { useImage } from '../lib/image'
 import { useNow, useReducedMotion } from '../lib/hooks'
 import { onLedMessage } from '../store/events'
 import { useBoard } from '../store/board'
 import { useCameras } from '../store/cameras'
 import { pushToast } from '../store/toasts'
 import { VideoOverlayPlayer, type FootageFlag, type PlayerMode } from '../components/video/VideoOverlayPlayer'
-import { LedSign } from '../components/led/LedSign'
-import { BoardPhoto } from '../components/led/BoardPhoto'
+import { LedPanel } from '../components/led/LedMatrix'
+import type { LedContent } from '../components/led/matrix'
 import { BoardPolicyPanel } from '../components/led/BoardPolicyPanel'
 import { BoardLog } from '../components/led/BoardLog'
 import { EventFeed } from '../components/events/EventFeed'
@@ -35,7 +36,7 @@ function Legend() {
     ['Tracked', OVERLAY_COLOURS.neutral, 'bracket'],
   ]
   return (
-    <ul aria-label="Overlay colours" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-fg-2">
+    <ul aria-label="Overlay colours" className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-[8px] bg-asphalt px-3.5 py-2 text-[13px] text-white">
       {items.map(([label, colour, kind]) => (
         <li key={label} className="flex items-center gap-1.5">
           <svg aria-hidden viewBox="0 0 14 14" className="size-3.5">
@@ -234,6 +235,12 @@ export default function LivePage() {
   const speedLimit = camera?.speed_limit_kmh ?? 40
   const footage = mode === 'footage'
   const photoPanel = policy.photo !== 'off'
+  const boardPhoto = useImage(ledMsg.photo?.url ?? null)
+  // one object per message: the board in the 3D picture wipes whenever it gets a new one
+  const boardContent = useMemo<LedContent>(
+    () => ({ lines: ledMsg.lines, tone: ledMsg.tone, kind: ledMsg.kind, photo: boardPhoto, panel: photoPanel, speedLimit }),
+    [ledMsg, boardPhoto, photoPanel, speedLimit],
+  )
   const camName = camera?.name ?? 'Demo Camera 01'
 
   return (
@@ -245,6 +252,7 @@ export default function LivePage() {
               mode={mode}
               sim={sim}
               paused={paused}
+              led={boardContent}
               cameraName={camName}
               speedLimitKmh={speedLimit}
               onFootageFlag={onFootageFlag}
@@ -278,40 +286,42 @@ export default function LivePage() {
                 {crashCooldown > 0 && stagedAt > 0 ? `Crash staged (${crashCooldown} s)` : 'Stage a crash (demo)'}
               </Button>
             ) : null}
-            <div className="ml-auto">
-              <Legend />
-            </div>
           </div>
+          <Legend />
 
-          <LedSign
-            className="max-w-[900px]"
-            message={ledMsg}
-            photoPanel={photoPanel}
-            photoKey={ledMsg.photo ? (ledMsg.event_id ?? ledMsg.photo.url) : ledMsg.kind}
-            photo={ledMsg.photo ? <BoardPhoto photo={ledMsg.photo} /> : undefined}
-            speedLimit={speedLimit}
-            badge={ledMsg.demo ? <ProvenanceBadge kind="demo_value" size="sm" title="The helmet rate comes from the simulation's rider counter plus a demo baseline. Not a measured result." /> : undefined}
-            caption={
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>On-screen copy of LED board 01 beside {camName}.</span>
-                {footage ? (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-                    <EyeOff aria-hidden className="size-3.5" />
-                    Faces and plates masked: public sample footage
-                  </span>
-                ) : (
-                  <span>
-                    Plate: {PLATE_LABEL[policy.plate].toLowerCase()}. Photo: {PHOTO_LABEL[policy.photo].toLowerCase()}
-                    {photoPanel && demo ? ' (an illustration in this demo)' : ''}.
-                  </span>
-                )}
-                {ledMsg.demo ? <span>The helmet rate is a demo value from the simulation&apos;s rider counter.</span> : null}
-              </span>
-            }
-          />
+          <div className="grid items-center gap-x-6 gap-y-3 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <LedPanel content={boardContent} />
+            <section aria-labelledby="board-now" className="text-[14px] leading-snug text-fg-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 id="board-now" className="panel-title">
+                  On the board now
+                </h2>
+                {ledMsg.demo ? (
+                  <ProvenanceBadge
+                    kind="demo_value"
+                    size="sm"
+                    title="The helmet rate comes from the simulation's rider counter plus a demo baseline. Not a measured result."
+                  />
+                ) : null}
+              </div>
+              <p className="mt-1.5">On-screen copy of LED board 01 beside {camName}.</p>
+              {footage ? (
+                <p className="mt-1 flex items-start gap-1.5 font-semibold text-fg">
+                  <EyeOff aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  Faces and plates masked: public sample footage
+                </p>
+              ) : (
+                <p className="mt-1">
+                  Plate: {PLATE_LABEL[policy.plate].toLowerCase()}. Photo: {PHOTO_LABEL[policy.photo].toLowerCase()}
+                  {photoPanel && demo ? ' (an illustration in this demo)' : ''}.
+                </p>
+              )}
+              {ledMsg.demo ? <p className="mt-1">The helmet rate is a demo value from the simulation&apos;s rider counter.</p> : null}
+            </section>
+          </div>
         </div>
 
-        <EventFeed cameraId={CAMERA_ID} className="xl:sticky xl:top-[76px] xl:h-[calc(100vh-96px)]" />
+        <EventFeed cameraId={CAMERA_ID} className="xl:sticky xl:top-[97px] xl:h-[calc(100vh-121px)]" />
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">

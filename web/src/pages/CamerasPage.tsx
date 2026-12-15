@@ -9,7 +9,7 @@ import { EXAMPLE_CALIBRATION, FRAME, SIM_CAMERA, groundHomographies, projectGrou
 import { fmtDateTime, toIsoIst } from '../lib/format'
 import { useElementSize } from '../lib/hooks'
 import { cx } from '../lib/cx'
-import { RoadScene } from '../components/video/RoadScene'
+import empty from '../assets/stills/cctv-empty.webp'
 import { Button, ProvenanceBadge, Segmented, StatusPill } from '../components/ui/primitives'
 
 type Tool = 'calibrate' | 'measure' | 'zones'
@@ -309,7 +309,7 @@ function CameraEditor({ camera }: { camera: Camera }) {
         </div>
 
         <div ref={frameRef} className="relative aspect-video w-full overflow-hidden rounded-[10px] bg-black ring-1 ring-line">
-          <RoadScene className="absolute inset-0 size-full" />
+          <img src={empty} alt="" className="absolute inset-0 size-full object-cover" />
           <svg
             ref={svgRef}
             viewBox={`0 0 ${FRAME.width} ${FRAME.height}`}

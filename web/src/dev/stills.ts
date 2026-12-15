@@ -184,6 +184,12 @@ function firstFrame(w: number, h: number, dpr: number, screen: [number, number],
 }
 
 const PICTURES: Record<string, () => HTMLCanvasElement> = {
+  // the simulated junction with no traffic, shown while the live page loads
+  'cctv-empty': () => {
+    setBoard(CALM)
+    cast.clear()
+    return shoot(1920, 1080, SIM_CAMERA, [0, SIM_CAMERA.y + 36, 0], 42, null)
+  },
   // the opening view is at scale 1 on these two screens
   'first-wide': () => firstFrame(1800, 1110, 1, [1440, 900], 1800 * 0.62, 1110 * 0.645),
   'first-tall': () => firstFrame(505, 880, 2, [390, 846], 190, 410),
