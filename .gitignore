@@ -3,6 +3,7 @@ data/
 models/
 samples/
 logs/
+runs/
 .venv/
 node_modules/
 dist/
