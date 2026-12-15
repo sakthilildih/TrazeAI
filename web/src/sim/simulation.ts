@@ -19,7 +19,7 @@ import type {
   VehicleClass,
 } from '../api/types.ts'
 import { createRng, type Rng } from '../lib/rng.ts'
-import { FRAME, LANES, ROAD, SIM_CAMERA, project, type CameraModel } from '../lib/scene.ts'
+import { FRAME, LANES, ROAD, SIM_CAMERA, behindBoard, project, type CameraModel } from '../lib/scene.ts'
 
 export type AgentKind = VehicleClass | 'person'
 
@@ -72,6 +72,8 @@ export interface Agent {
   counted: boolean
   zebraChecked: boolean
   state: 'moving' | 'crashing' | 'down' | 'standing'
+  /** Moved by the page, not by the simulation (the rider on the front page). */
+  guest?: boolean
   ped?: {
     phase: 'waiting' | 'crossing' | 'leaving' | 'crowd'
     wait: number
@@ -122,6 +124,13 @@ export interface SimOptions {
   baseline?: { riders: number; helmeted: number }
   /** First plate district used by the scripted rider (the LED example in the brief uses TN 74). */
   featuredDistrict?: string
+  /** Where traffic on the left carriageway appears, and where approaching traffic leaves. */
+  entryY?: number
+  exitY?: number
+  /** Lanes (by index in LANES) that get no traffic. */
+  closedLanes?: number[]
+  /** Everyone gives way at the crossing and keeps to the right side of the road. */
+  polite?: boolean
 }
 
 const DIMS: Record<AgentKind, { L: number; W: number; H: number }> = {
@@ -176,12 +185,20 @@ export class Simulation {
   private crashEmitted = false
   private crowdSpawned = false
   private featuredDistrict: string
+  private entryY: number
+  private exitY: number
+  private closedLanes: number[]
+  private polite: boolean
 
   constructor(opts: SimOptions = {}) {
     this.rng = createRng(opts.seed ?? 20261215)
     this.camera = opts.camera ?? SIM_CAMERA
     this.speedLimitKmh = opts.speedLimitKmh ?? ROAD.speedLimitKmh
     this.featuredDistrict = opts.featuredDistrict ?? '74'
+    this.entryY = opts.entryY ?? 6
+    this.exitY = opts.exitY ?? 2
+    this.closedLanes = opts.closedLanes ?? []
+    this.polite = opts.polite ?? false
     this.laneTimers = LANES.map(() => this.rng.range(0, 1.5))
     const warmup = opts.warmup ?? 0
     if (warmup > 0) {
@@ -270,7 +287,7 @@ export class Simulation {
       riders: [],
       phone: false,
       wrongSide: false,
-      willYield: this.rng.chance(0.7),
+      willYield: this.rng.chance(0.7) || this.polite,
       plate: kind === 'bicycle' || kind === 'person' ? null : this.makePlate(),
       conf: this.rng.range(0.78, 0.97),
       speedSamples: [],
@@ -332,9 +349,10 @@ export class Simulation {
 
   private spawn(dt: number) {
     LANES.forEach((lane, i) => {
+      if (this.closedLanes.includes(i)) return
       this.laneTimers[i] -= dt
       if (this.laneTimers[i] > 0) return
-      const entryY = lane.dir === 1 ? 6 : 240
+      const entryY = lane.dir === 1 ? this.entryY : 240
       if (!this.laneEntryClear(i, entryY)) {
         this.laneTimers[i] = 0.4
         return
@@ -371,7 +389,7 @@ export class Simulation {
     }
 
     this.wrongTimer -= dt
-    if (this.wrongTimer <= 0) {
+    if (this.wrongTimer <= 0 && !this.polite) {
       this.spawnWrongSide(this.rng.range(70, 110))
       this.wrongTimer = this.rng.range(45, 75)
     }
@@ -407,6 +425,21 @@ export class Simulation {
     a.speed = a.desired
     this.agents.push(a)
     return a
+  }
+
+  /** Adds a two-wheeler that the caller moves itself. Other traffic and the overlay see it. */
+  addGuest(x: number, y: number): Agent {
+    const a = this.makeAgent('two_wheeler', null, y, { x, laneX: x, dir: 1, heading: 0, guest: true, riders: this.makeRiders(1, [true]), conf: 0.94 })
+    a.speed = 0
+    a.decided = true
+    a.counted = true
+    this.agents.push(a)
+    return a
+  }
+
+  /** Sends someone across the zebra now. */
+  addPedestrian(side: -1 | 1, wait = 0): Agent {
+    return this.spawnPedestrian(side, wait)
   }
 
   /* --------------------------------------------------------------- script */
@@ -548,7 +581,7 @@ export class Simulation {
 
   private tryLaneChange(a: Agent) {
     a.laneCooldown = 3.5
-    const lanes = LANES.filter((l) => l.dir === a.dir)
+    const lanes = LANES.filter((l, i) => l.dir === a.dir && !this.closedLanes.includes(i))
     const current = lanes.reduce((m, l) => (Math.abs(l.x - a.laneX) < Math.abs(m.x - a.laneX) ? l : m))
     const other = lanes.find((l) => l !== current)
     if (!other) return
@@ -588,7 +621,7 @@ export class Simulation {
 
   private updateVehicles(dt: number) {
     for (const a of this.agents) {
-      if (a.kind === 'person') continue
+      if (a.kind === 'person' || a.guest) continue
       if (a.state === 'down') {
         a.speed = 0
         continue
@@ -719,7 +752,7 @@ export class Simulation {
 
   private perceive() {
     for (const a of this.agents) {
-      if (a.kind === 'person') continue
+      if (a.kind === 'person' || a.guest) continue
       const inZone = a.y > 8.5 && a.y < 75
       // Speed: ground displacement, median-smoothed (PRD F3).
       if (a.y > 8 && a.y < 90 && a.state === 'moving') {
@@ -989,12 +1022,12 @@ export class Simulation {
 
   private cleanup() {
     this.agents = this.agents.filter((a) => {
-      if (a === this.crashActive) return true
+      if (a === this.crashActive || a.guest) return true
       if (a.kind === 'person') {
         if (a.state === 'down' || a.ped?.phase === 'crowd') return true
         return a.y > 5 && a.y < 80
       }
-      return a.dir === 1 ? a.y < 260 : a.y > 2
+      return a.dir === 1 ? a.y < 260 : a.y > this.exitY
     })
   }
 
@@ -1027,15 +1060,19 @@ export class Simulation {
     return pts
   }
 
-  /** Overlay frame in the DetectionFrame format (source pixels of a 1920x1080 frame). */
-  frame(): DetectionFrame {
+  /**
+   * Overlay frame in the DetectionFrame format, in pixels of the camera's frame (1920x1080 unless
+   * another camera and size are given). Road users hidden behind the LED board are left out.
+   */
+  frame(cam: CameraModel = this.camera, size: { width: number; height: number } = FRAME): DetectionFrame {
     const objects: DetectedObject[] = []
     for (const a of this.agents) {
       if (a.y > 140 || a.y < 6) continue
-      const bbox = this.bboxOf(a)
+      if (behindBoard(cam, a.x, a.y, a.H * 0.5)) continue
+      const bbox = this.bboxOf(a, cam)
       if (!bbox) continue
       const [x1, y1, x2, y2] = bbox
-      if (y2 - y1 < 7 || x2 < 0 || x1 > FRAME.width || y1 > FRAME.height) continue
+      if (y2 - y1 < 7 || x2 < 0 || x1 > size.width || y1 > size.height) continue
       const obj: DetectedObject = {
         track_id: a.id,
         cls: a.kind,
@@ -1049,7 +1086,7 @@ export class Simulation {
         obj.riders = a.riders.map((r, i) => ({
           seat: r.seat,
           helmet: r.decided,
-          bbox: this.headBox(a, i) ?? undefined,
+          bbox: this.headBox(a, i, cam) ?? undefined,
         }))
         if (!a.decided && a.voteFrames > 0) {
           const agreeing = a.riders.reduce(
@@ -1068,13 +1105,13 @@ export class Simulation {
     return { t: round(this.t, 2), objects }
   }
 
-  bboxOf(a: Agent): [number, number, number, number] | null {
+  bboxOf(a: Agent, cam: CameraModel = this.camera): [number, number, number, number] | null {
     let x1 = Infinity
     let y1 = Infinity
     let x2 = -Infinity
     let y2 = -Infinity
     for (const [X, Y, Z] of this.boxCorners(a)) {
-      const p = project(this.camera, X, Y, Z)
+      const p = project(cam, X, Y, Z)
       if (!p) return null
       x1 = Math.min(x1, p.u)
       y1 = Math.min(y1, p.v)
@@ -1086,15 +1123,15 @@ export class Simulation {
 
   /** World position of a rider's head (seat order along the bike). */
   headPos(a: Agent, i: number): [number, number, number] {
-    const offsets = [0.22, -0.28, -0.7]
-    const along = offsets[i] ?? -0.7
-    return [a.x + Math.sin(a.heading) * along, a.y + Math.cos(a.heading) * along, 1.6 - i * 0.03]
+    const offsets = [0.13, -0.3, -0.67]
+    const along = offsets[i] ?? -0.67
+    return [a.x + Math.sin(a.heading) * along, a.y + Math.cos(a.heading) * along, i === 0 ? 1.57 : 1.61]
   }
 
-  headBox(a: Agent, i: number): [number, number, number, number] | null {
+  headBox(a: Agent, i: number, cam: CameraModel = this.camera): [number, number, number, number] | null {
     const [X, Y, Z] = this.headPos(a, i)
-    const c = project(this.camera, X, Y, Z)
-    const top = project(this.camera, X, Y, Z + 0.17)
+    const c = project(cam, X, Y, Z)
+    const top = project(cam, X, Y, Z + 0.19)
     if (!c || !top) return null
     const r = Math.max(2, Math.abs(c.v - top.v))
     return [Math.round(c.u - r), Math.round(c.v - r), Math.round(c.u + r), Math.round(c.v + r)]

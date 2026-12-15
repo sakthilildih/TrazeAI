@@ -62,6 +62,21 @@ export const LANES = [
   { id: 'R-kerb', x: 5.85, dir: -1 as const },
 ]
 
+/**
+ * The public LED board: on a cantilever pole just past the crossing, facing riders who wait at the
+ * left stop line. 160 x 48 LEDs, 45 mm apart.
+ */
+export const BOARD = { x: -4.35, y: 22, z: 7.35, w: 7.2, h: 2.16, tilt: 0.06 } as const
+
+/** True when the board blocks the line of sight from the camera to a point on the road. */
+export function behindBoard(cam: CameraModel, X: number, Y: number, Z: number): boolean {
+  if (Y <= BOARD.y || cam.y >= BOARD.y) return false
+  const t = (BOARD.y - cam.y) / (Y - cam.y)
+  const x = cam.x + (X - cam.x) * t
+  const z = cam.z + (Z - cam.z) * t
+  return Math.abs(x - BOARD.x) < BOARD.w / 2 + 0.2 && Math.abs(z - BOARD.z) < BOARD.h / 2 + 0.2
+}
+
 export interface Projected {
   u: number
   v: number
