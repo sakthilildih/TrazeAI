@@ -1,48 +1,62 @@
 @import 'tailwindcss';
 
 /*
-  TRAZEAI design tokens
-  Colour carries meaning only:
-    violation  red    -> a rule was broken
-    warning    amber  -> risk / feedback (speed, near-miss, candidate)
-    safe       teal   -> compliant / resolved
-    info       blue   -> neutral information, focus
-    sim        lilac  -> DEMO / SIMULATED provenance (always with hatch + text)
+  TRAZEAI design tokens: the colours of an Indian road in daylight.
+
+    marigold   kerb paint and the sky of the 3D street: brand, attention, the current choice
+    asphalt    text, dark surfaces
+    sign blue  information, links, focus
+    violation  red     a rule was broken
+    warning    amber   risk or feedback (speed, near-miss, candidate)
+    safe       green   compliant, resolved
+    sim        violet  demo or simulated, always with a hatch and a word
+
+  One family, Archivo, used across its width axis: wide and heavy for headlines, normal for
+  reading, narrow for numerals and plates, like the lettering on signs and number plates.
 */
 @theme {
   --font-display: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-ink-0: #0d1215;
-  --color-ink-1: #131a1f;
-  --color-ink-2: #1a232a;
-  --color-ink-3: #223039;
-  --color-line: #263139;
-  --color-line-strong: #34424c;
+  --color-marigold: #ffc629;
+  --color-marigold-2: #ffd75e;
+  --color-marigold-3: #fff3cf;
+  --color-asphalt: #20242b;
+  --color-asphalt-2: #2d323c;
+  --color-asphalt-3: #414855;
+  --color-signblue: #0b57c4;
+  --color-signblue-2: #0946a0;
 
-  --color-fg: #edf1f3;
-  --color-fg-2: #a6b3bc;
-  --color-fg-3: #8593a0;
+  /* surfaces, from the page up */
+  --color-ink-0: #eef0f3;
+  --color-ink-1: #ffffff;
+  --color-ink-2: #f5f6f8;
+  --color-ink-3: #e2e6ec;
+  --color-line: #dce0e6;
+  --color-line-strong: #b3bbc6;
 
-  --color-violation: #ff6259;
-  --color-warning: #f7b23b;
-  --color-safe: #34d3a6;
-  --color-info: #5da9ff;
-  --color-sim: #bba2ff;
+  --color-fg: #20242b;
+  --color-fg-2: #4a515e;
+  --color-fg-3: #626a78;
 
-  /* deeper steps for chart marks on the dark surface (validated band) */
-  --color-violation-mark: #d94848;
-  --color-warning-mark: #cf9019;
-  --color-safe-mark: #1fb38b;
-  --color-info-mark: #338ced;
+  --color-violation: #c41c28;
+  --color-warning: #8a5200;
+  --color-safe: #0a7a49;
+  --color-info: #0b57c4;
+  --color-sim: #6a3fb5;
 
-  --color-road: #e9ede8;
-  --color-asphalt: #1b2226;
-  --color-led: #ff3b2f;
+  /* brighter steps for marks, dots and fills */
+  --color-violation-mark: #d9303a;
+  --color-warning-mark: #eba100;
+  --color-safe-mark: #12a065;
+  --color-info-mark: #2f7ce0;
 
-  --radius-panel: 10px;
-  --radius-control: 6px;
+  --color-road: #f6f7f4;
+  --color-led: #ff3a2c;
+
+  --radius-panel: 14px;
+  --radius-control: 8px;
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -56,18 +70,26 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-padding-top: 88px;
+    scroll-behavior: smooth;
   }
   body {
     min-height: 100vh;
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-info) 35%, transparent);
-    color: var(--color-fg);
+    background: var(--color-marigold);
+    color: var(--color-asphalt);
   }
   :focus-visible {
-    outline: 2px solid var(--color-info);
+    outline: 3px solid var(--color-info);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+  /* on dark and coloured blocks the blue ring would vanish */
+  .on-dark :focus-visible {
+    outline-color: var(--color-marigold);
+  }
+  .on-yellow :focus-visible {
+    outline-color: var(--color-asphalt);
   }
   button,
   [role='button'] {
@@ -77,26 +99,35 @@
     cursor: not-allowed;
   }
   dialog::backdrop {
-    background: rgb(5 8 10 / 0.72);
+    background: rgb(20 23 29 / 0.55);
   }
   input,
   select,
   textarea {
-    color-scheme: dark;
+    color-scheme: light;
   }
 }
 
-/* Display type: Archivo with its width axis. Headlines sit slightly condensed;
-   numerals go narrow and heavy, like painted road-marking letters. */
+/* Headlines: wide and heavy. */
+@utility headline {
+  font-family: var(--font-display);
+  font-stretch: 116%;
+  font-weight: 800;
+  letter-spacing: -0.024em;
+  line-height: 1;
+  text-wrap: balance;
+}
+/* Titles inside panels and pages. */
 @utility font-display {
   font-family: var(--font-display);
-  font-stretch: 88%;
-  font-optical-sizing: auto;
+  font-stretch: 106%;
+  letter-spacing: -0.008em;
 }
+/* Numerals, plates and sign lettering: narrow and heavy. */
 @utility numeral {
   font-family: var(--font-display);
-  font-stretch: 68%;
-  font-weight: 750;
+  font-stretch: 72%;
+  font-weight: 780;
   letter-spacing: -0.005em;
   line-height: 0.92;
 }
@@ -104,12 +135,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Painted kerb: the black and yellow blocks along every Indian road edge. */
+@utility kerb {
+  background-image: repeating-linear-gradient(90deg, var(--color-marigold) 0 48px, var(--color-asphalt) 48px 96px);
+}
+
 /* Provenance: diagonal hatch = not real (demo or simulated). */
 @utility hatch-sim {
   background-image: repeating-linear-gradient(
     135deg,
-    color-mix(in srgb, var(--color-sim) 20%, transparent) 0 5px,
-    transparent 5px 10px
+    color-mix(in srgb, var(--color-sim) 12%, transparent) 0 4px,
+    transparent 4px 8px
   );
 }
 @utility hatch-faint {
@@ -121,11 +157,7 @@
 }
 /* Zebra crossing bars = pedestrians. */
 @utility zebra {
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--color-road) 0 7px,
-    transparent 7px 13px
-  );
+  background-image: repeating-linear-gradient(90deg, var(--color-asphalt) 0 7px, transparent 7px 13px);
 }
 
 @layer components {
@@ -136,24 +168,19 @@
   }
   .panel-title {
     font-family: var(--font-display);
-    font-stretch: 88%;
-    font-weight: 650;
+    font-stretch: 106%;
+    font-weight: 700;
     font-size: 1.0625rem;
-    letter-spacing: 0.005em;
+    letter-spacing: -0.008em;
     color: var(--color-fg);
   }
-  .kicker {
-    font-size: 0.875rem;
-    color: var(--color-fg-2);
-  }
   .osd {
-    font-family: var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #f4f7f8;
-    text-shadow:
-      0 0 2px rgb(0 0 0 / 0.95),
-      0 1px 0 rgb(0 0 0 / 0.9);
+    font-family: var(--font-display);
+    font-stretch: 80%;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.85);
   }
   .link {
     color: var(--color-info);
@@ -180,44 +207,8 @@
   scrollbar-color: var(--color-line-strong) transparent;
 }
 
-/* Leaflet: dark control-room treatment of standard OSM tiles. Attribution stays visible. */
-.map-dark .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.35);
-}
-.map-dark.leaflet-container,
-.map-dark .leaflet-container {
-  background: #10171b;
-  font-family: var(--font-sans);
-}
-.map-dark .leaflet-control-attribution {
-  background: rgb(13 18 21 / 0.82);
-  color: var(--color-fg-2);
-  font-size: 11px;
-}
-.map-dark .leaflet-control-attribution a {
-  color: var(--color-info);
-}
-.map-dark .leaflet-bar a {
-  background: var(--color-ink-2);
-  color: var(--color-fg);
-  border-color: var(--color-line);
-}
-.map-dark .leaflet-bar a:hover {
-  background: var(--color-ink-3);
-}
-.map-dark .leaflet-tooltip {
-  background: var(--color-ink-2);
-  color: var(--color-fg);
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-  box-shadow: none;
-  font-size: 13px;
-}
-.map-dark .leaflet-tooltip-top::before {
-  border-top-color: var(--color-line-strong);
-}
+/* --------------------------------------------------------------- motion */
 
-/* Motion: one orchestrated moment per surface; nothing moves for users who opt out. */
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -230,7 +221,7 @@
 }
 @keyframes flash-row {
   from {
-    background-color: color-mix(in srgb, var(--color-info) 16%, transparent);
+    background-color: var(--color-marigold-3);
   }
   to {
     background-color: transparent;
@@ -238,7 +229,7 @@
 }
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-violation) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-violation) 45%, transparent);
   }
   100% {
     box-shadow: 0 0 0 10px transparent;
@@ -249,11 +240,22 @@
     opacity: 0.35;
   }
 }
+/* LED photo panel: a short cross-fade with a slight settle, like a full-colour panel switching. */
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    filter: brightness(1.6);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
 .animate-rise {
   animation: rise-in 420ms var(--ease-out-quart) both;
 }
 .animate-flash {
-  animation: flash-row 1400ms ease-out both;
+  animation: flash-row 1800ms ease-out both;
 }
 .animate-pulse-ring {
   animation: pulse-ring 1600ms ease-out infinite;
@@ -261,8 +263,14 @@
 .animate-blink {
   animation: blink 1.6s steps(2, end) infinite;
 }
+.animate-photo-in {
+  animation: photo-in 380ms var(--ease-out-quart) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
@@ -272,6 +280,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ----------------------------------------------------------------- print */
 
 @media print {
   html,
@@ -296,64 +306,48 @@
   margin: 14mm;
 }
 
-/* LED photo panel: a short cross-fade with a slight settle, like a full-colour panel switching. */
-@keyframes photo-in {
-  from {
-    opacity: 0;
-    transform: scale(1.06);
-    filter: brightness(1.6);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
-.animate-photo-in {
-  animation: photo-in 380ms var(--ease-out-quart) both;
-}
-html {
-  scroll-behavior: smooth;
-}
+/* ------------------------------------------------------------------- map */
 
-/* ---------------------------------------------------------------- map */
 .leaflet-container {
-  background: #0f1518;
+  background: #e6e9ec;
   font-family: inherit;
 }
-.map-dark .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.45);
+/* standard OpenStreetMap tiles, slightly quieter so routes and pins stand out */
+.map-calm .leaflet-tile-pane {
+  filter: saturate(0.55) contrast(0.94) brightness(1.04);
 }
 .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.88) !important;
+  color: var(--color-fg-2);
   font-size: 11.5px;
 }
-.map-dark .leaflet-control-attribution {
-  background: rgb(13 18 21 / 0.82) !important;
-  color: var(--color-fg-2);
-}
-.map-dark .leaflet-control-attribution a {
+.leaflet-control-attribution a {
   color: var(--color-info);
 }
-.map-dark .leaflet-bar a {
-  background: var(--color-ink-2);
-  color: var(--color-fg);
-  border-bottom-color: var(--color-line-strong);
+.leaflet-bar a {
+  color: var(--color-fg) !important;
 }
 .leaflet-tooltip {
-  background: var(--color-ink-1);
-  color: var(--color-fg);
-  border: 1px solid var(--color-line-strong);
+  background: var(--color-asphalt);
+  color: #fff;
+  border: 0;
   border-radius: 6px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+  box-shadow: 0 2px 8px rgb(20 23 29 / 0.25);
   font-size: 12.5px;
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 4px 9px;
 }
 .leaflet-tooltip-top::before {
-  border-top-color: var(--color-line-strong);
+  border-top-color: var(--color-asphalt);
 }
 .leaflet-tooltip-bottom::before {
-  border-bottom-color: var(--color-line-strong);
+  border-bottom-color: var(--color-asphalt);
+}
+.leaflet-tooltip-left::before {
+  border-left-color: var(--color-asphalt);
+}
+.leaflet-tooltip-right::before {
+  border-right-color: var(--color-asphalt);
 }
 .map-pin {
   display: flex;
@@ -364,35 +358,37 @@ html {
 .map-pin-crash {
   width: 34px;
   height: 34px;
-  background: color-mix(in srgb, var(--color-violation) 28%, transparent);
+  background: color-mix(in srgb, var(--color-violation) 24%, transparent);
   animation: pulse-ring 1.6s ease-out infinite;
 }
 .map-pin-crash > span {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
-  background: var(--color-violation);
+  background: var(--color-violation-mark);
   border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(20 23 29 / 0.4);
 }
 .map-pin-hospital {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   background: #fff;
-  color: #0b5fd6;
-  border: 2px solid #0b5fd6;
-  font: 800 14px/1 'Archivo Variable', sans-serif;
+  color: var(--color-info);
+  border: 2px solid var(--color-info);
+  font: 800 15px/1 'Archivo Variable', sans-serif;
 }
 .map-pin-hospital.is-selected {
-  background: #0b5fd6;
+  background: var(--color-info);
   color: #fff;
   border-color: #fff;
-  box-shadow: 0 0 0 3px rgb(93 169 255 / 0.45);
+  box-shadow: 0 0 0 3px var(--color-info);
 }
 .map-pin-camera {
-  width: 12px;
-  height: 12px;
-  background: var(--color-fg-2);
-  border: 2px solid var(--color-ink-0);
+  width: 14px;
+  height: 14px;
+  background: var(--color-asphalt);
+  border: 3px solid var(--color-marigold);
 }
 @media (prefers-reduced-motion: reduce) {
   .map-pin-crash {
