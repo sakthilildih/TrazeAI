@@ -1,14 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
-  FlaskConical,
-  Info,
-  TriangleAlert,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronDown, CircleAlert, CircleCheck, CircleDashed, CircleX, FlaskConical, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { cx } from '../../lib/cx'
 import type { Tone } from '../../lib/tones'
 
@@ -18,17 +9,17 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'safe' | 'warning'
 type Size = 'sm' | 'md' | 'lg'
 
 const VARIANT: Record<Variant, string> = {
-  primary: 'bg-fg text-ink-0 hover:bg-white',
-  secondary: 'bg-ink-2 text-fg border border-line-strong hover:bg-ink-3 hover:border-fg-3',
-  ghost: 'text-fg-2 hover:text-fg hover:bg-ink-2',
-  danger: 'bg-violation text-ink-0 hover:brightness-110',
-  safe: 'bg-safe text-ink-0 hover:brightness-110',
-  warning: 'bg-warning text-ink-0 hover:brightness-110',
+  primary: 'bg-asphalt text-white enabled:hover:bg-asphalt-3',
+  secondary: 'bg-white text-asphalt border-[1.5px] border-line-strong enabled:hover:border-asphalt',
+  ghost: 'text-fg-2 enabled:hover:text-asphalt enabled:hover:bg-ink-3',
+  danger: 'bg-violation text-white enabled:hover:bg-[#a3121d]',
+  safe: 'bg-safe text-white enabled:hover:bg-[#075f39]',
+  warning: 'bg-marigold text-asphalt enabled:hover:bg-marigold-2',
 }
 const SIZE: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5',
+  sm: 'h-9 px-3 text-[14px] gap-1.5',
   md: 'h-10 px-4 text-[15px] gap-2',
-  lg: 'h-12 px-5 text-base gap-2.5',
+  lg: 'h-12 px-5 text-[16px] gap-2.5',
 }
 
 export function Button({
@@ -44,7 +35,7 @@ export function Button({
       type="button"
       {...rest}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-semibold whitespace-nowrap transition-[background-color,border-color,filter] duration-150 disabled:opacity-45',
+        'inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-[680] whitespace-nowrap transition-colors duration-150 disabled:opacity-45',
         VARIANT[variant],
         SIZE[size],
         className,
@@ -58,7 +49,7 @@ export function Button({
 
 /* ------------------------------------------------------ provenance badges */
 
-/** Diagonal hatch + lilac = not real. Used for DEMO DATA and SIMULATED everywhere. */
+/** Diagonal hatch and violet mean "not real". Used for demo and simulated data everywhere. */
 export function ProvenanceBadge({
   kind,
   className,
@@ -81,18 +72,18 @@ export function ProvenanceBadge({
       example: 'An example for illustration.',
     }[kind]
   return (
-    <span
-      title={tip}
-      className={cx(
-        'hatch-sim inline-flex items-center gap-1.5 rounded-full border border-sim/60 font-bold whitespace-nowrap text-sim',
-        size === 'sm' && 'px-2 py-px text-[10.5px] tracking-[0.06em]',
-        size === 'md' && 'px-2.5 py-0.5 text-[11.5px] tracking-[0.07em]',
-        size === 'lg' && 'px-3.5 py-1 text-[13px] tracking-[0.08em]',
-        className,
-      )}
-    >
-      <span aria-hidden className="size-1.5 rounded-full bg-sim" />
-      {label}
+    <span title={tip} className={cx('inline-flex rounded-[5px] bg-white', className)}>
+      <span
+        className={cx(
+          'hatch-sim inline-flex items-center rounded-[5px] border-[1.5px] border-sim/70 font-[740] whitespace-nowrap text-sim',
+          size === 'sm' && 'px-1.5 py-px text-[11px]',
+          size === 'md' && 'px-2 py-0.5 text-[12.5px]',
+          size === 'lg' && 'px-3 py-1 text-[14.5px]',
+        )}
+        style={{ fontStretch: '88%', letterSpacing: '0.035em' }}
+      >
+        {label}
+      </span>
     </span>
   )
 }
@@ -101,10 +92,7 @@ export function ExperimentalBadge({ className }: { className?: string }) {
   return (
     <span
       title="Experimental module: always sent to human review; accuracy reported honestly."
-      className={cx(
-        'inline-flex items-center gap-1 rounded-full border border-warning/55 px-2 py-px text-[11.5px] font-semibold text-warning',
-        className,
-      )}
+      className={cx('inline-flex items-center gap-1 rounded-[5px] bg-marigold-3 px-2 py-0.5 text-[12.5px] font-[680] text-warning', className)}
     >
       <FlaskConical aria-hidden className="size-3.5" />
       Experimental
@@ -117,12 +105,12 @@ export function ExperimentalBadge({ className }: { className?: string }) {
 export type { Tone }
 
 const TONE_CLASS: Record<Tone, string> = {
-  violation: 'text-violation border-violation/45 bg-violation/10',
-  warning: 'text-warning border-warning/45 bg-warning/10',
-  safe: 'text-safe border-safe/45 bg-safe/10',
-  info: 'text-info border-info/45 bg-info/10',
-  neutral: 'text-fg-2 border-line-strong bg-ink-2',
-  sim: 'text-sim border-sim/50 hatch-sim',
+  violation: 'text-violation bg-violation/10',
+  warning: 'text-warning bg-marigold-3',
+  safe: 'text-safe bg-safe/11',
+  info: 'text-info bg-info/10',
+  neutral: 'text-fg-2 bg-ink-3/75',
+  sim: 'text-sim hatch-sim',
 }
 const TONE_ICON: Record<Tone, LucideIcon> = {
   violation: CircleX,
@@ -133,7 +121,7 @@ const TONE_ICON: Record<Tone, LucideIcon> = {
   sim: CircleAlert,
 }
 
-/** Colour never carries meaning alone: every pill has an icon and a word. */
+/** Colour never carries meaning alone: every status has an icon and a word. */
 export function StatusPill({
   tone,
   children,
@@ -149,12 +137,12 @@ export function StatusPill({
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[13px] leading-[1.45] font-[660] whitespace-nowrap',
         TONE_CLASS[tone],
         className,
       )}
     >
-      {Icon ? <Icon aria-hidden className="size-3.5" strokeWidth={2.4} /> : null}
+      {Icon ? <Icon aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
       {children}
     </span>
   )
@@ -181,7 +169,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cx('inline-flex rounded-[var(--radius-control)] border border-line-strong bg-ink-1 p-0.5', className)}
+      className={cx('inline-flex gap-0.5 rounded-[9px] bg-ink-3 p-[3px]', className)}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
         e.preventDefault()
@@ -205,9 +193,9 @@ export function Segmented<T extends string>({
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cx(
-              'inline-flex items-center gap-1.5 rounded-[5px] font-semibold whitespace-nowrap transition-colors',
-              size === 'sm' ? 'h-7 px-2.5 text-[13px]' : 'h-8 px-3 text-sm',
-              active ? 'bg-ink-3 text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-fg-2 hover:text-fg',
+              'inline-flex items-center gap-1.5 rounded-[6.5px] font-[650] whitespace-nowrap transition-colors',
+              size === 'sm' ? 'h-8 px-2.5 text-[14px]' : 'h-[34px] px-3.5 text-[15px]',
+              active ? 'bg-asphalt text-white' : 'text-fg-2 hover:bg-white/75 hover:text-asphalt',
             )}
           >
             {o.label}
@@ -222,19 +210,21 @@ export function Segmented<T extends string>({
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-ink-2 px-1 font-mono text-[11px] text-fg-2">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-current/35 px-1 font-sans text-[12px] font-[650] opacity-75">
       {children}
     </kbd>
   )
 }
 
+/** A number plate: white, black border, narrow heavy letters. */
 export function PlateText({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-[4px] border border-[#c9ccc6] bg-[#f4f5f0] px-1.5 py-px font-mono text-[13px] font-semibold tracking-[0.08em] whitespace-nowrap text-[#111]',
+        'inline-flex items-center rounded-[4px] border-[1.5px] border-asphalt bg-white px-[0.4em] py-[0.06em] text-[14px] leading-[1.35] font-[760] tracking-[0.045em] whitespace-nowrap text-asphalt',
         className,
       )}
+      style={{ fontStretch: '82%' }}
     >
       {children}
     </span>
@@ -256,7 +246,7 @@ export function SectionHeading({
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <As className="panel-title">{title}</As>
-        {description ? <p className="mt-0.5 text-[13.5px] leading-snug text-fg-2">{description}</p> : null}
+        {description ? <p className="mt-1 max-w-[80ch] text-[14.5px] leading-snug text-fg-2">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>
@@ -281,19 +271,22 @@ export function SelectField<T extends string>({
   hideLabel?: boolean
 }) {
   return (
-    <label className={cx('inline-flex items-center gap-2 text-[13.5px] text-fg-2', className)}>
-      <span className={hideLabel ? 'sr-only' : undefined}>{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className="h-9 rounded-[var(--radius-control)] border border-line-strong bg-ink-1 pr-8 pl-2.5 text-[14px] text-fg"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+    <label className={cx('inline-flex max-w-full items-center gap-2 text-[14.5px] text-fg-2', className)}>
+      <span className={hideLabel ? 'sr-only' : 'whitespace-nowrap'}>{label}</span>
+      <span className="relative inline-flex min-w-0">
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value as T)}
+          className="h-10 w-full appearance-none truncate rounded-[var(--radius-control)] border-[1.5px] border-line-strong bg-white pr-9 pl-3 text-[15px] font-[600] text-asphalt transition-colors hover:border-asphalt"
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 size-[18px] -translate-y-1/2 text-asphalt" strokeWidth={2.2} />
+      </span>
     </label>
   )
 }
@@ -316,23 +309,15 @@ export function StatTile({
   className?: string
 }) {
   const toneText =
-    tone === 'violation'
-      ? 'text-violation'
-      : tone === 'warning'
-        ? 'text-warning'
-        : tone === 'safe'
-          ? 'text-safe'
-          : tone === 'info'
-            ? 'text-info'
-            : 'text-fg'
+    tone === 'violation' ? 'text-violation' : tone === 'warning' ? 'text-warning' : tone === 'safe' ? 'text-safe' : tone === 'info' ? 'text-info' : 'text-asphalt'
   return (
     <div className={cx('panel px-5 py-4', className)}>
-      <p className="text-[13.5px] text-fg-2">{label}</p>
-      <p className={cx('mt-1.5 flex items-baseline gap-1.5', toneText)}>
-        <span className="numeral text-[40px] leading-none">{value}</span>
-        {unit ? <span className="text-[15px] font-semibold text-fg-2">{unit}</span> : null}
+      <p className="text-[14.5px] leading-snug font-[600] text-fg">{label}</p>
+      <p className={cx('mt-2 flex items-baseline gap-1.5', toneText)}>
+        <span className="numeral text-[46px]">{value}</span>
+        {unit ? <span className="text-[16px] font-[650] text-fg-2">{unit}</span> : null}
       </p>
-      {note ? <p className="mt-2 text-[12.5px] leading-snug text-fg-3">{note}</p> : null}
+      {note ? <p className="mt-2 text-[13.5px] leading-snug text-fg-2">{note}</p> : null}
     </div>
   )
 }

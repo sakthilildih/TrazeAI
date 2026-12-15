@@ -1,28 +1,20 @@
 import type { EventType } from '../../api/types'
-import { EVENT_TONE } from '../../lib/format'
 import { cx } from '../../lib/cx'
-import { EVENT_ICON } from './eventIcons'
+import { RoadSign, type SignName } from '../signs/RoadSign'
 
-const BOX = {
-  violation: 'bg-violation/14 text-violation ring-violation/35',
-  warning: 'bg-warning/14 text-warning ring-warning/35',
-  info: 'bg-info/14 text-info ring-info/35',
+/** Each kind of event is marked by the road sign that covers it. */
+const SIGN: Record<EventType, SignName> = {
+  no_helmet: 'helmet',
+  triple_riding: 'triple',
+  overspeed: 'speed',
+  wrong_side: 'wrong-side',
+  phone_use: 'phone',
+  near_miss: 'walker',
+  fail_to_yield: 'crossing',
+  crash: 'crash',
+  document_expired: 'documents',
 }
 
 export function EventIcon({ type, size = 'md' }: { type: EventType; size?: 'sm' | 'md' | 'lg' }) {
-  const Icon = EVENT_ICON[type]
-  return (
-    <span
-      aria-hidden
-      className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-[7px] ring-1 ring-inset',
-        BOX[EVENT_TONE[type]],
-        size === 'sm' && 'size-7',
-        size === 'md' && 'size-9',
-        size === 'lg' && 'size-11',
-      )}
-    >
-      <Icon className={size === 'lg' ? 'size-6' : size === 'md' ? 'size-[18px]' : 'size-4'} strokeWidth={2.2} />
-    </span>
-  )
+  return <RoadSign name={SIGN[type]} className={cx('drop-shadow-[0_0_0.5px_rgb(20_23_29/0.55)]', size === 'sm' && 'size-8', size === 'md' && 'size-10', size === 'lg' && 'size-14')} />
 }

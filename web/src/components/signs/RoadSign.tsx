@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 
 /**
- * The nine checks drawn as Indian road signs (IRC:67 shapes and colours): a blue disc tells you
- * what you must do, a red ring what you must not, a red triangle warns, and a blue square informs.
+ * The checks drawn as Indian road signs (IRC:67 shapes and colours): a blue disc tells you what
+ * you must do, a red ring what you must not, a red triangle warns, and a blue square informs.
  */
-export type SignName = 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'crash' | 'documents' | 'board'
+export type SignName = 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'walker' | 'crash' | 'documents' | 'board'
 
 const BLUE = '#0b57c4'
 const RED = '#d3202a'
@@ -29,6 +29,16 @@ function Scooter({ fill = INK }: { fill?: string }) {
       <circle cx="84" cy="81" r="8.5" fill="none" stroke={fill} strokeWidth="5" />
       <path d="M27 69.5c0-5.5 4-8.5 9-8.5h24c3 0 4 2 4 4v6.5h8.5L78.5 52h-4.5a2.6 2.6 0 0 1 0-5.2h9.5c2 0 2.8 1.5 2.3 3.2L80 77.5c-.5 1.6-1.5 2.5-3.2 2.5H50.5C50 71 45 68 38.5 68S27 73 26.5 78z" />
     </g>
+  )
+}
+
+/** Someone walking, about 58 units tall. */
+function Walker() {
+  return (
+    <>
+      <circle cx="60.5" cy="39.5" r="5.6" />
+      <path d="M56 47.5c3-2 7.5-1.5 9 1l4.5 8 6 3.2a2.3 2.3 0 0 1-2.2 4l-6.8-3.5a3 3 0 0 1-1.2-1.2l-1.6-2.8-1.2 8.3 6.3 7.5c.5.6.8 1.3.9 2l1.7 10.5h-5.6l-1.7-9.3-7.2-7.7-2.7 7.4a4 4 0 0 1-.8 1.3l-8.2 8.3-3.8-3.9 7.4-7.8 4.3-12 1.3-8.3-3.2 2.3-1.7 7a2.3 2.3 0 0 1-4.4-1l1.9-8c.1-.6.5-1.1 1-1.5z" />
+    </>
   )
 }
 
@@ -86,11 +96,19 @@ const ART: Record<SignName, ReactNode> = {
       <rect x="7.5" y="7.5" width="105" height="105" rx="6" fill="none" stroke="#fff" strokeWidth="2.5" />
       <path d="M60 19 105 98H15z" fill="#fff" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
       <g fill={INK}>
-        <circle cx="60.5" cy="39.5" r="5.6" />
-        <path d="M56 47.5c3-2 7.5-1.5 9 1l4.5 8 6 3.2a2.3 2.3 0 0 1-2.2 4l-6.8-3.5a3 3 0 0 1-1.2-1.2l-1.6-2.8-1.2 8.3 6.3 7.5c.5.6.8 1.3.9 2l1.7 10.5h-5.6l-1.7-9.3-7.2-7.7-2.7 7.4a4 4 0 0 1-.8 1.3l-8.2 8.3-3.8-3.9 7.4-7.8 4.3-12 1.3-8.3-3.2 2.3-1.7 7a2.3 2.3 0 0 1-4.4-1l1.9-8c.1-.6.5-1.1 1-1.5z" />
+        <Walker />
         {[25, 41, 57, 73, 88].map((x) => (
           <path key={x} d={`M${x} 89.5h8l1.2 5h-11z`} />
         ))}
+      </g>
+    </>
+  ),
+  walker: (
+    <>
+      <path d="M60 8 116 106H4z" fill="#fff" stroke="#fff" strokeWidth="8" strokeLinejoin="round" />
+      <path d="M60 14 109 101H11z" fill="#fff" stroke={RED} strokeWidth="10.5" strokeLinejoin="round" />
+      <g fill={INK} transform="translate(60 69) scale(.98) translate(-60 -64)">
+        <Walker />
       </g>
     </>
   ),

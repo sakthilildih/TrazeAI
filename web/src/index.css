@@ -135,9 +135,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Painted kerb: the black and yellow blocks along every Indian road edge. */
+/* Painted kerb: the black and yellow blocks along every Indian road edge. --block sets their length. */
 @utility kerb {
-  background-image: repeating-linear-gradient(90deg, var(--color-marigold) 0 48px, var(--color-asphalt) 48px 96px);
+  background-image: repeating-linear-gradient(90deg, var(--color-marigold) 0 var(--block, 48px), var(--color-asphalt) var(--block, 48px) calc(var(--block, 48px) * 2));
 }
 
 /* Provenance: diagonal hatch = not real (demo or simulated). */

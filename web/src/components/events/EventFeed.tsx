@@ -6,7 +6,8 @@ import { useNow } from '../../lib/hooks'
 import { relTime } from '../../lib/format'
 import { eventHeadline, eventStatus } from '../../lib/eventText'
 import { cx } from '../../lib/cx'
-import { PlateText, Segmented, StatusPill } from '../ui/primitives'
+import type { Tone } from '../../lib/tones'
+import { PlateText, Segmented } from '../ui/primitives'
 import { EventIcon } from '../ui/EventIcon'
 import { Dialog } from '../ui/Dialog'
 import { EventDetail } from './EventDetail'
@@ -19,7 +20,29 @@ const GROUPS: Record<Group, EventType[] | null> = {
   crash: ['crash'],
 }
 
-export function EventRow({ event, onOpen, showCamera, fresh }: { event: TrazeEvent; onOpen: () => void; showCamera: boolean; fresh: boolean }) {
+const STATUS_TEXT: Record<Tone, string> = {
+  violation: 'text-violation',
+  warning: 'text-warning',
+  safe: 'text-safe',
+  info: 'text-info',
+  neutral: 'text-fg-2',
+  sim: 'text-sim',
+}
+
+/** One event in a list: its road sign, what happened, whose plate, and where it stands. */
+export function EventRow({
+  event,
+  onOpen,
+  showCamera,
+  fresh = false,
+  selected = false,
+}: {
+  event: TrazeEvent
+  onOpen: () => void
+  showCamera: boolean
+  fresh?: boolean
+  selected?: boolean
+}) {
   const now = useNow()
   const cameras = useCameras()
   const status = eventStatus(event)
@@ -28,23 +51,23 @@ export function EventRow({ event, onOpen, showCamera, fresh }: { event: TrazeEve
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-ink-2 focus-visible:bg-ink-2"
+        aria-current={selected ? 'true' : undefined}
+        data-event-id={event.id}
+        className={cx(
+          'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-offset-[-3px]',
+          selected ? 'bg-marigold-3' : 'hover:bg-ink-2',
+        )}
       >
         <EventIcon type={event.type} size="sm" />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[14.5px] font-semibold text-fg">{eventHeadline(event)}</span>
-            <span className="tabular shrink-0 text-[12.5px] text-fg-3">{relTime(event.ts, now)}</span>
+            <span className="truncate text-[15.5px] leading-snug font-[700] text-asphalt">{eventHeadline(event)}</span>
+            <span className="tabular shrink-0 text-[13px] text-fg-2">{relTime(event.ts, now)}</span>
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-fg-2">
-            {showCamera ? <span>{cameraName(event.camera_id, cameras)}</span> : null}
-            {event.vehicle?.plate ? <PlateText className="!px-1 !py-0 text-[11.5px]">{event.vehicle.plate.masked}</PlateText> : null}
-          </span>
-          <span className="mt-1.5 flex items-center gap-2">
-            <StatusPill tone={status.tone} className="!py-0 text-[11.5px]">
-              {status.label}
-            </StatusPill>
-            <span className="tabular text-[12px] text-fg-3">confidence {event.confidence.toFixed(2)}</span>
+          <span className="mt-1 flex items-center gap-2 text-[13.5px] text-fg-2">
+            {event.vehicle?.plate ? <PlateText className="!text-[12px]">{event.vehicle.plate.masked}</PlateText> : null}
+            {showCamera ? <span className="truncate">{cameraName(event.camera_id, cameras).replace('Demo Camera', 'Cam')}</span> : null}
+            <span className={cx('ml-auto shrink-0 text-[13px] font-[650]', STATUS_TEXT[status.tone])}>{status.label}</span>
           </span>
         </span>
       </button>
@@ -70,11 +93,11 @@ export function EventFeed({ cameraId, className }: { cameraId: string; className
   const open = openId ? state.events.find((e) => e.id === openId) : null
 
   return (
-    <section aria-labelledby="feed-title" className={cx('panel flex min-h-0 flex-col', className)}>
-      <div className="space-y-3 border-b border-line px-4 pt-3.5 pb-3">
+    <section aria-labelledby="feed-title" className={cx('panel flex min-h-0 flex-col overflow-hidden', className)}>
+      <div className="space-y-3 border-b border-line px-4 pt-4 pb-3.5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="feed-title" className="panel-title">
-            Event feed
+            Events
           </h2>
           <Segmented
             size="sm"
@@ -92,7 +115,7 @@ export function EventFeed({ cameraId, className }: { cameraId: string; className
           label="Event types"
           value={group}
           onChange={setGroup}
-          className="w-full [&>button]:flex-1 [&>button]:justify-center"
+          className="w-full [&>button]:flex-auto [&>button]:justify-center [&>button]:px-1.5"
           options={[
             { value: 'all', label: 'All' },
             { value: 'riders', label: 'Riders' },
@@ -101,18 +124,16 @@ export function EventFeed({ cameraId, className }: { cameraId: string; className
           ]}
         />
       </div>
-      <ol aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 overflow-y-auto">
-        {state.status === 'loading' && list.length === 0 ? (
-          <li className="px-4 py-6 text-[14px] text-fg-2">Loading events…</li>
-        ) : null}
+      <ol aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 overflow-y-auto max-xl:max-h-[520px]">
+        {state.status === 'loading' && list.length === 0 ? <li className="px-4 py-6 text-[15px] text-fg-2">Loading events…</li> : null}
         {state.status !== 'loading' && list.length === 0 ? (
-          <li className="px-4 py-6 text-[14px] text-fg-2">No events of this kind yet. New ones appear here as they are decided.</li>
+          <li className="px-4 py-6 text-[15px] text-fg-2">No events of this kind yet. New ones appear here as they are decided.</li>
         ) : null}
         {list.map((e) => (
           <EventRow key={e.id} event={e} onOpen={() => setOpenId(e.id)} showCamera={scope === 'all'} fresh={arrivals.has(e.id)} />
         ))}
       </ol>
-      <Dialog open={!!open} onClose={() => setOpenId(null)} title={open ? eventHeadline(open) : 'Event'} hideTitle width={940}>
+      <Dialog open={!!open} onClose={() => setOpenId(null)} title={open ? eventHeadline(open) : 'Event'} hideTitle width={980}>
         {open ? <EventDetail event={open} /> : null}
       </Dialog>
     </section>

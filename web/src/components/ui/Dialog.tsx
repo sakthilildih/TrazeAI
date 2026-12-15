@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { cx } from '../../lib/cx'
 
 /**
  * Native <dialog> (modal): focus is trapped by the browser, Esc closes, focus returns to the
- * opener. `open` is controlled by the parent.
+ * opener. `open` is controlled by the parent. Looks like a painted sign plate; a warning gets the
+ * yellow heading of a roadworks sign.
  */
 export function Dialog({
   open,
@@ -22,7 +24,7 @@ export function Dialog({
   description?: ReactNode
   children?: ReactNode
   footer?: ReactNode
-  tone?: 'default' | 'warning' | 'violation'
+  tone?: 'default' | 'warning'
   width?: number
   /** Title stays for screen readers only (content carries its own heading). */
   hideTitle?: boolean
@@ -30,6 +32,7 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descId = useId()
+  const warning = tone === 'warning'
 
   useEffect(() => {
     const d = ref.current
@@ -46,7 +49,11 @@ export function Dialog({
     return () => d.removeEventListener('close', handle)
   }, [onClose])
 
-  const accent = tone === 'warning' ? 'border-t-warning' : tone === 'violation' ? 'border-t-violation' : 'border-t-info'
+  const close = (
+    <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] text-asphalt hover:bg-asphalt/9">
+      <X className="size-[22px]" aria-hidden />
+    </button>
+  )
 
   return (
     <dialog
@@ -54,35 +61,37 @@ export function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       style={{ width }}
-      className={`m-auto max-h-[calc(100vh-48px)] max-w-[calc(100vw-48px)] overflow-y-auto overscroll-contain rounded-[12px] border border-line-strong border-t-[3px] ${accent} bg-ink-1 p-0 text-fg shadow-[0_24px_64px_rgb(0_0_0/0.55)] backdrop:backdrop-blur-[2px]`}
+      className="m-auto max-h-[calc(100dvh-32px)] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] bg-white p-[5px] text-fg shadow-[0_24px_70px_rgb(20_23_29/0.35)]"
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}
     >
       {open ? (
-        <div className="flex flex-col">
-          <div className={hideTitle ? 'absolute top-3 right-4 z-10' : 'flex items-start justify-between gap-4 px-6 pt-5'}>
-            <div className={hideTitle ? 'sr-only' : undefined}>
-              <h2 id={titleId} className="font-display text-xl font-semibold">
+        <div className="flex max-h-[calc(100dvh-42px)] flex-col overflow-hidden rounded-[12px] border-[2.5px] border-asphalt">
+          {hideTitle ? (
+            <div className="absolute top-5 right-6 z-20 rounded-[8px] bg-white">
+              <h2 id={titleId} className="sr-only">
                 {title}
               </h2>
-              {description ? (
-                <p id={descId} className="mt-1 text-[14.5px] leading-relaxed text-fg-2">
-                  {description}
-                </p>
-              ) : null}
+              {close}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="-mr-2 rounded-md p-1.5 text-fg-2 hover:bg-ink-2 hover:text-fg"
-            >
-              <X className="size-5" aria-hidden />
-            </button>
-          </div>
-          {children ? <div className={hideTitle ? 'px-6 pt-6' : 'px-6 pt-4'}>{children}</div> : null}
-          {footer ? <div className="mt-5 flex justify-end gap-2 border-t border-line px-6 py-4">{footer}</div> : <div className="h-5" />}
+          ) : (
+            <div className={cx('flex items-start justify-between gap-4 px-5 pt-4 pb-4 sm:px-6', warning && 'on-yellow border-b-[2.5px] border-asphalt bg-marigold')}>
+              <div>
+                <h2 id={titleId} className="text-[21px] leading-tight font-[800] tracking-[-0.015em] text-asphalt" style={{ fontStretch: '110%' }}>
+                  {title}
+                </h2>
+                {description ? (
+                  <p id={descId} className={cx('mt-2 text-[15.5px] leading-[1.5]', warning ? 'text-asphalt' : 'text-fg-2')}>
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              {close}
+            </div>
+          )}
+          {children ? <div className={cx('min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6', hideTitle ? 'py-5' : warning ? 'py-5' : 'pb-5')}>{children}</div> : null}
+          {footer ? <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4 sm:px-6">{footer}</div> : null}
         </div>
       ) : null}
     </dialog>
