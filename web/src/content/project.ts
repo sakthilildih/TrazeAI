@@ -37,9 +37,13 @@ export const SOURCES: Source[] = [
 
 export interface Module {
   code: string
+  /** Road sign that stands for the check on the project page. */
+  sign: 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'crash' | 'documents' | 'board'
   name: string
   body: string
   outcome: 'review' | 'feedback' | 'engineering' | 'alert' | 'simulated' | 'experimental' | 'public'
+  /** Cited figure that explains why the check is there. */
+  why?: { text: string; cite: number }
 }
 
 export const OUTCOME_LABEL: Record<Module['outcome'], string> = {
@@ -55,54 +59,69 @@ export const OUTCOME_LABEL: Record<Module['outcome'], string> = {
 export const MODULES: Module[] = [
   {
     code: 'F1',
+    sign: 'helmet',
     name: 'Helmet, rider and pillion',
     body: 'Finds riders and pillions without a helmet and records which seat they were in.',
     outcome: 'review',
+    why: { text: 'A helmet cuts the risk of death by 42% and of head injury by about 69%.', cite: 3 },
   },
   {
     code: 'F2',
+    sign: 'triple',
     name: 'Triple riding',
     body: 'Flags three or more people on one two-wheeler, held over several frames.',
     outcome: 'review',
   },
   {
     code: 'F3',
+    sign: 'speed',
     name: 'Speed',
     body: 'Measures speed on the calibrated road and shows the rider their speed on the LED board.',
     outcome: 'feedback',
+    why: { text: 'Over-speeding is linked to about 70% of crashes.', cite: 2 },
   },
   {
     code: 'F4',
+    sign: 'wrong-side',
     name: 'Wrong-side riding',
     body: 'Flags a vehicle that moves against the allowed direction for more than a set distance.',
     outcome: 'review',
+    why: { text: 'Wrong-side driving killed 9,432 people in 2023, 5.5% of all road deaths.', cite: 2 },
   },
   {
     code: 'F5',
+    sign: 'phone',
     name: 'Phone use while riding',
     body: 'Needs two cues together: a phone near the head or hand, and a matching pose.',
     outcome: 'experimental',
   },
   {
     code: 'F6',
+    sign: 'crossing',
     name: 'Pedestrian safety',
     body: 'Measures near-misses at crossings and drivers who do not give way, so engineers can fix the crossing.',
     outcome: 'engineering',
+    why: { text: 'One in five people killed on the road in 2024 was on foot (20.6%).', cite: 1 },
   },
   {
     code: 'F7',
+    sign: 'crash',
     name: 'Crash detection and response',
     body: 'Spots a likely crash, alerts the control room, finds the nearest trauma centre and drafts the report.',
     outcome: 'alert',
+    why: { text: 'Crashes are getting deadlier: 36.3 deaths per 100 crashes in 2024, up from 21.6 in 2005.', cite: 1 },
   },
   {
     code: 'F8',
+    sign: 'documents',
     name: 'Vehicle documents',
     body: 'Checks insurance, registration and fitness, and PUC from the number plate.',
     outcome: 'simulated',
+    why: { text: '54% of vehicles on Indian roads are uninsured, most of them two-wheelers.', cite: 4 },
   },
   {
     code: 'F9',
+    sign: 'board',
     name: 'LED board',
     body: 'Shows the unsafe act and the plate for a few seconds as it happens, and thanks riders who comply.',
     outcome: 'public',
