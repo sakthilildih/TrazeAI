@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Stills</title>
+    <style>
+      body { margin: 0; padding: 16px; background: #d9dde3; font: 14px system-ui; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start }
+      figure { margin: 0 } figcaption { padding: 4px 0 } canvas.out { display: block; height: 400px; width: auto }
+      #gl { position: fixed; left: -9999px }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <script type="module">
+      import '/src/index.css'
+      import '/src/dev/stills.ts'
+    </script>
+  </body>
+</html>

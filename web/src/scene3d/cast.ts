@@ -66,6 +66,14 @@ export interface BikeLook {
   seats: SeatLook[]
 }
 
+/** The three people of the front page, used again in the pictures further down. */
+export const LEADS: Person[] = [
+  { shirt: '#f6f3ec', trousers: '#2d3a55', skin: '#8d5a3b', hair: '#17120f', accent: '#d3202a', long: false, kurta: false },
+  { shirt: '#d6336c', trousers: '#f4f1ea', skin: '#95613f', hair: '#17120f', accent: '#f5c542', long: true, kurta: true },
+  { shirt: '#14906a', trousers: '#3a3d46', skin: '#7a4a30', hair: '#17120f', accent: '#f5c542', long: false, kurta: false },
+]
+export const LEAD_HELMETS: [string, string][] = [['#f7f8f9', '#d3202a'], ['#ffc629', '#24272e'], ['#d3202a', '#ffffff']]
+
 /** Collects what is drawn in a frame. Reused between frames. */
 export class Cast {
   actors: Actor[] = []
@@ -146,6 +154,24 @@ export class Cast {
     this.add('head', head, t)
     this.add('helmet', head, t)
     this.contact(x, y, heading, 0.9, 1.9, 0.42)
+  }
+
+  /** Children playing cricket on the open ground beside the road. */
+  cricket(time: number) {
+    const kid = (x: number, y: number, heading: number, id: number, run = 0) => {
+      const p = personOf(700 + id, 0)
+      this.walker(x, y, -0.02, heading, p, { scale: 0.8, stride: time * 9 + id, swing: run })
+    }
+    // the batter waits, the bowler runs in, one fielder chases
+    kid(-24.6, 46.4, 2.6, 1)
+    const t = (time % 7) / 7
+    const run = Math.min(1, t * 3.2)
+    kid(-20.2 - 0.9 * run, 26.5 + 6 * run, -0.28, 2, run < 1 ? 0.9 : 0)
+    kid(-25.4, 49.6, 2.8, 3)
+    const a = time * 0.42
+    kid(-32 + Math.cos(a) * 3.2, 38 + Math.sin(a) * 2.4, -a, 4, 0.8)
+    kid(-17.6, 43, -1.3, 5)
+    kid(-29.5, 31, 0.7, 6)
   }
 
   /* ------------------------------------------------------------- simulation */

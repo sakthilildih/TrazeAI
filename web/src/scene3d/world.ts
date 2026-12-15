@@ -418,7 +418,6 @@ export function buildWorld(): World {
   ground.paint('#5e6470')
   for (const x of [-5.85, -2.35, 2.35, 5.85]) for (const dx of [-0.75, 0.75]) ground.ground(x + dx - 0.22, x + dx + 0.22, Y0, Y1, 0.004)
   ground.paint('#595f6b')
-  ground.ground(-6.9, -5.3, 2.2, 5.1, 0.006)
   ground.ground(1.1, 3.2, 33, 37.5, 0.006)
   ground.ground(-3.4, -1.3, 47, 50, 0.006)
 
@@ -573,9 +572,11 @@ export function buildWorld(): World {
     at(y).box(9.9, y, KERB + 0.04, 1.2, 1.2, 0.1)
     at(y).at({ x: 9.9, y }, () => shadeTree(at(y), size, rnd))
   }
-  // left of the road: a compound wall with trees behind it
-  for (const [x, y, size] of [[-18, 60, 6.4], [-24, 67, 7.2], [-15.5, 78, 5.6], [-31, 56, 6.8], [-20, 92, 7], [-16, 104, 6], [-44, 48, 6.2], [-58, 62, 7.4], [-70, 84, 7], [-52, 96, 7.6], [-38, 108, 7], [-19, -52, 6], [-27, -78, 7], [-18, -104, 6.5]] as const) tree(x, y, size)
-  for (const [x, y, h, lean] of [[-14.4, 70, 9, 0.8], [-26, 82, 10.5, -1.2], [-29.5, 85, 9.4, 1.1], [-62, 98, 11, 1], [-67, 101, 10, -1], [-15, 120, 11, 1.2], [-13.8, 150, 11, -0.9]] as const) coconut(x, y, h, lean)
+  // left of the road: open ground with trees behind it. From the rider's height they stay low on
+  // the horizon, which leaves clear sky above.
+  const low = (x: number, y: number, size: number) => (x < -8.4 - 0.22 * y && y > 20 ? Math.min(size, 1.75 + 0.044 * y) : size)
+  for (const [x, y, size] of [[-17, 68, 5.6], [-21, 84, 6], [-16.5, 97, 6], [-31, 74, 6.4], [-36, 92, 6.6], [-58, 88, 6.8], [-66, 78, 6], [-78, 96, 7], [-88, 84, 6.4], [-29, 112, 7], [-47, 118, 7.4], [-70, 122, 7.2], [-96, 112, 7.4], [-112, 98, 7], [-19, -52, 6], [-27, -78, 7], [-18, -104, 6.5]] as const) tree(x, y, low(x, y, size))
+  for (const [x, y, h, lean] of [[-14.6, 80, 8.6, 0.8], [-19.5, 106, 10, -1.2], [-15, 124, 11, 1.2], [-13.8, 150, 11, -0.9], [-26, 100, 6.4, 0.9], [-63, 102, 6.3, 1], [-67, 105, 5.9, -1], [-84, 108, 6.4, 0.9]] as const) coconut(x, y, h, lean)
   // far tree line, so the road ends in green rather than at a hard edge
   for (let i = 0; i < 90; i++) {
     const a = i / 89
@@ -587,9 +588,10 @@ export function buildWorld(): World {
     at(y).ellipsoid([x, y, q * 0.25], [q * 1.25, q * 0.7, q * rng.range(0.55, 0.95)], { nu: 10, nv: 5, el: [-10, 90] })
   }
 
-  // compound wall on the left, with gaps for the school gate and the bus stop
-  for (let y = Y0; y < 108; y += 3) {
-    if ((y >= 10 && y < 26) || (y >= 61 && y < 65)) continue
+  // compound wall on the left, with a gap for the school gate. It stops short of the crossing, so
+  // nothing stands between the rider's view and the open ground.
+  for (let y = 26; y < 108; y += 3) {
+    if (y >= 61 && y < 65) continue
     const b = at(y)
     b.paint('#fbf3df')
     b.box(-11.3, y + 1.5, 0.55, 0.2, 3, 1.1)
@@ -601,7 +603,12 @@ export function buildWorld(): World {
   }
 
   const put = (art: DecalArt, corners: Decal['corners']) => decals.push({ art, corners })
-  school(at(86), -44, 84, put)
+  school(at(126), -62, 126, put)
+  // stumps for the children's game (see Cast.cricket)
+  at(40).paint('#e9d2a0')
+  for (const [x, y] of [[-25, 47], [-21, 33]] as const) for (const dx of [-0.11, 0, 0.11]) at(40).cylinder([x + dx, y, 0], [x + dx, y, 0.72], 0.02, 0.02, 6)
+  ground.paint('#d8c48f')
+  ground.poly([[-25.9, 47.6, -0.006], [-24.6, 48, -0.006], [-20.1, 32.4, -0.006], [-21.4, 32, -0.006]])
   busStop(at(52), -9.35, 51, put)
   teaStall(at(38), -13.4, 37)
   waterTank(at(176), -27, 176, 23)

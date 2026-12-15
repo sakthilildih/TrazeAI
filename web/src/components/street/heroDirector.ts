@@ -3,11 +3,13 @@
  * board's answer, and the camera move from street level up to the CCTV pole.
  */
 import type { LedContent } from '../led/matrix'
-import { BOARD, SIM_CAMERA, type CameraModel } from '../../lib/scene'
+import { BOARD, project, SIM_CAMERA, type CameraModel } from '../../lib/scene'
 import { Simulation, type Agent } from '../../sim/simulation'
-import { Cast, type BikeLook, type Person } from '../../scene3d/cast'
+import { Cast, LEADS, LEAD_HELMETS, type BikeLook } from '../../scene3d/cast'
 import { clamp, coverFit, lerp, lookAt, place, smooth, span, type M4 } from '../../scene3d/math'
+import { HEAD_Y, HEAD_Z } from '../../scene3d/models'
 import { DAYLIGHT, mixLook, POSTER, type Shot, type StreetRenderer } from '../../scene3d/renderer'
+import { blurHeads } from './blur'
 
 export type People = 1 | 2 | 3
 export const SPEEDS = [30, 40, 55] as const
@@ -24,12 +26,6 @@ const RIDER_X = -5.85
 const STOP_Y = 13.1
 const BRAKE = 4.2
 
-const PEOPLE: Person[] = [
-  { shirt: '#f6f3ec', trousers: '#2d3a55', skin: '#8d5a3b', hair: '#17120f', accent: '#d3202a', long: false, kurta: false },
-  { shirt: '#d6336c', trousers: '#f4f1ea', skin: '#95613f', hair: '#17120f', accent: '#f5c542', long: true, kurta: true },
-  { shirt: '#14906a', trousers: '#3a3d46', skin: '#7a4a30', hair: '#17120f', accent: '#f5c542', long: false, kurta: false },
-]
-const HELMETS: [string, string][] = [['#f7f8f9', '#d3202a'], ['#ffc629', '#24272e'], ['#d3202a', '#ffffff']]
 const PLATE = 'TN 74 •• 3597'
 
 /** What the board says about a ride. The worst thing wins, as in the control room. */
@@ -69,9 +65,10 @@ export class HeroDirector {
     this.sim = new Simulation({ seed: 19, warmup: 26, entryY: -86, exitY: -86, closedLanes: [0], polite: true })
     this.rider = this.sim.addGuest(RIDER_X, STOP_Y)
     this.sim.addPedestrian(-1, still ? 0 : 0.3)
-    // arrive braking from 40 km/h
-    const v = 40 / 3.6
-    this.motion = still ? { kind: 'stopped' } : { kind: 'ride', t: 0, from: STOP_Y - 17, v, a: (v * v) / 34 }
+    // The last 9 m, braking from about 30 km/h. From any further back, the pole of the CCTV camera
+    // would stand in front of the headline.
+    const v = 8
+    this.motion = still ? { kind: 'stopped' } : { kind: 'ride', t: 0, from: STOP_Y - 9, v, a: (v * v) / 18 }
     if (still) for (let i = 0; i < 60; i++) this.sim.step(0.05)
     this.dress()
   }
@@ -134,7 +131,7 @@ export class HeroDirector {
   private look(): BikeLook {
     return {
       paint: ['#0b57c4', '#f7f8f9'],
-      seats: PEOPLE.map((person, i) => ({ person, helmet: this.helmet[i], helmetColour: HELMETS[i], on: this.on[i] })),
+      seats: LEADS.map((person, i) => ({ person, helmet: this.helmet[i], helmetColour: LEAD_HELMETS[i], on: this.on[i] })),
     }
   }
 
@@ -142,6 +139,7 @@ export class HeroDirector {
     const { cast, rider } = this
     cast.clear()
     for (const a of this.sim.agents) if (!a.guest) cast.agent(a, this.time)
+    cast.cricket(this.time)
     if (withRider) {
       const idle = this.motion.kind === 'stopped' ? Math.sin(this.time * 2.1) * 0.004 : 0
       cast.contact(rider.x, rider.y, 0, 0.9, 2, 0.62)
@@ -152,27 +150,49 @@ export class HeroDirector {
 
   /** Street-level view behind the rider, or the CCTV view, or anywhere between (p from 0 to 1). */
   view(p: number, W: number, H: number): CameraModel {
-    const tall = H > W * 1.05
-    const s = tall ? W / 430 : Math.min(W / 1440, H / 900)
-    const y = this.rider.y - 6.25
-    const street: CameraModel = tall
-      ? { x: -5.6, y: y - 1.6, z: 1.9, yawDeg: 0, pitchDeg: 0, focal: 560 * s, cx: W * 0.5, cy: H * 0.66 }
-      : { x: -6.9, y, z: 1.85, yawDeg: 0, pitchDeg: 0, focal: 1050 * s, cx: W * 0.62, cy: H * 0.615 }
+    const tall = H >= W
+    const street = tall ? this.streetTall(W, H) : this.streetWide(W, H)
     if (p <= 0) return street
-    const fit = coverFit(W, H, tall ? 0.36 : 0.5, 0.5)
-    const c = SIM_CAMERA
+    const pole = tall ? this.poleTall(W, H) : this.poleWide(W, H)
     const k = smooth(p)
-    const up = smooth(clamp(p * 1.15))
     return {
-      x: lerp(street.x, c.x, k),
-      y: lerp(street.y, c.y, k),
-      z: lerp(street.z, c.z, up),
-      yawDeg: lerp(0, c.yawDeg, k),
-      pitchDeg: lerp(0, c.pitchDeg, smooth(clamp(p * 1.05))),
-      focal: lerp(street.focal, c.focal * fit.s, k),
-      cx: lerp(street.cx, fit.ox + c.cx * fit.s, k),
-      cy: lerp(street.cy, fit.oy + c.cy * fit.s, k),
+      x: lerp(street.x, pole.x, k),
+      y: lerp(street.y, pole.y, k),
+      z: lerp(street.z, pole.z, smooth(clamp(p * 1.15))),
+      yawDeg: lerp(0, pole.yawDeg, k),
+      pitchDeg: lerp(0, pole.pitchDeg, smooth(clamp(p * 1.05))),
+      focal: lerp(street.focal, pole.focal, k),
+      cx: lerp(street.cx, pole.cx, k),
+      cy: lerp(street.cy, pole.cy, k),
     }
+  }
+
+  private streetWide(W: number, H: number): CameraModel {
+    const s = Math.min(W / 1440, H / 900)
+    return { x: -6.9, y: this.rider.y - 6.5, z: 1.68, yawDeg: 0, pitchDeg: 0, focal: 1050 * s, cx: W * 0.62, cy: H * 0.645 }
+  }
+
+  private poleWide(W: number, H: number): CameraModel {
+    const fit = coverFit(W, H, 0.5, 0.5)
+    // moved sideways so the rider stays clear of the controls in the bottom-left corner
+    return { ...SIM_CAMERA, focal: SIM_CAMERA.focal * fit.s, cx: fit.ox + SIM_CAMERA.cx * fit.s + Math.min(W * 0.14, 210), cy: fit.oy + SIM_CAMERA.cy * fit.s }
+  }
+
+  /*
+   * On a portrait screen the board and the rider have to fit between the header and the controls.
+   * Both views are framed from that free space: at scale 1 the board and rider together are 512 px
+   * tall from the street, and 530 by 860 px of the CCTV frame from the pole.
+   */
+  private streetTall(W: number, H: number): CameraModel {
+    const free = H - 84 - (W < 640 ? 250 : 150)
+    const s = Math.min(W / 390, free / 512)
+    return { x: -5.9, y: this.rider.y - 6.05, z: 1.7, yawDeg: 0, pitchDeg: 0, focal: 661 * s, cx: W / 2 - 66 * s, cy: 84 + (free - 512 * s) / 2 + 308 * s }
+  }
+
+  private poleTall(W: number, H: number): CameraModel {
+    const free = H - 76 - (W < 640 ? 356 : 300)
+    const s = Math.min(W / 570, free / 880)
+    return { ...SIM_CAMERA, focal: SIM_CAMERA.focal * s, cx: W / 2 + (SIM_CAMERA.cx - 785) * s, cy: 76 + free / 2 + (SIM_CAMERA.cy - 580) * s }
   }
 
   /** Photo of the rider from the camera on the board's own pole, with faces blurred. */
@@ -180,13 +200,15 @@ export class HeroDirector {
     const size = 184
     this.photo ??= Object.assign(document.createElement('canvas'), { width: size, height: size })
     const n = this.ride.people
-    const cam = lookAt([-8.2, BOARD.y - 1.2, 3.4], [RIDER_X, this.rider.y - (n - 1) * 0.16, 1.12], 720 - n * 22, size / 2, size / 2)
+    const cam = lookAt([-8.2, BOARD.y - 1.2, 3.4], [RIDER_X, this.rider.y - (n - 1) * 0.14, 1.16], 980 - n * 40, size / 2, size / 2)
     const plateAt = this.gather()
     r.snap({ cam, time: this.time, look: DAYLIGHT, focus: [RIDER_X, this.rider.y, 0], reach: 8, actors: this.cast.actors, contacts: this.cast.contacts }, this.photo, plateAt)
+    const heads = [0, 1, 2].slice(0, n).map((i) => project(cam, RIDER_X, this.rider.y + HEAD_Y[i], HEAD_Z[i]))
+    blurHeads(this.photo, heads, cam.focal)
     return this.photo
   }
 
-  draw(r: StreetRenderer, p: number, W: number, H: number, dpr: number, still: boolean): CameraModel {
+  draw(r: StreetRenderer, p: number, W: number, H: number, dpr: number, still: boolean, cam = this.view(p, W, H)): CameraModel {
     // the board's message, its photo and the wipe between messages
     if (this.boardDue <= this.time) {
       this.boardDue = this.motion.kind === 'stopped' || still ? Infinity : this.time + 0.2
@@ -202,7 +224,6 @@ export class HeroDirector {
       this.refreshBoard(r, still)
     }
     const plateAt = this.gather()
-    const cam = this.view(p, W, H)
     const shot: Shot = {
       cam,
       width: W,
@@ -228,8 +249,9 @@ export class HeroDirector {
       else m = { ...m, photo: this.takePhoto(r) }
     }
     this.turnAt = this.time
+    // the first message is already lit when the page opens
+    r.setLed(m, this.time, still || !this.board)
     this.board = m
-    r.setLed(m, this.time, still)
     this.onBoard?.(m)
   }
 }
