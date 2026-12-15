@@ -1,6 +1,6 @@
 # Training
 
-Three YOLO11s models, fine-tuned one after another. Plug in the charger first.
+Four YOLO11s models, fine-tuned one after another. Plug in the charger first.
 
 ```bash
 .venv/bin/python training/train.py all
@@ -13,12 +13,14 @@ If it stops, run the same command again. It continues from the last finished epo
 | `helmet` | motorcycle with riders, head with helmet, head without | 100 | 640 | 3.5 to 4 h |
 | `plate` | number plate | 30 | 512 | about 3 h |
 | `phone` | phone, head | 25 | 480 | about 5.5 h |
+| `accident` | says accident or no accident for the whole photo, no boxes | 60 | 416 | under 1 h |
 
 Training stops early if a model has not improved for 30 epochs.
 
 - Best weights: `models/trained/<name>.pt`
 - Charts and logs: `runs/<name>/`
-- Test scores: `runs/<name>_test.csv`, for normal, rain, fog, night, rainy night and low-resolution photos
+- Test scores: `runs/<name>_test.csv`, for normal, rain, fog, night, rainy night and low-resolution photos.
+  `accident` is scored by accuracy, precision and recall.
 
 Other commands:
 
@@ -33,7 +35,8 @@ Other commands:
 - **Separate models.** Each dataset labels only its own objects. Mixed together, an unlabelled plate would teach the model that it is background.
 - **Triple riding** is counted from the helmet model: 3 or more heads on one motorcycle. Still to be checked on the HELMET test clips.
   If it is weak, train the optional `triple_riding` model.
-- **Accidents** use movement rules. The photo set comes from only 32 videos.
+- **Accidents** use the photo model together with movement rules. The photo set comes from only 32 videos,
+  so the photo model must not raise an alarm alone.
 - **Rain, fog, night, blur and low resolution** are added to part of the training photos (`training/weather.py`).
   They are synthetic. Never report these scores as real rain or night.
 - **Real rain or wet roads** appear in HELMET clips from Bago_rural, Pathein_rural and Yangon_II. Use them as a separate real-rain test.
