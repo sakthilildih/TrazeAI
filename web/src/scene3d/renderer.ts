@@ -149,6 +149,8 @@ export class StreetRenderer {
   private ledT0 = -1
   private atlasCanvas: HTMLCanvasElement
   private tmp = new Float32Array(24)
+  /** What is on screen now, so that taking a still can put it back. */
+  private live: { shot: Shot; plateAt: M4 | null; W: number; H: number } | null = null
   lost = false
 
   static supported(): boolean {
@@ -400,23 +402,31 @@ export class StreetRenderer {
     if (this.lost || this.gl.isContextLost()) return
     const W = Math.max(1, Math.round(shot.width * shot.dpr))
     const H = Math.max(1, Math.round(shot.height * shot.dpr))
-    if (this.canvas.width !== W || this.canvas.height !== H) {
-      this.canvas.width = W
-      this.canvas.height = H
-    }
+    this.size(W, H)
     this.stepLed(shot.time)
     this.render(shot, W, H, plateAt)
+    this.live = { shot: { ...shot, actors: shot.actors.slice(), contacts: shot.contacts.slice() }, plateAt, W, H }
   }
 
-  /** Takes a still at the size of `out`. Call before `draw` in the same frame, or on its own. */
+  private size(W: number, H: number) {
+    if (this.canvas.width !== W) this.canvas.width = W
+    if (this.canvas.height !== H) this.canvas.height = H
+  }
+
+  /** Takes a still at the size of `out`. A live view on the same canvas is put back afterwards. */
   snap(shot: Omit<Shot, 'width' | 'height' | 'dpr'>, out: HTMLCanvasElement, plateAt: M4 | null = null) {
     if (this.lost || this.gl.isContextLost()) return
     const W = out.width
     const H = out.height
+    const { live } = this
     if (this.canvas.width < W) this.canvas.width = W
     if (this.canvas.height < H) this.canvas.height = H
     this.render({ ...shot, width: W, height: H, dpr: 1 }, W, H, plateAt)
     out.getContext('2d')?.drawImage(this.canvas, 0, this.canvas.height - H, W, H, 0, 0, W, H)
+    if (live) {
+      this.size(live.W, live.H)
+      this.render(live.shot, live.W, live.H, live.plateAt)
+    }
   }
 
   private render(shot: Shot, W: number, H: number, plateAt: M4 | null) {
