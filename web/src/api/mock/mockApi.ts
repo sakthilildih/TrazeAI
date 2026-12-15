@@ -1,0 +1,498 @@
+/**
+ * In-memory mock of the TRAZEAI server. Implements the same TrazeApi interface as the HTTP client,
+ * so pages cannot tell the difference except through `api.mode` (which drives the DEMO DATA badge).
+ */
+import type { LiveStream, TrazeApi } from '../client'
+import { ApiError } from '../client'
+import type {
+  AuditEntry,
+  BoardDisplay,
+  BoardPolicy,
+  Camera,
+  CrashEvent,
+  CrashReport,
+  DocumentCheck,
+  LedMessage,
+  NearestHospital,
+  StreamMessage,
+  StreamStatus,
+  TrazeEvent,
+} from '../types'
+import { OSRM_URL } from '../config'
+import { createRng, type Rng } from '../../lib/rng'
+import { haversineKm, osrmRoute, straightLineRoute } from '../../lib/geo'
+import { toIsoIst } from '../../lib/format'
+import { defaultBoardPolicy, RESPONSE_ORDER } from '../../lib/boardPolicy'
+import type { SimEvent } from '../../sim/simulation'
+import { CAM01_TODAY_BASELINE, DEMO_HOSPITALS, DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
+import { crashEvent, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
+import { ACCURACY_PLAN, generateAnalytics, generateHistory, generatePedestrian } from './generators'
+
+const clone = <T,>(v: T): T => structuredClone(v)
+const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const latency = () => delay(90 + Math.random() * 160)
+
+export interface MockDemoControls {
+  /** Stores a simulation event as a real-looking contract event and broadcasts it. */
+  publishSimEvent(e: SimEvent, cameraId: string): TrazeEvent
+  /** While a simulation drives a camera, the random stream leaves that camera alone. */
+  setSimulationCamera(cameraId: string | null): void
+  /** Creates a crash alert directly (used when the Live simulation is not on screen). */
+  stageCrash(cameraId: string): CrashEvent
+  pushLed(msg: LedMessage): void
+  /** Writes a board display (or a held-back message) to the board log and the event's audit trail. */
+  logBoardDisplay(entry: Omit<BoardDisplay, 'id' | 'demo'>): BoardDisplay
+  baseline: { riders: number; helmeted: number }
+}
+
+class MockStream implements LiveStream {
+  private handlers = new Set<(m: StreamMessage) => void>()
+  private timer: number | null = null
+  private rng: Rng = createRng(Date.now() & 0xffff)
+  simulationCamera: string | null = null
+  private cameras: () => Camera[]
+  private onEvent: (e: TrazeEvent, plateText: string | null) => void
+
+  constructor(cameras: () => Camera[], onEvent: (e: TrazeEvent, plateText: string | null) => void) {
+    this.cameras = cameras
+    this.onEvent = onEvent
+  }
+
+  subscribe(h: (m: StreamMessage) => void) {
+    this.handlers.add(h)
+    if (this.timer === null) this.schedule()
+    return () => {
+      this.handlers.delete(h)
+      if (this.handlers.size === 0 && this.timer !== null) {
+        window.clearTimeout(this.timer)
+        this.timer = null
+      }
+    }
+  }
+  onStatus() {
+    return () => {}
+  }
+  status(): StreamStatus {
+    return 'mock'
+  }
+  close() {
+    if (this.timer !== null) window.clearTimeout(this.timer)
+    this.timer = null
+  }
+  emit(m: StreamMessage) {
+    this.handlers.forEach((h) => h(m))
+  }
+  private schedule() {
+    this.timer = window.setTimeout(() => {
+      const cams = this.cameras().filter((c) => c.status === 'online' && c.id !== this.simulationCamera)
+      if (cams.length) {
+        const cam = this.rng.pick(cams)
+        const { event, plateText } = randomEvent(this.rng, cam, Date.now())
+        this.onEvent(event, plateText)
+      }
+      this.schedule()
+    }, this.rng.range(5200, 11000))
+  }
+}
+
+export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
+  const loadedAt = Date.now()
+  const cameras = demoCameras()
+  const history = generateHistory(loadedAt, cameras)
+  const events = new Map<string, TrazeEvent>(history.events.map((e) => [e.id, e]))
+  const plateTexts = history.plateTexts
+  const audit: AuditEntry[] = history.events.flatMap((e) => e.audit)
+  let led: LedMessage | null = null
+  const policies = new Map<string, BoardPolicy>()
+  for (const c of cameras) if (c.led_board_id) policies.set(c.led_board_id, defaultBoardPolicy(c.led_board_id, toIsoIst(loadedAt)))
+  const displays: BoardDisplay[] = []
+  const policyFor = (cameraId: string) => {
+    const board = cameras.find((c) => c.id === cameraId)?.led_board_id
+    return (board && policies.get(board)) || defaultBoardPolicy('default')
+  }
+
+  const camera = (id: string) => {
+    const c = cameras.find((x) => x.id === id)
+    if (!c) throw new ApiError(404, `Unknown camera ${id}`)
+    return c
+  }
+  const getEvent = (id: string) => {
+    const e = events.get(id)
+    if (!e) throw new ApiError(404, `Unknown event ${id}`)
+    return e
+  }
+  const addAudit = (e: TrazeEvent, entry: Omit<AuditEntry, 'id' | 'event_id'>) => {
+    const full: AuditEntry = { id: newId('aud'), event_id: e.id, ...entry }
+    e.audit.push(full)
+    audit.push(full)
+    return full
+  }
+  const store = (e: TrazeEvent, plateText: string | null) => {
+    events.set(e.id, e)
+    if (plateText) plateTexts.set(e.id, plateText)
+    audit.push(...e.audit)
+  }
+
+  const stream = new MockStream(
+    () => cameras,
+    (e, plateText) => {
+      store(e, plateText)
+      stream.emit({ kind: 'event.created', data: clone(e) })
+    },
+  )
+  const updated = (e: TrazeEvent) => stream.emit({ kind: 'event.updated', data: clone(e) })
+
+  async function nearest(at: { lat: number; lon: number }, limit = 3): Promise<NearestHospital[]> {
+    const ranked = DEMO_HOSPITALS.filter((h) => h.trauma_centre)
+      .map((h) => ({ h, km: haversineKm(at, h) }))
+      .sort((a, b) => a.km - b.km)
+      .slice(0, limit)
+    return Promise.all(
+      ranked.map(async ({ h }) => {
+        let route = straightLineRoute(at, h)
+        if (OSRM_URL) {
+          try {
+            route = await osrmRoute(OSRM_URL, at, h)
+          } catch {
+            /* fall back to the straight-line preview */
+          }
+        }
+        return { ...h, route }
+      }),
+    )
+  }
+
+  const api: TrazeApi & { demo: MockDemoControls } = {
+    mode: 'mock',
+    async health() {
+      return { version: 'mock', mode: 'mock' }
+    },
+    async listCameras() {
+      await latency()
+      return clone(cameras)
+    },
+    async saveCalibration(id, calibration) {
+      await latency()
+      const c = camera(id)
+      c.calibration = clone(calibration)
+      return clone(c)
+    },
+    async saveZones(id, zones) {
+      await latency()
+      const c = camera(id)
+      c.zones = clone(zones)
+      return clone(c)
+    },
+    async listEvents(q = {}) {
+      await latency()
+      let list = [...events.values()]
+      if (q.types?.length) list = list.filter((e) => q.types!.includes(e.type))
+      if (q.camera_id) list = list.filter((e) => e.camera_id === q.camera_id)
+      if (q.status?.length) list = list.filter((e) => q.status!.includes(e.review.status))
+      if (q.since) list = list.filter((e) => e.ts >= q.since!)
+      list.sort((a, b) => b.ts.localeCompare(a.ts))
+      return clone(list.slice(0, q.limit ?? 500))
+    },
+    async getEvent(id) {
+      await latency()
+      return clone(getEvent(id))
+    },
+    async reviewEvent(id, decision, reason) {
+      await latency()
+      const e = getEvent(id)
+      if (e.review.status === 'not_required') throw new ApiError(409, 'This event does not need review')
+      const at = toIsoIst(Date.now())
+      const status = decision === 'approve' ? 'approved' : 'rejected'
+      e.review = { status, by: DEMO_REVIEWER.name, at, reason }
+      addAudit(e, { at, actor: DEMO_REVIEWER.name, role: 'reviewer', action: status, note: reason })
+      if (status === 'approved') {
+        // Graduated response from the board policy. Simulated: nothing is sent or issued.
+        const pol = policyFor(e.camera_id)
+        let level = RESPONSE_ORDER.indexOf(pol.response_mode)
+        const plate = plateTexts.get(id)
+        let repeat = false
+        if (pol.escalate_repeat_offenders && plate) {
+          repeat = [...events.values()].some(
+            (x) => x.id !== id && x.review.status === 'approved' && plateTexts.get(x.id) === plate,
+          )
+          if (repeat) level = Math.min(2, level + 1)
+        }
+        const actor = 'TRAZEAI response (simulated)'
+        if (level >= 1)
+          addAudit(e, {
+            at,
+            actor,
+            role: 'system',
+            action: 'sms_warning',
+            note: `SMS warning to the registered owner. Simulated: nothing was sent.${repeat ? ' Escalated: repeat offender.' : ''}`,
+          })
+        if (level >= 2)
+          addAudit(e, {
+            at,
+            actor,
+            role: 'system',
+            action: 'echallan',
+            note: 'e-challan. Simulated: nothing was issued.',
+          })
+      }
+      updated(e)
+      return clone(e)
+    },
+    async revealEvidence(id, reason) {
+      await latency()
+      const e = getEvent(id)
+      if (cameras.find((c) => c.id === e.camera_id)?.stream.public_sample)
+        throw new ApiError(403, 'Reveal is refused for public sample footage: faces and plates stay masked')
+      const at = Date.now()
+      const entry = addAudit(e, {
+        at: toIsoIst(at),
+        actor: DEMO_REVIEWER.name,
+        role: 'reviewer',
+        action: 'revealed',
+        note: reason,
+      })
+      updated(e)
+      const revealed = clone(e)
+      if (revealed.vehicle?.plate) revealed.vehicle.plate.text = plateTexts.get(id) ?? null
+      return {
+        event: revealed,
+        media: {
+          snapshot_url: `mock://evidence/${id}/snapshot-unblurred.jpg`,
+          plate_crop_url: e.evidence.plate_crop_url ? `mock://evidence/${id}/plate-unblurred.jpg` : null,
+          expires_at: toIsoIst(at + 60000),
+        },
+        audit: clone(entry),
+      }
+    },
+    async reblurEvidence(id) {
+      const e = getEvent(id)
+      const entry = addAudit(e, {
+        at: toIsoIst(Date.now()),
+        actor: DEMO_REVIEWER.name,
+        role: 'reviewer',
+        action: 'reblurred',
+      })
+      updated(e)
+      return clone(entry)
+    },
+    async listAudit(q = {}) {
+      await latency()
+      const list = q.event_id ? audit.filter((a) => a.event_id === q.event_id) : audit
+      return clone([...list].sort((a, b) => b.at.localeCompare(a.at)).slice(0, q.limit ?? 200))
+    },
+    async acknowledgeCrash(id) {
+      await latency()
+      const e = getEvent(id)
+      if (e.type !== 'crash') throw new ApiError(400, 'Not a crash event')
+      const at = toIsoIst(Date.now())
+      if (e.details.alert.status === 'new') {
+        e.details.alert = { ...e.details.alert, status: 'acknowledged', acknowledged_at: at, acknowledged_by: DEMO_OPERATOR.name }
+        addAudit(e, { at, actor: DEMO_OPERATOR.name, role: 'operator', action: 'acknowledged' })
+        updated(e)
+      }
+      return clone(e)
+    },
+    async dispatchCrash(id, targets) {
+      await delay(500 + Math.random() * 300)
+      const e = getEvent(id)
+      if (e.type !== 'crash') throw new ApiError(400, 'Not a crash event')
+      const at = toIsoIst(Date.now())
+      for (const target of targets)
+        e.details.dispatch.push({ target, channel: 'webhook', at, simulated: true, status: 'sent' })
+      e.details.alert = { ...e.details.alert, status: 'dispatched' }
+      addAudit(e, {
+        at,
+        actor: DEMO_OPERATOR.name,
+        role: 'operator',
+        action: 'dispatched',
+        note: `Simulated dispatch: ${targets.join(', ')}`,
+      })
+      updated(e)
+      return clone(e)
+    },
+    async getCrashReport(id) {
+      await latency()
+      const e = getEvent(id)
+      if (e.type !== 'crash') throw new ApiError(400, 'Not a crash event')
+      const at = toIsoIst(Date.now())
+      if (!e.details.alert.report_generated_at) {
+        e.details.alert = { ...e.details.alert, report_generated_at: at }
+        addAudit(e, { at, actor: DEMO_OPERATOR.name, role: 'operator', action: 'report_generated' })
+        updated(e)
+      }
+      const cam = camera(e.camera_id)
+      const report: CrashReport = {
+        id: `rpt_${e.id.slice(4)}`,
+        generated_at: at,
+        generated_by: DEMO_OPERATOR.name,
+        event: clone(e),
+        camera: {
+          id: cam.id,
+          name: cam.name,
+          lat: cam.lat,
+          lon: cam.lon,
+          scene: cam.scene,
+          speed_limit_kmh: cam.speed_limit_kmh,
+        },
+        hospitals: await nearest(e.details.location, 3),
+        simulated_services: ['Vahan document check', '108 / 112 / police dispatch', 'Hospital list and routing'],
+        demo: true,
+      }
+      return report
+    },
+    async nearestHospitals(at, limit = 3) {
+      await latency()
+      return nearest(at, limit)
+    },
+    async getAnalytics(q) {
+      await delay(220 + Math.random() * 200)
+      return generateAnalytics(q, cameras, loadedAt)
+    },
+    async getPedestrianSummary(q) {
+      await delay(220 + Math.random() * 200)
+      return generatePedestrian(q.camera_id, q.days, cameras, loadedAt)
+    },
+    async listDocumentFlags() {
+      await latency()
+      const rng = createRng(2026)
+      const seen = new Set<string>()
+      const out: DocumentCheck[] = []
+      for (const e of events.values()) {
+        const text = plateTexts.get(e.id)
+        if (!e.documents || !text || seen.has(text)) continue
+        if (e.documents.documents.some((d) => d.status !== 'valid')) {
+          seen.add(text)
+          out.push(e.documents)
+        }
+      }
+      while (out.length < 36) {
+        const p = makePlate(rng)
+        if (seen.has(p.text)) continue
+        seen.add(p.text)
+        const cls = rng.weighted([
+          ['two_wheeler', 55],
+          ['car', 25],
+          ['three_wheeler', 12],
+          ['truck', 8],
+        ] as const)
+        const check = simulatedVahan(p.text, cls, loadedAt)
+        if (check.documents.some((d) => d.status !== 'valid')) out.push(check)
+      }
+      return clone(out)
+    },
+    async lookupDocuments(plate) {
+      await delay(300 + Math.random() * 250)
+      const norm = plate.toUpperCase().replace(/[^A-Z0-9]/g, '')
+      const m = norm.match(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/)
+      if (!m) throw new ApiError(422, 'Enter a plate like TN 09 AB 1234')
+      const text = `${m[1]} ${m[2].padStart(2, '0')} ${m[3] || 'X'} ${m[4].padStart(4, '0')}`
+      return simulatedVahan(text, 'two_wheeler')
+    },
+    async getAccuracy() {
+      await latency()
+      return clone(ACCURACY_PLAN)
+    },
+    async getLedMessage(boardId) {
+      return (
+        led ?? {
+          board_id: boardId,
+          lines: ['RIDE SAFE', 'WEAR YOUR HELMET'],
+          tone: 'green',
+          kind: 'idle',
+        }
+      )
+    },
+    async getBoardPolicy(boardId) {
+      await latency()
+      return clone(policies.get(boardId) ?? defaultBoardPolicy(boardId, toIsoIst(loadedAt)))
+    },
+    async saveBoardPolicy(policy) {
+      await latency()
+      const saved: BoardPolicy = { ...clone(policy), updated_at: toIsoIst(Date.now()), updated_by: DEMO_OPERATOR.name }
+      policies.set(policy.board_id, saved)
+      return clone(saved)
+    },
+    async listBoardDisplays(boardId, q = {}) {
+      await latency()
+      return clone(displays.filter((d) => d.board_id === boardId).slice(-(q.limit ?? 200)).reverse())
+    },
+    async retractBoardDisplay(displayId) {
+      await latency()
+      const d = displays.find((x) => x.id === displayId)
+      if (!d) throw new ApiError(404, `Unknown board display ${displayId}`)
+      if (d.status === 'shown') {
+        const at = toIsoIst(Date.now())
+        d.status = 'retracted'
+        d.retracted = { at, by: DEMO_OPERATOR.name, reason: 'false_alarm' }
+        const e = d.event_id ? events.get(d.event_id) : undefined
+        if (e) {
+          addAudit(e, {
+            at,
+            actor: DEMO_OPERATOR.name,
+            role: 'operator',
+            action: 'board_retracted',
+            note: `False alarm. Board had shown: ${d.lines.join(' / ')}`,
+          })
+          updated(e)
+        }
+        stream.emit({ kind: 'board.display', data: clone(d) })
+      }
+      return clone(d)
+    },
+    stream: () => stream,
+    demo: {
+      baseline: CAM01_TODAY_BASELINE,
+      publishSimEvent(e, cameraId) {
+        const { event, plateText } = eventFromSim(e, camera(cameraId), Date.now())
+        store(event, plateText)
+        stream.emit({ kind: 'event.created', data: clone(event) })
+        return clone(event)
+      },
+      setSimulationCamera(cameraId) {
+        stream.simulationCamera = cameraId
+      },
+      stageCrash(cameraId) {
+        const cam = camera(cameraId)
+        const rng = createRng(Date.now() & 0xffffff)
+        const now = Date.now()
+        const ev = crashEvent({
+          camera: cam,
+          onsetMs: now - rng.range(2.3, 3.4) * 1000,
+          alertMs: now,
+          score: rng.range(0.8, 0.9),
+          vehicles: [
+            { track_id: rng.int(100, 999), cls: 'two_wheeler', plate: makePlate(rng) },
+            ...(rng.chance(0.5) ? [{ track_id: rng.int(100, 999), cls: 'car' as const, plate: makePlate(rng) }] : []),
+          ],
+          rng,
+        })
+        store(ev, null)
+        stream.emit({ kind: 'event.created', data: clone(ev) })
+        return clone(ev)
+      },
+      pushLed(msg) {
+        led = msg
+        stream.emit({ kind: 'led.message', data: clone(msg) })
+      },
+      logBoardDisplay(entry) {
+        const d: BoardDisplay = { ...clone(entry), id: newId('led'), demo: true }
+        displays.push(d)
+        if (displays.length > 500) displays.shift()
+        const e = d.event_id ? events.get(d.event_id) : undefined
+        if (e && d.status === 'shown') {
+          addAudit(e, {
+            at: d.at,
+            actor: 'LED board (demo)',
+            role: 'system',
+            action: 'board_displayed',
+            note: `${d.board_id.toUpperCase()} showed: ${d.lines.join(' / ')}${d.photo !== 'off' ? `, with photo (${d.photo === 'faces_visible' ? 'faces visible' : 'faces blurred'})` : ''}`,
+          })
+          updated(e)
+        }
+        stream.emit({ kind: 'board.display', data: clone(d) })
+        return clone(d)
+      },
+    },
+  }
+  return api
+}

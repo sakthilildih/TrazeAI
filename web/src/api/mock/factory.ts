@@ -1,0 +1,400 @@
+/**
+ * Builders for demo events and the SIMULATED Vahan document service (PRD F8: VahanAdapter).
+ * Nothing produced here is a real record or a measured result.
+ */
+import type {
+  AuditEntry,
+  CrashEvent,
+  CrashSignal,
+  CrashSignalKind,
+  DocStatus,
+  DocumentCheck,
+  DocumentKind,
+  EventType,
+  Plate,
+  ReviewStatus,
+  Seat,
+  Severity,
+  TrazeEvent,
+  VehicleClass,
+} from '../types'
+import { REVIEWABLE_TYPES } from '../types'
+import type { Camera } from '../types'
+import type { SimEvent, SimPlate } from '../../sim/simulation'
+import { createRng, hashString, type Rng } from '../../lib/rng'
+import { toIsoIst } from '../../lib/format'
+import { ENGINE_ACTOR } from './data'
+
+let seq = 0
+export function newId(prefix: string): string {
+  seq += 1
+  return `${prefix}_${Date.now().toString(36)}${seq.toString(36).padStart(3, '0')}`
+}
+
+export const DISTRICTS = ['01', '02', '04', '05', '06', '07', '09', '10', '11', '12', '13', '14', '22']
+
+export function makePlate(rng: Rng, district?: string): SimPlate {
+  const d = district ?? rng.pick(DISTRICTS)
+  const n = String(rng.int(1, 9999)).padStart(4, '0')
+  return { district: d, masked: `TN ${d} •• ••••`, text: `TN ${d} DM ${n}` }
+}
+
+function plateRef(rng: Rng, p: SimPlate): Plate {
+  return {
+    masked: p.masked,
+    read_confidence: Math.round(rng.range(0.81, 0.97) * 100) / 100,
+    frames_voted: rng.int(6, 15),
+  }
+}
+
+/* ---------------------------------------------------- simulated Vahan */
+
+const DAY = 86400000
+
+function isoDate(ms: number) {
+  return toIsoIst(ms).slice(0, 10)
+}
+
+/**
+ * SIMULATED Vahan lookup: deterministic fake validity dates derived from the plate text.
+ * The distribution is arbitrary demo data and must never be quoted as a finding.
+ */
+export function simulatedVahan(plateText: string, cls: VehicleClass, now: number = Date.now()): DocumentCheck {
+  const rng = createRng(hashString(plateText))
+  const docs: DocumentKind[] = ['insurance', 'registration_fitness', 'puc']
+  const expiredP: Record<DocumentKind, number> = { insurance: 0.24, registration_fitness: 0.07, puc: 0.18 }
+  const documents = docs.map((kind) => {
+    if (rng.chance(0.03)) return { kind, valid_until: null, status: 'unknown' as DocStatus }
+    const expired = rng.chance(expiredP[kind])
+    const offset = expired ? -rng.range(3, 420) : rng.range(2, 540)
+    const until = now + offset * DAY
+    const status: DocStatus = expired ? 'expired' : offset < 30 ? 'expiring' : 'valid'
+    return { kind, valid_until: isoDate(until), status }
+  })
+  const masked = plateText.replace(/^(TN \d\d) .*/, '$1 •• ••••')
+  return {
+    source: 'simulated_vahan',
+    simulated: true,
+    checked_at: toIsoIst(now),
+    plate_masked: masked,
+    vehicle_cls: cls,
+    documents,
+  }
+}
+
+/* ------------------------------------------------------------ events */
+
+function evidence(id: string, hasPlate: boolean) {
+  return {
+    snapshot_url: `mock://evidence/${id}/snapshot.jpg`,
+    clip_url: `mock://evidence/${id}/clip.mp4`,
+    plate_crop_url: hasPlate ? `mock://evidence/${id}/plate.jpg` : null,
+    blurred: true as const,
+  }
+}
+
+export function createdAudit(eventId: string, at: string): AuditEntry {
+  return { id: newId('aud'), at, actor: ENGINE_ACTOR, role: 'system', action: 'created', event_id: eventId }
+}
+
+interface Common {
+  id: string
+  camera_id: string
+  ts: string
+  confidence: number
+  track_id: number | null
+  vehicleCls: VehicleClass | null
+  plate: SimPlate | null
+  votes: { frames: number; agreeing: number } | null
+  status: ReviewStatus
+  rng: Rng
+}
+
+function base(c: Common) {
+  const plate = c.plate ? plateRef(c.rng, c.plate) : null
+  return {
+    id: c.id,
+    camera_id: c.camera_id,
+    ts: c.ts,
+    confidence: Math.round(c.confidence * 100) / 100,
+    track_id: c.track_id,
+    vehicle: c.vehicleCls ? { cls: c.vehicleCls, plate } : null,
+    evidence: evidence(c.id, Boolean(c.plate)),
+    review: { status: c.status } as TrazeEvent['review'],
+    votes: c.votes,
+    documents: c.plate && c.vehicleCls ? simulatedVahan(c.plate.text, c.vehicleCls) : null,
+    audit: [createdAudit(c.id, c.ts)],
+  }
+}
+
+export function defaultStatus(type: EventType): ReviewStatus {
+  return REVIEWABLE_TYPES.includes(type) ? 'pending' : 'not_required'
+}
+
+const SIGNAL_ORDER: CrashSignalKind[] = [
+  'sudden_stop',
+  'fallen_two_wheeler',
+  'person_down',
+  'stillness',
+  'video_classifier',
+  'traffic_diverting',
+  'crowd_forming',
+  'track_collision',
+]
+
+export function crashEvent(opts: {
+  id?: string
+  camera: Camera
+  onsetMs: number
+  alertMs: number
+  score: number
+  signals?: CrashSignal[]
+  vehicles: { track_id: number; cls: VehicleClass; plate: SimPlate | null }[]
+  status?: CrashEvent['details']['alert']['status']
+  rng: Rng
+}): CrashEvent {
+  const id = opts.id ?? newId('evt')
+  const ts = toIsoIst(opts.alertMs)
+  const signals =
+    opts.signals ??
+    SIGNAL_ORDER.map((kind, i) => {
+      const fired = i < 5 || (i < 7 && opts.rng.chance(0.6))
+      return { kind, fired, value: Math.round(opts.rng.range(fired ? 0.68 : 0.08, fired ? 0.96 : 0.42) * 100) / 100 }
+    })
+  const first = opts.vehicles[0]
+  return {
+    ...base({
+      id,
+      camera_id: opts.camera.id,
+      ts,
+      confidence: opts.score,
+      track_id: first?.track_id ?? null,
+      vehicleCls: first?.cls ?? null,
+      plate: first?.plate ?? null,
+      votes: null,
+      status: 'not_required',
+      rng: opts.rng,
+    }),
+    type: 'crash',
+    details: {
+      score: Math.round(opts.score * 100) / 100,
+      signals,
+      detected_at: toIsoIst(opts.onsetMs, true),
+      alerted_at: toIsoIst(opts.alertMs, true),
+      location: {
+        lat: opts.camera.lat + opts.rng.range(-0.0002, 0.0002),
+        lon: opts.camera.lon + opts.rng.range(-0.0002, 0.0002),
+      },
+      persons_down: 1,
+      vehicles: opts.vehicles.map((v) => ({
+        track_id: v.track_id,
+        cls: v.cls,
+        plate: v.plate ? plateRef(opts.rng, v.plate) : null,
+        documents: v.plate ? simulatedVahan(v.plate.text, v.cls) : null,
+      })),
+      alert: { status: opts.status ?? 'new' },
+      dispatch: [],
+    },
+  }
+}
+
+/** Converts a simulation event (Live page, Demo Camera 01) into a contract event. */
+export function eventFromSim(e: SimEvent, camera: Camera, nowMs: number): { event: TrazeEvent; plateText: string | null } {
+  const rng = createRng(hashString(`${e.agentId}-${e.type}-${e.simTime}`))
+  const id = newId('evt')
+  const ts = toIsoIst(nowMs)
+  const common: Common = {
+    id,
+    camera_id: camera.id,
+    ts,
+    confidence: e.confidence,
+    track_id: e.agentId,
+    vehicleCls: e.vehicleCls,
+    plate: e.plate,
+    votes: e.votes ?? null,
+    status: defaultStatus(e.type),
+    rng,
+  }
+  const plateText = e.plate?.text ?? null
+  switch (e.type) {
+    case 'no_helmet':
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'no_helmet',
+          details: { seat: e.seat ?? 'rider', helmet_state: 'no_helmet', riders_on_vehicle: e.ridersOnVehicle ?? 1 },
+        },
+      }
+    case 'triple_riding':
+      return {
+        plateText,
+        event: { ...base(common), type: 'triple_riding', details: { riders: e.ridersOnVehicle ?? 3, min_frames: 10 } },
+      }
+    case 'overspeed': {
+      const kmh = e.speedKmh ?? 50
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'overspeed',
+          details: { speed_kmh: kmh, limit_kmh: e.limitKmh ?? camera.speed_limit_kmh, led_message: `YOUR SPEED ${kmh} — SLOW DOWN` },
+        },
+      }
+    }
+    case 'wrong_side':
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'wrong_side',
+          details: { distance_m: e.distanceM ?? 15, zone_id: 'zone-dir-left', heading_error_deg: e.headingErrorDeg ?? 178 },
+        },
+      }
+    case 'phone_use':
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'phone_use',
+          details: {
+            experimental: true,
+            cues: { phone_near_head_or_hand: true, pose_hand_at_ear: true, pose_head_tilt: rng.chance(0.5) },
+          },
+        },
+      }
+    case 'near_miss':
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'near_miss',
+          details: {
+            pet_s: e.petS ?? 1.2,
+            min_ttc_s: e.ttcS ?? 1.0,
+            severity: e.severity ?? 'moderate',
+            vehicle_cls: e.vehicleCls ?? 'car',
+            crossing_zone_id: 'zone-crossing-1',
+            speed_kmh: e.speedKmh ?? 25,
+          },
+        },
+      }
+    case 'fail_to_yield':
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'fail_to_yield',
+          details: {
+            crossing_zone_id: 'zone-crossing-1',
+            pedestrian_state: e.pedestrianState ?? 'crossing',
+            speed_kmh: e.speedKmh ?? 25,
+            slowed: e.slowed ?? false,
+          },
+        },
+      }
+    case 'crash': {
+      const onset = nowMs - Math.max(0.5, e.simTime - (e.crash?.onset ?? e.simTime - 2)) * 1000
+      return {
+        plateText,
+        event: crashEvent({
+          id,
+          camera,
+          onsetMs: onset,
+          alertMs: nowMs + 350,
+          score: e.crash?.score ?? e.confidence,
+          signals: e.crash?.signals,
+          vehicles: (e.crash?.involved ?? []).map((v) => ({ track_id: v.id, cls: v.cls, plate: v.plate })),
+          rng,
+        }),
+      }
+    }
+    case 'document_expired':
+    default: {
+      const check = e.plate ? simulatedVahan(e.plate.text, e.vehicleCls ?? 'two_wheeler') : null
+      return {
+        plateText,
+        event: {
+          ...base(common),
+          type: 'document_expired',
+          details: { simulated: true, expired: check?.documents.filter((d) => d.status === 'expired').map((d) => d.kind) ?? [] },
+        },
+      }
+    }
+  }
+}
+
+/* ---------------------------------------------------- random events */
+
+const TYPE_WEIGHTS: (readonly [EventType, number])[] = [
+  ['no_helmet', 34],
+  ['overspeed', 18],
+  ['triple_riding', 6],
+  ['wrong_side', 7],
+  ['phone_use', 4],
+  ['near_miss', 12],
+  ['fail_to_yield', 11],
+  ['document_expired', 6],
+]
+
+const SEATS: (readonly [Seat, number])[] = [
+  ['rider', 60],
+  ['pillion1', 34],
+  ['pillion2', 6],
+]
+
+/** A plausible random event for the mock stream and the 24 h history. */
+export function randomEvent(
+  rng: Rng,
+  camera: Camera,
+  atMs: number,
+  forcedType?: EventType,
+): { event: TrazeEvent; plateText: string | null } {
+  const type = forcedType ?? rng.weighted(TYPE_WEIGHTS)
+  const cls: VehicleClass =
+    type === 'no_helmet' || type === 'triple_riding' || type === 'phone_use' || type === 'wrong_side'
+      ? 'two_wheeler'
+      : rng.weighted<VehicleClass>([
+          ['two_wheeler', 40],
+          ['car', 32],
+          ['three_wheeler', 14],
+          ['bus', 7],
+          ['truck', 7],
+        ])
+  let plate = makePlate(rng)
+  if (type === 'document_expired') {
+    // a document_expired event must carry at least one expired (simulated) document
+    for (let i = 0; i < 40; i++) {
+      if (simulatedVahan(plate.text, cls).documents.some((d) => d.status === 'expired')) break
+      plate = makePlate(rng)
+    }
+  }
+  const frames = rng.int(10, 18)
+  const sim: SimEvent = {
+    type,
+    simTime: atMs / 1000,
+    agentId: rng.int(100, 9999),
+    vehicleCls: cls,
+    plate,
+    confidence: rng.range(0.72, 0.97),
+    votes: type === 'overspeed' || type === 'near_miss' || type === 'fail_to_yield' ? undefined : { frames, agreeing: frames - rng.int(0, 3) },
+    seat: rng.weighted(SEATS),
+    ridersOnVehicle: type === 'triple_riding' ? 3 : rng.int(1, 2),
+    speedKmh:
+      type === 'overspeed' ? Math.round(camera.speed_limit_kmh + rng.range(9, 24)) : Math.round(rng.range(18, 42)),
+    limitKmh: camera.speed_limit_kmh,
+    distanceM: Math.round(rng.range(15, 40) * 10) / 10,
+    headingErrorDeg: Math.round(rng.range(168, 180)),
+    severity: rng.weighted<Severity>([
+      ['serious', 25],
+      ['moderate', 75],
+    ]),
+    pedestrianState: rng.chance(0.7) ? 'crossing' : 'waiting',
+    slowed: rng.chance(0.15),
+  }
+  if (type === 'near_miss') {
+    sim.petS = Math.round((sim.severity === 'serious' ? rng.range(0.3, 0.99) : rng.range(1.0, 1.99)) * 100) / 100
+    sim.ttcS = Math.round(Math.max(0.2, sim.petS * rng.range(0.65, 0.95)) * 100) / 100
+  }
+  return eventFromSim(sim, camera, atMs)
+}

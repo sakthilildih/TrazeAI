@@ -1,0 +1,401 @@
+@import 'tailwindcss';
+
+/*
+  TRAZEAI design tokens
+  Colour carries meaning only:
+    violation  red    -> a rule was broken
+    warning    amber  -> risk / feedback (speed, near-miss, candidate)
+    safe       teal   -> compliant / resolved
+    info       blue   -> neutral information, focus
+    sim        lilac  -> DEMO / SIMULATED provenance (always with hatch + text)
+*/
+@theme {
+  --font-display: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink-0: #0d1215;
+  --color-ink-1: #131a1f;
+  --color-ink-2: #1a232a;
+  --color-ink-3: #223039;
+  --color-line: #263139;
+  --color-line-strong: #34424c;
+
+  --color-fg: #edf1f3;
+  --color-fg-2: #a6b3bc;
+  --color-fg-3: #8593a0;
+
+  --color-violation: #ff6259;
+  --color-warning: #f7b23b;
+  --color-safe: #34d3a6;
+  --color-info: #5da9ff;
+  --color-sim: #bba2ff;
+
+  /* deeper steps for chart marks on the dark surface (validated band) */
+  --color-violation-mark: #d94848;
+  --color-warning-mark: #cf9019;
+  --color-safe-mark: #1fb38b;
+  --color-info-mark: #338ced;
+
+  --color-road: #e9ede8;
+  --color-asphalt: #1b2226;
+  --color-led: #ff3b2f;
+
+  --radius-panel: 10px;
+  --radius-control: 6px;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink-0);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 88px;
+  }
+  body {
+    min-height: 100vh;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-info) 35%, transparent);
+    color: var(--color-fg);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  dialog::backdrop {
+    background: rgb(5 8 10 / 0.72);
+  }
+  input,
+  select,
+  textarea {
+    color-scheme: dark;
+  }
+}
+
+/* Display type: Archivo with its width axis. Headlines sit slightly condensed;
+   numerals go narrow and heavy, like painted road-marking letters. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-optical-sizing: auto;
+}
+@utility numeral {
+  font-family: var(--font-display);
+  font-stretch: 68%;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+  line-height: 0.92;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Provenance: diagonal hatch = not real (demo or simulated). */
+@utility hatch-sim {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-sim) 20%, transparent) 0 5px,
+    transparent 5px 10px
+  );
+}
+@utility hatch-faint {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-fg-3) 9%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+}
+/* Zebra crossing bars = pedestrians. */
+@utility zebra {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-road) 0 7px,
+    transparent 7px 13px
+  );
+}
+
+@layer components {
+  .panel {
+    background: var(--color-ink-1);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+  }
+  .panel-title {
+    font-family: var(--font-display);
+    font-stretch: 88%;
+    font-weight: 650;
+    font-size: 1.0625rem;
+    letter-spacing: 0.005em;
+    color: var(--color-fg);
+  }
+  .kicker {
+    font-size: 0.875rem;
+    color: var(--color-fg-2);
+  }
+  .osd {
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #f4f7f8;
+    text-shadow:
+      0 0 2px rgb(0 0 0 / 0.95),
+      0 1px 0 rgb(0 0 0 / 0.9);
+  }
+  .link {
+    color: var(--color-info);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .sr-only-focusable:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Scrollbars: quiet, consistent */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Leaflet: dark control-room treatment of standard OSM tiles. Attribution stays visible. */
+.map-dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.35);
+}
+.map-dark.leaflet-container,
+.map-dark .leaflet-container {
+  background: #10171b;
+  font-family: var(--font-sans);
+}
+.map-dark .leaflet-control-attribution {
+  background: rgb(13 18 21 / 0.82);
+  color: var(--color-fg-2);
+  font-size: 11px;
+}
+.map-dark .leaflet-control-attribution a {
+  color: var(--color-info);
+}
+.map-dark .leaflet-bar a {
+  background: var(--color-ink-2);
+  color: var(--color-fg);
+  border-color: var(--color-line);
+}
+.map-dark .leaflet-bar a:hover {
+  background: var(--color-ink-3);
+}
+.map-dark .leaflet-tooltip {
+  background: var(--color-ink-2);
+  color: var(--color-fg);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 13px;
+}
+.map-dark .leaflet-tooltip-top::before {
+  border-top-color: var(--color-line-strong);
+}
+
+/* Motion: one orchestrated moment per surface; nothing moves for users who opt out. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flash-row {
+  from {
+    background-color: color-mix(in srgb, var(--color-info) 16%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-violation) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.animate-rise {
+  animation: rise-in 420ms var(--ease-out-quart) both;
+}
+.animate-flash {
+  animation: flash-row 1400ms ease-out both;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 1600ms ease-out infinite;
+}
+.animate-blink {
+  animation: blink 1.6s steps(2, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .report-paper {
+    box-shadow: none !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .report-stamp {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+@page {
+  margin: 14mm;
+}
+
+/* LED photo panel: a short cross-fade with a slight settle, like a full-colour panel switching. */
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+    filter: brightness(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.animate-photo-in {
+  animation: photo-in 380ms var(--ease-out-quart) both;
+}
+html {
+  scroll-behavior: smooth;
+}
+
+/* ---------------------------------------------------------------- map */
+.leaflet-container {
+  background: #0f1518;
+  font-family: inherit;
+}
+.map-dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.45);
+}
+.leaflet-control-attribution {
+  font-size: 11.5px;
+}
+.map-dark .leaflet-control-attribution {
+  background: rgb(13 18 21 / 0.82) !important;
+  color: var(--color-fg-2);
+}
+.map-dark .leaflet-control-attribution a {
+  color: var(--color-info);
+}
+.map-dark .leaflet-bar a {
+  background: var(--color-ink-2);
+  color: var(--color-fg);
+  border-bottom-color: var(--color-line-strong);
+}
+.leaflet-tooltip {
+  background: var(--color-ink-1);
+  color: var(--color-fg);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+}
+.leaflet-tooltip-top::before {
+  border-top-color: var(--color-line-strong);
+}
+.leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--color-line-strong);
+}
+.map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+.map-pin-crash {
+  width: 34px;
+  height: 34px;
+  background: color-mix(in srgb, var(--color-violation) 28%, transparent);
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+.map-pin-crash > span {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-violation);
+  border: 3px solid #fff;
+}
+.map-pin-hospital {
+  width: 26px;
+  height: 26px;
+  background: #fff;
+  color: #0b5fd6;
+  border: 2px solid #0b5fd6;
+  font: 800 14px/1 'Archivo Variable', sans-serif;
+}
+.map-pin-hospital.is-selected {
+  background: #0b5fd6;
+  color: #fff;
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgb(93 169 255 / 0.45);
+}
+.map-pin-camera {
+  width: 12px;
+  height: 12px;
+  background: var(--color-fg-2);
+  border: 2px solid var(--color-ink-0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-crash {
+    animation: none;
+  }
+}

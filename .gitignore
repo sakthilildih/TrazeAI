@@ -1,0 +1,16 @@
+# Large or licence-restricted files: fetched by scripts, never committed
+data/
+models/
+samples/
+logs/
+.venv/
+node_modules/
+dist/
+*.zip
+*.pt
+*.pth
+*.onnx
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json
