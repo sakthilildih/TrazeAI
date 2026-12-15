@@ -10,15 +10,23 @@ import type { DetectedObject, DetectionFrame, OverlayFlag } from '../api/types'
 import { project } from '../lib/scene'
 import type { Agent, Simulation } from './simulation'
 
-const FONT = '"Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif'
+const FONT = '"Archivo Variable", ui-sans-serif, system-ui, sans-serif'
 
 export const OVERLAY_COLOURS = {
-  violation: '#ff6259',
-  warning: '#f7b23b',
-  safe: '#34d3a6',
-  person: '#5da9ff',
-  neutral: 'rgba(237, 241, 243, 0.82)',
+  violation: '#e02430',
+  warning: '#ffb700',
+  safe: '#0b9d5f',
+  person: '#1765dc',
+  neutral: '#ffffff',
 } as const
+/** Label text that reads on each colour. */
+const ON_COLOUR: Record<keyof typeof OVERLAY_COLOURS, string> = {
+  violation: '#ffffff',
+  warning: '#20242b',
+  safe: '#ffffff',
+  person: '#ffffff',
+  neutral: '#20242b',
+}
 export type OverlayState = keyof typeof OVERLAY_COLOURS
 
 const VIOLATION_FLAGS: OverlayFlag[] = ['no_helmet', 'triple_riding', 'wrong_side', 'phone_use', 'crash_candidate']
@@ -54,7 +62,9 @@ export function overlayLabel(o: DetectedObject): string {
   if (f.includes('triple_riding')) return `Triple riding (${o.riders?.length ?? 3})`
   if (f.includes('no_helmet')) {
     const bare = o.riders?.find((r) => r.helmet === 'no_helmet')
-    return bare ? `No helmet: ${SEAT_LABEL[bare.seat]}` : 'No helmet'
+    if (!bare) return 'No helmet'
+    // "pillion 2" only means something when there are two of them
+    return `No helmet: ${bare.seat !== 'rider' && (o.riders?.length ?? 0) < 3 ? 'pillion' : SEAT_LABEL[bare.seat]}`
   }
   if (f.includes('phone_use')) return 'Phone use (experimental)'
   if (f.includes('near_miss')) return 'Near-miss'
@@ -71,7 +81,18 @@ export interface OverlayOptions {
   /** Hide labels for small boxes (far away) unless flagged. */
   minLabelHeight?: number
   compact?: boolean
+  /** Visible size in CSS pixels, so labels stay inside it. */
+  width?: number
+  height?: number
 }
+
+interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+const hits = (a: Rect, b: Rect) => a.x < b.x + b.w + 3 && b.x < a.x + a.w + 3 && a.y < b.y + b.h + 2 && b.y < a.y + a.h + 2
 
 export function drawOverlay(
   ctx: CanvasRenderingContext2D,
@@ -81,6 +102,9 @@ export function drawOverlay(
   opts: OverlayOptions = {},
 ) {
   if (!frame) return
+  const dpr = window.devicePixelRatio || 1
+  const W = opts.width ?? ctx.canvas.width / dpr
+  const H = opts.height ?? ctx.canvas.height / dpr
   const objects = [...frame.objects].sort((a, b) => a.bbox[3] - b.bbox[3])
   const minLabelH = opts.minLabelHeight ?? 30
   ctx.lineJoin = 'round'
@@ -91,106 +115,88 @@ export function drawOverlay(
     for (const o of objects) {
       const trail = opts.trails.get(o.track_id)
       if (!trail || trail.length < 2) continue
-      const colour = OVERLAY_COLOURS[overlayState(o)]
+      ctx.strokeStyle = OVERLAY_COLOURS[overlayState(o)]
+      ctx.lineWidth = 2.5
       for (let i = 1; i < trail.length; i++) {
-        const a = trail[i - 1]
-        const b = trail[i]
-        ctx.strokeStyle = colour
-        ctx.globalAlpha = 0.12 + 0.5 * (i / trail.length)
-        ctx.lineWidth = 2
+        ctx.globalAlpha = 0.1 + 0.6 * (i / trail.length)
         ctx.beginPath()
-        ctx.moveTo(a[0] * sx, a[1] * sy)
-        ctx.lineTo(b[0] * sx, b[1] * sy)
+        ctx.moveTo(trail[i - 1][0] * sx, trail[i - 1][1] * sy)
+        ctx.lineTo(trail[i][0] * sx, trail[i][1] * sy)
         ctx.stroke()
       }
     }
     ctx.globalAlpha = 1
   }
 
-  for (const o of objects) {
+  const frameBox = (r: Rect, colour: string, width: number) => {
+    roundRect(ctx, r.x, r.y, r.w, r.h, Math.min(5, r.w / 4, r.h / 4))
+    ctx.strokeStyle = 'rgba(20,23,29,0.42)'
+    ctx.lineWidth = width + 2
+    ctx.stroke()
+    ctx.strokeStyle = colour
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+
+  const boxes = objects.map((o) => {
     const state = overlayState(o)
+    const r: Rect = { x: o.bbox[0] * sx, y: o.bbox[1] * sy, w: (o.bbox[2] - o.bbox[0]) * sx, h: (o.bbox[3] - o.bbox[1]) * sy }
+    return { o, state, r, flagged: state === 'violation' || state === 'warning' }
+  })
+
+  for (const { o, state, r, flagged } of boxes) {
     const colour = OVERLAY_COLOURS[state]
-    const x = o.bbox[0] * sx
-    const y = o.bbox[1] * sy
-    const w = (o.bbox[2] - o.bbox[0]) * sx
-    const h = (o.bbox[3] - o.bbox[1]) * sy
-    const flagged = state === 'violation' || state === 'warning'
-
     if (flagged) {
-      ctx.strokeStyle = colour
-      ctx.lineWidth = 2
-      ctx.strokeRect(x, y, w, h)
       ctx.fillStyle = colour
-      ctx.globalAlpha = 0.07
-      ctx.fillRect(x, y, w, h)
+      ctx.globalAlpha = 0.14
+      ctx.fillRect(r.x, r.y, r.w, r.h)
       ctx.globalAlpha = 1
-    } else {
-      // corner brackets keep unflagged tracks quiet
-      const c = Math.max(4, Math.min(14, w / 4, h / 4))
-      ctx.strokeStyle = colour
-      ctx.lineWidth = state === 'neutral' ? 1.4 : 1.8
-      ctx.beginPath()
-      ctx.moveTo(x, y + c)
-      ctx.lineTo(x, y)
-      ctx.lineTo(x + c, y)
-      ctx.moveTo(x + w - c, y)
-      ctx.lineTo(x + w, y)
-      ctx.lineTo(x + w, y + c)
-      ctx.moveTo(x + w, y + h - c)
-      ctx.lineTo(x + w, y + h)
-      ctx.lineTo(x + w - c, y + h)
-      ctx.moveTo(x + c, y + h)
-      ctx.lineTo(x, y + h)
-      ctx.lineTo(x, y + h - c)
-      ctx.stroke()
     }
+    frameBox(r, colour, flagged ? 2.5 : 1.75)
 
-    // Helmet voting progress: a thin bar along the top edge until the track is decided
-    if (o.vote && h > 18) {
+    // Votes still being collected
+    if (o.vote && r.h > 24) {
       const p = Math.min(1, o.vote.frames / o.vote.needed)
-      ctx.fillStyle = 'rgba(13,18,21,0.7)'
-      ctx.fillRect(x, y - 4, w, 3)
-      ctx.fillStyle = OVERLAY_COLOURS.person
-      ctx.fillRect(x, y - 4, w * p, 3)
+      ctx.fillStyle = 'rgba(20,23,29,0.55)'
+      ctx.fillRect(r.x, r.y - 6, r.w, 4)
+      ctx.fillStyle = OVERLAY_COLOURS.warning
+      ctx.fillRect(r.x, r.y - 6, r.w * p, 4)
     }
 
-    // Rider heads (seat-level helmet result)
-    if (o.riders && h > 54) {
-      for (const r of o.riders) {
-        if (!r.bbox) continue
-        const hx = r.bbox[0] * sx
-        const hy = r.bbox[1] * sy
-        const hw = (r.bbox[2] - r.bbox[0]) * sx
-        const hh = (r.bbox[3] - r.bbox[1]) * sy
-        ctx.strokeStyle =
-          r.helmet === 'helmet'
-            ? OVERLAY_COLOURS.safe
-            : r.helmet === 'no_helmet'
-              ? OVERLAY_COLOURS.violation
-              : r.helmet === 'improper'
-                ? OVERLAY_COLOURS.warning
-                : 'rgba(237,241,243,0.55)'
-        ctx.lineWidth = 1.5
-        ctx.strokeRect(hx - 1, hy - 1, hw + 2, hh + 2)
+    // One small box per head, with its helmet result
+    if (o.riders && r.h > 54)
+      for (const h of o.riders) {
+        if (!h.bbox) continue
+        const c = h.helmet === 'helmet' ? 'safe' : h.helmet === 'no_helmet' ? 'violation' : h.helmet === 'improper' ? 'warning' : 'neutral'
+        frameBox({ x: h.bbox[0] * sx - 1, y: h.bbox[1] * sy - 1, w: (h.bbox[2] - h.bbox[0]) * sx + 2, h: (h.bbox[3] - h.bbox[1]) * sy + 2 }, OVERLAY_COLOURS[c], 2)
       }
-    }
+  }
 
-    // Label
-    if (!flagged && h < minLabelH) continue
+  // Labels last, most important first. A label moves, or gives way, rather than cover another.
+  const placed: Rect[] = []
+  const order = [...boxes].sort((a, b) => Number(b.flagged) - Number(a.flagged) || b.r.h - a.r.h)
+  for (const { o, state, r, flagged } of order) {
+    if (!flagged && r.h < minLabelH) continue
     if (opts.compact && !flagged && state !== 'safe') continue
     const text = overlayLabel(o)
-    ctx.font = `${flagged ? 700 : 600} ${flagged ? 13 : 12}px ${FONT}`
-    const tw = ctx.measureText(text).width
-    const lh = flagged ? 21 : 19
-    let ly = y - lh - (o.vote ? 6 : 3)
-    if (ly < 2) ly = y + 3
-    const lx = Math.min(Math.max(2, x), ctx.canvas.width / (window.devicePixelRatio || 1) - tw - 14)
-    ctx.fillStyle = flagged ? colour : 'rgba(10,14,17,0.78)'
-    roundRect(ctx, lx, ly, tw + 12, lh, 4)
+    const size = flagged ? 13.5 : 12.5
+    ctx.font = `${flagged ? 720 : 620} ${size}px ${FONT}`
+    const w = ctx.measureText(text).width + 14
+    const h = flagged ? 24 : 21
+    const x = Math.min(Math.max(4, r.x - 1), W - w - 4)
+    const gap = o.vote ? 8 : 4
+    const spots = [r.y - h - gap, r.y + r.h + 4, r.y - h * 2 - gap - 4, r.y + r.h + h + 8]
+    const y = spots.find((v) => v > 2 && v + h < H - 2 && !placed.some((p) => hits(p, { x, y: v, w, h })))
+    if (y === undefined) continue
+    placed.push({ x, y, w, h })
+    ctx.fillStyle = OVERLAY_COLOURS[state]
+    ctx.globalAlpha = state === 'neutral' ? 0.92 : 1
+    roundRect(ctx, x, y, w, h, 5)
     ctx.fill()
-    ctx.fillStyle = flagged ? '#0d1215' : state === 'neutral' ? '#edf1f3' : colour
+    ctx.globalAlpha = 1
+    ctx.fillStyle = ON_COLOUR[state]
     ctx.textBaseline = 'middle'
-    ctx.fillText(text, lx + 6, ly + lh / 2 + 0.5)
+    ctx.fillText(text, x + 7, y + h / 2 + 0.5)
   }
 }
 
