@@ -32,10 +32,16 @@ export function CctvView({
   const overlay = useRef<HTMLCanvasElement>(null)
   const shown = useRef<{ r: StreetRenderer; led: LedContent } | null>(null)
   const [cast] = useState(() => new Cast())
+  /** Clock time the traffic has been moved up to, so no moment is simulated twice. */
+  const movedTo = useRef(0)
 
   const frame = useCallback(
     ({ renderer, dt, width, height, dpr }: StreetFrame) => {
-      if (!paused) sim.step(dt)
+      if (!paused) {
+        const now = performance.now()
+        sim.step(Math.min(dt, (now - movedTo.current) / 1000))
+        movedTo.current = now
+      }
       const k = width / 1920
       const cam = { ...SIM_CAMERA, focal: SIM_CAMERA.focal * k, cx: SIM_CAMERA.cx * k, cy: SIM_CAMERA.cy * k }
       cast.clear()
@@ -76,6 +82,21 @@ export function CctvView({
   )
 
   const status = useStreet(canvas, frame, { paused })
+
+  // Nothing is drawn while the picture is scrolled away, but the traffic and its events go on.
+  useEffect(() => {
+    if (paused || status !== 'ready') return
+    movedTo.current = performance.now()
+    const timer = window.setInterval(() => {
+      const now = performance.now()
+      let left = Math.min(1.5, (now - movedTo.current) / 1000)
+      if (left < 0.2) return
+      movedTo.current = now
+      if (document.hidden) return
+      for (; left > 0; left -= 0.05) sim.step(Math.min(0.05, left))
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [sim, paused, status])
 
   // a paused street still has to show a new message on its board
   useEffect(() => {
