@@ -35,8 +35,8 @@ Other commands:
 - **Separate models.** Each dataset labels only its own objects. Mixed together, an unlabelled plate would teach the model that it is background.
 - **Triple riding** is counted from the helmet model: 3 or more heads on one motorcycle. Still to be checked on the HELMET test clips.
   If it is weak, train the optional `triple_riding` model.
-- **Accidents** use the photo model together with movement rules. The photo set comes from only 32 videos,
-  so the photo model must not raise an alarm alone.
+- **Accidents**: do not use the photo model, it found 0 of 90 test accidents. The movement rules are in
+  [ACCIDENT.md](ACCIDENT.md); they are a proof of concept and are not reliable on new crashes yet.
 - **Rain, fog, night, blur and low resolution** are added to part of the training photos (`training/weather.py`).
   They are synthetic. Never report these scores as real rain or night.
 - **Real rain or wet roads** appear in HELMET clips from Bago_rural, Pathein_rural and Yangon_II. Use them as a separate real-rain test.

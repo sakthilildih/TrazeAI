@@ -1,0 +1,26 @@
+clip,split,crash_at,x,y,what
+kaggle/test,tune,5.4,440,187,car hits the front of a red car at a junction
+kaggle/test1,tune,3.2,440,240,slow bump between two white cars
+kaggle/test3,tune,5.2,573,267,two cars meet at a junction
+kaggle/test4,tune,5.8,600,200,"cars hit while merging, one is pushed into a parked car"
+kaggle/test7,tune,4.6,1027,320,car hits the side of another on a busy road
+kaggle/test10,test,2.2,440,400,car loses control and hits railings
+kaggle/test11,test,3.4,520,440,"two dark cars, dust"
+kaggle/test12,test,2.2,290,220,"car hits a pole, then a parked van"
+kaggle/test13,tune,1.8,400,293,car hits the end of a barrier and spins
+kaggle/test14,test,1.8,293,192,"two dark cars, far away"
+kaggle/test16,tune,3.8,740,330,two cars at a wet junction
+kaggle/test17,tune,3.0,464,234,two cars on a wet road
+kaggle/test18,tune,4.0,835,258,"car hits a minibus, which rolls over"
+kaggle/test19,tune,4.2,690,95,"car hits an SUV, partly behind a tree"
+kaggle/test20,tune,3.0,715,175,two cars in the rain
+kaggle/test23,test,1.8,320,137,"car and van, far away"
+kaggle/test24,test,3.2,720,40,car hits a pole at the top edge of the picture
+kaggle/test25,test,4.6,742,278,car rear-ends a standing car
+kaggle/test26,tune,2.4,855,283,"motorcycle hits a turning car, rider is thrown"
+kaggle/test27,test,1.6,400,270,car hits a parked car
+kaggle/test28,test,2.8,460,427,car hits a pole
+kaggle/test29,test,1.6,275,400,rear-end hit at a signal in the rain
+kaggle/test30,test,1.6,1020,285,slow hit in a narrow street
+"commons/Jilin_Tonghua_car_rear-end_collision_accident,_2025-03-11.webm",test,4.5,716,126,van rear-ends a parked car and pushes it into the next one
+"commons/Truck_overturned_in_Yinchuan,_2025-03-02.webm",test,46.5,820,70,"truck tips over, half hidden by trees"
