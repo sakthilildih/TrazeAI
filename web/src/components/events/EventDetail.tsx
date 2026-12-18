@@ -442,6 +442,11 @@ export function EventDetail({
               </div>
               <p className="mt-2 text-[12.5px] text-fg-2">From a simulated Vahan service with fake records. Not a finding.</p>
             </section>
+          ) : publicSample && event.vehicle ? (
+            <section aria-label="Vehicle documents" className="rounded-[10px] border border-line bg-ink-1 p-4">
+              <h3 className="panel-title mb-2">Vehicle documents</h3>
+              <p className="text-[14px] text-fg-2">Not checked. The plate is too small to read in this video, and TRAZEAI does not guess a plate.</p>
+            </section>
           ) : null}
           <section aria-label="Audit trail" className="rounded-[10px] border border-line bg-ink-1 p-4">
             <h3 className="panel-title mb-3">Audit trail</h3>

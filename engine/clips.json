@@ -1,0 +1,39 @@
+{
+  "mumbai": {
+    "video": "samples/stock/120678-721759752.mp4",
+    "title": "Mumbai highway",
+    "place": "Mumbai, India",
+    "credit": "Video by sharmavinnu0 on Pixabay (clip 120678)",
+    "page": "https://pixabay.com/videos/id-120678/",
+    "licence": "Pixabay Content License",
+    "video_in_git": false,
+    "speed_limit_kmh": 40,
+    "steady_at": 12.0,
+    "ground": {
+      "how": "Lane lines 3.5 m apart. Dashes: 3 m line, 6 m gap.",
+      "image": [[198.6, 945], [732.5, 945], [850.5, 483], [545.8, 483]],
+      "metres": [[0, 0], [7, 0], [7, 18], [0, 18]],
+      "area": [[-420, 1500], [1110, 1500], [1040, 300], [690, 300]]
+    }
+  },
+  "mandalay": {
+    "video": "engine/demo/mandalay.mp4",
+    "title": "Mandalay junction",
+    "place": "Mandalay, Myanmar",
+    "credit": "HELMET dataset, Lin, Deng, Albers and Siebert (2020): clips Mandalay_1_83, 139 and 105, joined, faces and plates blurred",
+    "page": "https://osf.io/4pwj8/",
+    "licence": "CC BY 4.0",
+    "video_in_git": true,
+    "speed_limit_kmh": 40,
+    "cuts": [10.0, 20.0],
+    "one_way": [
+      {
+        "from": 0.0,
+        "to": 10.0,
+        "label": "Right-hand lanes, away from the camera",
+        "area": [[700, 690], [1212, 826], [1920, 1024], [1920, 640], [1100, 540], [700, 540]],
+        "arrow": [[1700, 900], [800, 620]]
+      }
+    ]
+  }
+}

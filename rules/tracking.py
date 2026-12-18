@@ -196,7 +196,7 @@ class Tracker:
             for n, p in enumerate(k.expected(t)):
                 s = size(p)
                 # a new track has no known speed yet, so it may be further from its last place
-                reach = (1.5 if new else 0.55 + 0.25 * np.linalg.norm(k.v) * dt / s) + 0.3 * (dt - 1 / FPS)
+                reach = (1.5 * min(1, dt * FPS) if new else 0.55 + 0.25 * np.linalg.norm(k.v) * dt / s) + 0.3 * (dt - 1 / FPS)
                 far = np.linalg.norm(mid - centre(p), axis=1) / (0.5 * (s + s2))
                 grow = np.abs(np.log(s2 / s))
                 c = far + 0.7 * grow + colour.clip(max=1) + 0.3 * new + 0.2 * n

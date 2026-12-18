@@ -4,6 +4,7 @@ import { Ambulance, Check, CircleCheck, Circle, FileText, Hospital, Send, Siren,
 import { api, demo, IS_MOCK } from '../api'
 import type { CrashEvent, DispatchTarget, NearestHospital } from '../api/types'
 import { acknowledgeCrash, dispatchCrash, useEventsState } from '../store/events'
+import { isInstalled } from '../lib/clips'
 import { cameraName, useCameras } from '../store/cameras'
 import { useAsync, useNow } from '../lib/hooks'
 import { CRASH_SIGNAL_LABEL, DISPATCH_LABEL, VEHICLE_LABEL, fmtDateTime, fmtTime, relTime } from '../lib/format'
@@ -266,7 +267,7 @@ function ActiveCrash({ crash }: { crash: CrashEvent }) {
                 hospitals={hosp.data}
                 selectedId={hospitalId}
                 onSelect={setHospitalId}
-                cameras={cameras ?? undefined}
+                cameras={cameras?.filter(isInstalled)}
                 className="absolute inset-0 rounded-none ring-0"
               />
             ) : (

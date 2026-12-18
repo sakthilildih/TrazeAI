@@ -9,6 +9,7 @@ import type {
   BoardDisplay,
   BoardPolicy,
   Camera,
+  ClipEvent,
   CrashEvent,
   CrashReport,
   DocumentCheck,
@@ -24,8 +25,9 @@ import { haversineKm, osrmRoute, straightLineRoute } from '../../lib/geo'
 import { toIsoIst } from '../../lib/format'
 import { defaultBoardPolicy, RESPONSE_ORDER } from '../../lib/boardPolicy'
 import type { SimEvent } from '../../sim/simulation'
+import { CLIP_CAMERAS, CLIPS, clipUrl, loadClip } from '../../lib/clips'
 import { CAM01_TODAY_BASELINE, DEMO_HOSPITALS, DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
-import { crashEvent, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
+import { crashEvent, eventFromClip, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
 import { ACCURACY_PLAN, generateAnalytics, generateHistory, generatePedestrian } from './generators'
 
 const clone = <T,>(v: T): T => structuredClone(v)
@@ -35,7 +37,9 @@ const latency = () => delay(90 + Math.random() * 160)
 export interface MockDemoControls {
   /** Stores a simulation event as a real-looking contract event and broadcasts it. */
   publishSimEvent(e: SimEvent, cameraId: string): TrazeEvent
-  /** While a simulation drives a camera, the random stream leaves that camera alone. */
+  /** A violation in a real clip is on screen right now. It is in the queue already; this puts it on top again. */
+  publishClipEvent(e: ClipEvent): TrazeEvent | null
+  /** While a simulation drives a camera, the random stream leaves that camera alone. 'all' stops it. */
   setSimulationCamera(cameraId: string | null): void
   /** Creates a crash alert directly (used when the Live simulation is not on screen). */
   stageCrash(cameraId: string): CrashEvent
@@ -84,7 +88,7 @@ class MockStream implements LiveStream {
   }
   private schedule() {
     this.timer = window.setTimeout(() => {
-      const cams = this.cameras().filter((c) => c.status === 'online' && c.id !== this.simulationCamera)
+      const cams = this.simulationCamera === 'all' ? [] : this.cameras().filter((c) => c.status === 'online' && c.id !== this.simulationCamera)
       if (cams.length) {
         const cam = this.rng.pick(cams)
         const { event, plateText } = randomEvent(this.rng, cam, Date.now())
@@ -97,8 +101,9 @@ class MockStream implements LiveStream {
 
 export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
   const loadedAt = Date.now()
-  const cameras = demoCameras()
-  const history = generateHistory(loadedAt, cameras)
+  const demoCams = demoCameras()
+  const cameras = [...demoCams, ...structuredClone(CLIP_CAMERAS)]
+  const history = generateHistory(loadedAt, demoCams)
   const events = new Map<string, TrazeEvent>(history.events.map((e) => [e.id, e]))
   const plateTexts = history.plateTexts
   const audit: AuditEntry[] = history.events.flatMap((e) => e.audit)
@@ -133,8 +138,19 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     audit.push(...e.audit)
   }
 
+  // What the engine found in the real clips is in the queue from the start, at the time the engine found it.
+  const clipsFiled = Promise.all(
+    CLIPS.map(async (clip) => {
+      const state = await loadClip(clip)
+      if (state.status !== 'ready' && state.status !== 'no_video') return
+      const { file } = state
+      const made = Math.min(Date.parse(file.made_at ?? '') || loadedAt, loadedAt)
+      for (const e of file.events ?? []) store(eventFromClip(e, clip.cameraId, clipUrl(clip, ''), file.source.credit, made - (file.source.duration_s - e.t) * 1000), null)
+    }),
+  )
+
   const stream = new MockStream(
-    () => cameras,
+    () => demoCams,
     (e, plateText) => {
       store(e, plateText)
       stream.emit({ kind: 'event.created', data: clone(e) })
@@ -184,7 +200,7 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       return clone(c)
     },
     async listEvents(q = {}) {
-      await latency()
+      await Promise.all([latency(), clipsFiled])
       let list = [...events.values()]
       if (q.types?.length) list = list.filter((e) => q.types!.includes(e.type))
       if (q.camera_id) list = list.filter((e) => e.camera_id === q.camera_id)
@@ -346,11 +362,11 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     },
     async getAnalytics(q) {
       await delay(220 + Math.random() * 200)
-      return generateAnalytics(q, cameras, loadedAt)
+      return generateAnalytics(q, demoCams, loadedAt)
     },
     async getPedestrianSummary(q) {
       await delay(220 + Math.random() * 200)
-      return generatePedestrian(q.camera_id, q.days, cameras, loadedAt)
+      return generatePedestrian(q.camera_id, q.days, demoCams, loadedAt)
     },
     async listDocumentFlags() {
       await latency()
@@ -445,6 +461,13 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       publishSimEvent(e, cameraId) {
         const { event, plateText } = eventFromSim(e, camera(cameraId), Date.now())
         store(event, plateText)
+        stream.emit({ kind: 'event.created', data: clone(event) })
+        return clone(event)
+      },
+      publishClipEvent(e) {
+        const event = events.get(e.id)
+        if (!event) return null
+        if (event.review.status === 'pending' || event.review.status === 'not_required') event.ts = toIsoIst(Date.now())
         stream.emit({ kind: 'event.created', data: clone(event) })
         return clone(event)
       },

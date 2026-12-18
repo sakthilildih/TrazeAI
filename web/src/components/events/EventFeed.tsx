@@ -75,20 +75,25 @@ export function EventRow({
   )
 }
 
-export function EventFeed({ cameraId, className }: { cameraId: string; className?: string }) {
+export function EventFeed({ cameraId, onlyThis = false, className }: {
+  cameraId: string
+  /** A recorded video: start with this camera, and list what has come up since the page opened. */
+  onlyThis?: boolean
+  className?: string
+}) {
   const state = useEventsState()
   const cameras = useCameras()
   const [group, setGroup] = useState<Group>('all')
-  const [scope, setScope] = useState<'all' | 'this'>('all')
+  const [scope, setScope] = useState<'all' | 'this'>(onlyThis ? 'this' : 'all')
   const [openId, setOpenId] = useState<string | null>(null)
   const arrivals = useMemo(() => new Set(state.arrivals), [state.arrivals])
 
   const list = useMemo(() => {
     const types = GROUPS[group]
     return state.events
-      .filter((e) => (types ? types.includes(e.type) : true) && (scope === 'all' || e.camera_id === cameraId))
+      .filter((e) => (types ? types.includes(e.type) : true) && (scope === 'all' || (e.camera_id === cameraId && (!onlyThis || arrivals.has(e.id)))))
       .slice(0, 60)
-  }, [state.events, group, scope, cameraId])
+  }, [state.events, group, scope, cameraId, onlyThis, arrivals])
 
   const open = openId ? state.events.find((e) => e.id === openId) : null
 

@@ -118,6 +118,15 @@ export class LedController {
 
   getSnapshot = () => this.snapshot
 
+  /** Starts over with other friendly messages, for example when another camera is chosen. */
+  restart(positives: () => LedMessage[], now: number = Date.now()) {
+    this.positives = positives
+    this.queue = []
+    this.hazardUntil = 0
+    this.posIdx = 0
+    this.show({ msg: this.positives()[0] }, now)
+  }
+
   private isPositive(item: BoardItem) {
     return item.msg.kind === 'nudge' || item.msg.kind === 'idle'
   }

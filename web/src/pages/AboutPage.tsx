@@ -1,7 +1,8 @@
 import { Keyboard, Server } from 'lucide-react'
 import { api, IS_MOCK } from '../api'
-import { API_URL, APP_VERSION, DEMO_VIDEO_URL, OSRM_URL } from '../api/config'
+import { API_URL, APP_VERSION, OSRM_URL } from '../api/config'
 import { LEGAL_BASIS, MODULES, NOT_AFFILIATED, OUTCOME_LABEL } from '../content/project'
+import { CLIPS } from '../lib/clips'
 import { useAsync } from '../lib/hooks'
 import { CostComparison, DataCredits, PriorWorkDisclosure, SourceList } from '../components/content/ProjectContent'
 import { Kbd, ProvenanceBadge } from '../components/ui/primitives'
@@ -86,8 +87,8 @@ export default function AboutPage() {
               <dd className="font-mono text-fg">{health.data ? `${health.data.version} (${health.data.mode})` : health.error ? 'unreachable' : '…'}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-fg-2">Demo footage</dt>
-              <dd className="text-fg">{DEMO_VIDEO_URL ? 'Configured' : 'Not loaded yet'}</dd>
+              <dt className="text-fg-2">Real road videos</dt>
+              <dd className="text-fg">{CLIPS.map((c) => c.name).join(', ')}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-fg-2">Road routing</dt>

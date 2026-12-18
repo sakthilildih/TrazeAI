@@ -23,7 +23,6 @@ From the repository root, `.claude/launch.json` starts the same dev server as `t
 | `npm run build` | Type-checks, then builds to `dist/`. |
 | `npm run preview` | Serves the built `dist/`. |
 | `npm run lint` | ESLint, including the React Compiler and hooks rules. |
-| `node scripts/gen-sample-detections.ts` | Rebuilds `public/mock/detections.sample.json` from the simulator (Node 23 or later). |
 
 ## Mock and live modes
 
@@ -35,8 +34,6 @@ To use the real server, copy `.env.example` to `.env.local` and set `VITE_API_UR
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITE_API_URL` | empty (mock) | Base URL of the TRAZEAI server. REST under `/api`, stream at `/ws/events`. |
-| `VITE_DEMO_VIDEO_URL` | empty | MP4 or WebM for the Live page Footage mode, e.g. `/footage/sample.webm` in `public/footage/`. |
-| `VITE_DETECTIONS_URL` | `/mock/detections.sample.json` | Detections file drawn over the footage. |
 | `VITE_OSRM_URL` | empty | OSRM server for road routes to hospitals. Empty means a straight-line estimate. |
 
 The API, the event types, the privacy rules and the detections file format are in
@@ -47,7 +44,8 @@ The API, the event types, the privacy rules and the detections file format are i
 | Route | Page |
 | --- | --- |
 | `/` | Project page: the problem (cited figures only), what it does, how it works, the LED board, crash response, privacy, cost, data credits, prior-work disclosure. |
-| `/app/live` | Live view of Demo Camera 01: the simulated junction (or footage) with overlays, the LED board with its photo panel, the board policy, the display log with retraction, and live counters. |
+| `/app/live` | A real road video with what the engine found in it, or the simulated junction. Under it the LED board with its photo panel, the board policy, the display log with retraction, and live counters. |
+| `/board/led-01` | The LED board alone, for a second window or a monitor. It follows the Live page open in the same browser. |
 | `/app/violations` | Review queue: evidence (blurred), track votes, documents, audit trail; approve, reject with a reason, reveal for 60 s with a logged reason. |
 | `/app/crash` | Crash alerts: alert time and score, signals, acknowledge, simulated dispatch, nearest trauma centres on a map, vehicles and documents, audit trail. |
 | `/app/crash/:id/report` | Printable crash report (print or save as PDF). |
@@ -85,8 +83,9 @@ Keyboard in the review queue: `J` / `K` next and previous, `V` reveal (logged), 
 
 ## Adding things
 
-- **Demo footage.** Put a public clip in `public/footage/` and set `VITE_DEMO_VIDEO_URL`. Pair it with a detections
-  file from the video engine through `VITE_DETECTIONS_URL`.
+- **A road video.** Describe it in `../engine/clips.json`, run `../engine/run.py`, and add it to `CLIPS` in
+  `src/lib/clips.ts`. The engine writes everything the site needs to `public/footage/`. See
+  [`../engine/README.md`](../engine/README.md).
 - **The SP recognition image.** Put one `.jpg`, `.png` or `.webp` file in `src/assets/recognition/`. It appears on the
   project page beside the prior-work disclosure, with a caption saying it recognises the builder's earlier team
   project, not TRAZEAI. With no file there, nothing is shown.

@@ -4,6 +4,7 @@ import L from 'leaflet'
 import { CircleMarker, MapContainer, TileLayer, Tooltip as MapTooltip } from 'react-leaflet'
 import { api, IS_MOCK } from '../api'
 import type { AnalyticsSummary, Camera } from '../api/types'
+import { isInstalled } from '../lib/clips'
 import { cameraName, useCameras } from '../store/cameras'
 import { useAsync } from '../lib/hooks'
 import { EVENT_LABEL, fmtDay, fmtInt } from '../lib/format'
@@ -47,7 +48,7 @@ function HotspotMap({ hotspots, cameras }: { hotspots: AnalyticsSummary['hotspot
 }
 
 export default function AnalyticsPage() {
-  const cameras = useCameras()
+  const cameras = useCameras()?.filter(isInstalled)
   const [cameraId, setCameraId] = useState('all')
   const [days, setDays] = useState<Days>('14')
   const res = useAsync(`an-${cameraId}-${days}`, () =>

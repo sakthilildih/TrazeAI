@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Rea
 import { Crosshair, Eraser, MapPin, Plus, RotateCcw, Ruler, Save, Trash2, TriangleAlert, Undo2, VideoOff } from 'lucide-react'
 import { api } from '../api'
 import type { Calibration, Camera, Point, Zone, ZoneKind } from '../api/types'
+import { isInstalled } from '../lib/clips'
 import { setCamera, useCameras } from '../store/cameras'
 import { pushToast } from '../store/toasts'
 import { applyH, applyHw, checkQuad, groundDistance, homographyFrom4, invert3, rectangleGround, type Mat3, type Pt } from '../lib/homography'
@@ -672,7 +673,7 @@ function CameraCard({ camera, selected, onSelect }: { camera: Camera; selected: 
 }
 
 export default function CamerasPage() {
-  const cameras = useCameras()
+  const cameras = useCameras()?.filter(isInstalled)
   const [selectedId, setSelectedId] = useState('cam-01')
   const camera = cameras?.find((c) => c.id === selectedId)
 

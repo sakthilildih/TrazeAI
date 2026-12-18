@@ -16,3 +16,7 @@ dist/
 .env.*
 .claude/settings.local.json
 .claude/
+# What the models saw in each clip, and a video whose licence does not allow passing it on
+engine/cache/
+web/public/footage/mumbai/*.mp4
+__pycache__/

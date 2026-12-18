@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api, IS_MOCK } from '../api'
 import type { NearMissEvent, PedestrianSummary } from '../api/types'
+import { isInstalled } from '../lib/clips'
 import { useCameras } from '../store/cameras'
 import { useAsync } from '../lib/hooks'
 import { SEVERITY_LABEL, VEHICLE_LABEL, fmtInt, fmtShortTime, fmtDay } from '../lib/format'
@@ -174,7 +175,7 @@ export default function PedestrianPage() {
           label="Camera"
           value={cameraId}
           onChange={setCameraId}
-          options={(cameras ?? []).filter((c) => c.status !== 'maintenance').map((c) => ({ value: c.id, label: `${c.name}, ${c.scene}` }))}
+          options={(cameras ?? []).filter((c) => c.status !== 'maintenance' && isInstalled(c)).map((c) => ({ value: c.id, label: `${c.name}, ${c.scene}` }))}
         />
         <Segmented<Days>
           label="Period"

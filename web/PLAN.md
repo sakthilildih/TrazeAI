@@ -22,7 +22,7 @@ Already done: landing page, control-room sidebar and top bar, buttons, dialogs, 
 and a camera position for each of the six demo cameras.
 
 - [x] **Step 1. Live page** (large): 3D camera view, new LED board
-- [ ] **Step 2. Evidence and review page** (largest): 3D evidence pictures, rider close-up, plate
+- [x] **Step 2. Evidence and review page** (largest): 3D evidence pictures, rider close-up, plate
 - [ ] **Step 3. Crash alerts, map, crash report** (medium)
 - [ ] **Step 4. Cameras and calibration** (medium)
 - [ ] **Step 5. Analytics and pedestrian charts** (medium)

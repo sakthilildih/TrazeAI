@@ -55,7 +55,8 @@ const CLS_LABEL: Record<string, string> = {
 
 const SEAT_LABEL = { rider: 'rider', pillion1: 'pillion 1', pillion2: 'pillion 2' } as const
 
-export function overlayLabel(o: DetectedObject): string {
+/** `short` leaves out the class and the number of ordinary vehicles: a busy road has no room for them. */
+export function overlayLabel(o: DetectedObject, short = false): string {
   const f = o.flags ?? []
   if (f.includes('crash_candidate')) return o.cls === 'person' ? 'Person down' : 'Possible crash'
   if (f.includes('wrong_side')) return 'Wrong side'
@@ -71,6 +72,7 @@ export function overlayLabel(o: DetectedObject): string {
   if (f.includes('fail_to_yield')) return 'Did not give way'
   if (f.includes('overspeed')) return `${o.speed_kmh ?? ''} km/h, over limit`.trim()
   const speed = o.speed_kmh != null && o.speed_kmh > 2 ? `  ${o.speed_kmh} km/h` : ''
+  if (short) return speed.trim()
   return `${CLS_LABEL[o.cls] ?? o.cls} #${o.track_id}${speed}`
 }
 
@@ -81,6 +83,8 @@ export interface OverlayOptions {
   /** Hide labels for small boxes (far away) unless flagged. */
   minLabelHeight?: number
   compact?: boolean
+  /** Only the speed on ordinary vehicles, and no label without one. */
+  short?: boolean
   /** Visible size in CSS pixels, so labels stay inside it. */
   width?: number
   height?: number
@@ -178,7 +182,8 @@ export function drawOverlay(
   for (const { o, state, r, flagged } of order) {
     if (!flagged && r.h < minLabelH) continue
     if (opts.compact && !flagged && state !== 'safe') continue
-    const text = overlayLabel(o)
+    const text = overlayLabel(o, opts.short)
+    if (!text) continue
     const size = flagged ? 13.5 : 12.5
     ctx.font = `${flagged ? 720 : 620} ${size}px ${FONT}`
     const w = ctx.measureText(text).width + 14

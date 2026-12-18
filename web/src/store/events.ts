@@ -44,11 +44,13 @@ function set(patch: Partial<EventsState>) {
 function upsert(e: TrazeEvent, arrived = false) {
   const idx = state.events.findIndex((x) => x.id === e.id)
   let events: TrazeEvent[]
-  if (idx === -1) events = [e, ...state.events].sort((a, b) => b.ts.localeCompare(a.ts))
+  if (idx === -1) events = [e, ...state.events]
   else {
     events = state.events.slice()
     events[idx] = e
   }
+  // an event from a clip gets a new time when the clip plays again
+  if (state.events[idx]?.ts !== e.ts) events.sort((a, b) => b.ts.localeCompare(a.ts))
   set({ events, arrivals: arrived ? [...state.arrivals.slice(-60), e.id] : state.arrivals })
 }
 

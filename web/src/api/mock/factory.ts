@@ -4,6 +4,7 @@
  */
 import type {
   AuditEntry,
+  ClipEvent,
   CrashEvent,
   CrashSignal,
   CrashSignalKind,
@@ -196,6 +197,36 @@ export function crashEvent(opts: {
       dispatch: [],
     },
   }
+}
+
+/** A violation the engine found in a real clip. `folder` is where its pictures are. */
+export function eventFromClip(e: ClipEvent, cameraId: string, folder: string, credit: string | undefined, nowMs: number): TrazeEvent {
+  const ts = toIsoIst(nowMs)
+  return {
+    id: e.id,
+    camera_id: cameraId,
+    ts,
+    confidence: e.confidence,
+    track_id: e.track_id,
+    // the plates in these clips are too small to read, so there is no plate and no document check
+    vehicle: { cls: e.cls, plate: null },
+    evidence: {
+      snapshot_url: folder + e.picture,
+      close_up_url: folder + e.close_up,
+      board_url: folder + e.board,
+      subject_box: e.box,
+      credit,
+      clip_url: null,
+      plate_crop_url: null,
+      blurred: true,
+    },
+    review: { status: defaultStatus(e.type) },
+    votes: e.votes,
+    documents: null,
+    audit: [createdAudit(e.id, ts)],
+    type: e.type,
+    details: e.details,
+  } as TrazeEvent
 }
 
 /** Converts a simulation event (Live page, Demo Camera 01) into a contract event. */

@@ -67,6 +67,14 @@ export interface Evidence {
   plate_crop_url: string | null
   /** List/detail media is always blurred; unblurred media needs POST /reveal. */
   blurred: true
+  /** The riders close up, if the engine cut one out. */
+  close_up_url?: string | null
+  /** A small picture of the riders for the LED board. */
+  board_url?: string | null
+  /** Where the vehicle is in the snapshot, as parts of its width and height: x1, y1, x2, y2. */
+  subject_box?: [number, number, number, number] | null
+  /** Who made the video the picture comes from. */
+  credit?: string
 }
 
 export type AuditAction =
@@ -579,6 +587,45 @@ export interface DetectionsFile {
   camera_id: string
   /** True when the file was produced by the simulator rather than the video engine. */
   simulated: boolean
-  source: { name: string; width: number; height: number; fps: number; duration_s: number }
+  source: {
+    name: string
+    width: number
+    height: number
+    fps: number
+    duration_s: number
+    /** True when faces and plates are already blurred in the video itself. */
+    masked?: boolean
+    place?: string
+    credit?: string
+    page?: string
+    licence?: string
+    speed_limit_kmh?: number
+  }
+  /** When the engine went through the video. */
+  made_at?: string
+  /** Violations the engine decided on, in the order they happen. */
+  events?: ClipEvent[]
   frames: DetectionFrame[]
 }
+
+/** One violation found by the engine in a recorded clip (engine/run.py). */
+export type ClipEvent = {
+  id: string
+  /** Seconds from the start of the clip, when enough pictures agreed. */
+  t: number
+  track_id: number
+  cls: VehicleClass
+  confidence: number
+  votes: TrackVotes
+  /** File names beside the detections file. */
+  picture: string
+  close_up: string
+  board: string
+  box: [number, number, number, number]
+} & (
+  | { type: 'no_helmet'; details: NoHelmetDetails }
+  | { type: 'triple_riding'; details: TripleRidingDetails }
+  | { type: 'wrong_side'; details: WrongSideDetails }
+  | { type: 'phone_use'; details: PhoneUseDetails }
+  | { type: 'overspeed'; details: OverspeedDetails }
+)

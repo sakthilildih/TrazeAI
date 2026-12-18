@@ -9,6 +9,7 @@ const h = (title: string, subtitle?: string): RouteHandle => ({ title, subtitle 
 
 export const router = createBrowserRouter([
   { path: '/', Component: LandingPage, ErrorBoundary: RouteError, HydrateFallback: RouteLoading },
+  { path: '/board/:id', lazy: page(() => import('./pages/BoardPage')), ErrorBoundary: RouteError, HydrateFallback: RouteLoading },
   {
     path: '/app/crash/:id/report',
     lazy: page(() => import('./pages/CrashReportPage')),
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
       {
         path: 'live',
         lazy: page(() => import('./pages/LivePage')),
-        handle: h('Live', 'Demo Camera 01 with overlays, the LED board and the event feed'),
+        handle: h('Live', 'A road camera, what TRAZEAI sees in it, and the LED board beside the road'),
       },
       {
         path: 'violations',

@@ -248,15 +248,19 @@ parse.
 
 ## 11. Detections file (video overlay)
 
-The Live page draws boxes over a video from a detections file (`VITE_DETECTIONS_URL`, default
-`/mock/detections.sample.json`), produced by the video engine or, in the demo, by the simulator:
+The Live page draws boxes over a video from a detections file. The engine (`engine/run.py`) writes one for each road
+video to `web/public/footage/<clip>/detections.json`, next to the video and the evidence pictures:
 
 ```json
 {
   "schema": "trazeai.detections/v1",
-  "camera_id": "cam-01",
-  "simulated": true,
-  "source": { "name": "...", "width": 1920, "height": 1080, "fps": 25, "duration_s": 60 },
+  "camera_id": "clip-mumbai",
+  "simulated": false,
+  "made_at": "2026-12-18T23:11:34+0530",
+  "source": {
+    "name": "Mumbai highway", "width": 1920, "height": 1080, "fps": 30, "duration_s": 34.1,
+    "masked": true, "place": "Mumbai, India", "credit": "...", "page": "https://...", "licence": "...", "speed_limit_kmh": 40
+  },
   "frames": [
     {
       "t": 0.04,
@@ -275,6 +279,22 @@ The Live page draws boxes over a video from a detections file (`VITE_DETECTIONS_
         }
       ]
     }
+  ],
+  "events": [
+    {
+      "id": "mumbai-147-triple_riding",
+      "type": "triple_riding",
+      "t": 21.9,
+      "track_id": 147,
+      "cls": "two_wheeler",
+      "confidence": 0.59,
+      "votes": { "frames": 10, "agreeing": 8 },
+      "details": { "riders": 3, "min_frames": 10 },
+      "picture": "147-triple_riding.jpg",
+      "close_up": "147-triple_riding-near.jpg",
+      "board": "147-triple_riding-board.jpg",
+      "box": [0.46, 0.41, 0.54, 0.65]
+    }
   ]
 }
 ```
@@ -282,8 +302,12 @@ The Live page draws boxes over a video from a detections file (`VITE_DETECTIONS_
 - `t` is seconds from the start of the video; boxes are `[x1, y1, x2, y2]` in source pixels.
 - `cls` is a vehicle class or `person`. `flags` drive the box colour: `no_helmet`, `triple_riding`, `wrong_side`,
   `phone_use` and `crash_candidate` are red; `overspeed`, `near_miss` and `fail_to_yield` amber; `compliant` teal.
-- `privacy_boxes` are face and plate regions in source pixels. The dashboard pixelates them on public sample
-  footage; when they are missing it masks heads and the lower middle of vehicles by rule of thumb.
+- `privacy_boxes` are face and plate regions in source pixels. The dashboard pixelates them.
+- `source.masked: true` means that faces and plates are already blurred inside the video and the pictures, so no
+  `privacy_boxes` are needed.
+- `events` are the violations the engine decided on, in order. `details` are the same as in section 3. `picture`,
+  `close_up` and `board` are files in the same folder: the scene, the vehicle, and a small one for the LED board.
+  `box` is the vehicle in `picture`, as parts of its width and height.
 
 ## 12. Simulated in every demo build
 

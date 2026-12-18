@@ -4,7 +4,7 @@
  * through the simulated junction and emits overlay frames in the same DetectionFrame format the
  * real engine uses (docs/API_CONTRACT.md, section 11), plus demo events.
  *
- * Pure TypeScript (no DOM): also used by scripts/gen-sample-detections.ts under Node.
+ * Pure TypeScript (no DOM).
  */
 import type {
   CrashSignal,

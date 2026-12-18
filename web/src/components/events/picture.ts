@@ -219,7 +219,8 @@ function label(g: CanvasRenderingContext2D, [x1, y1, x2, y2]: Box, colour: strin
   g.fillText(text, x + 12, y + 23)
 }
 
-function labelOf(e: TrazeEvent): [string, string] {
+/** What is written on the picture, and its colour. */
+export function labelOf(e: TrazeEvent): [string, string] {
   switch (e.type) {
     case 'overspeed':
       return [`${e.details.speed_kmh} km/h`, AMBER]
