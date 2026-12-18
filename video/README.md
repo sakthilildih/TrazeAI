@@ -13,5 +13,6 @@ npm run render   # writes renders/full.mp4
 - `src/gpu.ts`: draws it
 - `src/film.ts`: every scene and the sums shown on screen
 
-0:00 to 0:51 is part one and 0:51 to 1:09 is part two. The screen recording goes between them.
+0:00 to 1:09.3 is part one and the rest is part two. `timing.json` slows the scene changes. The screen recording goes between them.
+`CH=<chrome> node shot.mjs out.jpg "8,20,34"` makes quick pictures of those seconds.
 The voice is Kokoro (af_heart), an AI voice. The hardware scenes are an animation of the planned setup.
