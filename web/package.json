@@ -15,6 +15,7 @@
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.91.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",

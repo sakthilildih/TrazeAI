@@ -43,9 +43,11 @@ MODELS = {
     "triple_riding": dict(epochs=40, imgsz=640, batch=8),  # optional: only if counting heads is not good enough
     # Says accident / no_accident for the whole photo. It starts from the same YOLO11s, so nothing new is downloaded.
     "accident": dict(epochs=60, imgsz=416, batch=16, scale=0.3, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
+    # Counts the people on one cut-out motorbike. training/riders.py makes the pictures.
+    "riders": dict(epochs=14, imgsz=224, batch=96, scale=0.25, patience=6, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
 }
 ALL = ("helmet", "plate", "phone", "accident")
-WHOLE_PHOTO = ("accident",)
+WHOLE_PHOTO = {"accident": "accident", "riders": "three"}  # and the class that matters
 
 # Ultralytics allows half precision (bf16) only on NVIDIA cards. Apple GPUs can do it too, and train faster with it.
 engine.autocast = lambda on, device="mps": torch.autocast(device, dtype=torch.bfloat16, enabled=bool(on))
@@ -170,11 +172,11 @@ def test(name):
 
 
 def test_photos(name):
-    """How often the accident model is right, how many alarms are real, and how many accidents it finds."""
+    """How often the model is right, how many alarms are real, and how many of the real cases it finds."""
     model, size = YOLO(TRAINED / f"{name}.pt"), MODELS[name]["imgsz"]
     files, rows = sorted((DATA / name / "test").glob("*/*.jpg")), []
-    truth = np.array([f.parent.name == "accident" for f in files])
-    hit = next(i for i, n in model.names.items() if n == "accident")
+    truth = np.array([f.parent.name == WHOLE_PHOTO[name] for f in files])
+    hit = next(i for i, n in model.names.items() if n == WHOLE_PHOTO[name])
     for effect in ("normal", "rain", "fog", "night", "rainy_night", "low_res"):
         change, said = (lambda im: im) if effect == "normal" else OneEffect(effect), []
         for f in files:
@@ -184,7 +186,7 @@ def test_photos(name):
         right = (said & truth).sum()
         rows.append({"photos": effect, "accuracy": (said == truth).mean(), "precision": right / max(said.sum(), 1),
                      "recall": right / truth.sum()})
-    save_scores(name, rows, f"{truth.sum()} accident, {(~truth).sum()} no_accident")
+    save_scores(name, rows, f"{truth.sum()} {WHOLE_PHOTO[name]}, {(~truth).sum()} others")
 
 
 def save_scores(name, rows, note):

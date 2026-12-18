@@ -11,6 +11,8 @@ dist/
 *.pt
 *.pth
 *.onnx
+# except the small copies that run in the browser
+!web/public/vision/*.onnx
 .DS_Store
 .env
 .env.*
