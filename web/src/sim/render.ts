@@ -60,7 +60,7 @@ export function overlayLabel(o: DetectedObject, short = false): string {
   const f = o.flags ?? []
   if (f.includes('crash_candidate')) return o.cls === 'person' ? 'Person down' : 'Possible crash'
   if (f.includes('wrong_side')) return 'Wrong side'
-  if (f.includes('triple_riding')) return `Triple riding (${o.riders?.length ?? 3})`
+  if (f.includes('triple_riding')) return 'Triple riding'
   if (f.includes('no_helmet')) {
     const bare = o.riders?.find((r) => r.helmet === 'no_helmet')
     if (!bare) return 'No helmet'

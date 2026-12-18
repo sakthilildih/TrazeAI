@@ -14,9 +14,11 @@ dist/
 .DS_Store
 .env
 .env.*
+!.env.example
 .claude/settings.local.json
 .claude/
 # What the models saw in each clip, and a video whose licence does not allow passing it on
 engine/cache/
 web/public/footage/mumbai/*.mp4
+web/public/footage/crash/
 __pycache__/

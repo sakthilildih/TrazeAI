@@ -1,10 +1,10 @@
 # TRAZEAI web
 
 The public project page and the control-room dashboard for TRAZEAI, a road-safety system that runs on ordinary CCTV.
-Entry for the CoERS IIT Madras Road Safety Hackathon 2027, Theme 02, with a crash-response bridge to Theme 03.
+Entry for the CoERS IIT Madras Road Safety Hackathon 2027, Theme 02.
 
-Built with Vite, React 19, TypeScript, Tailwind CSS 4, React Router, Recharts, react-leaflet (OpenStreetMap tiles) and
-lucide icons. Fonts are self-hosted through @fontsource. Every visual is drawn with CSS, SVG or canvas; the app downloads
+Built with Vite, React 19, TypeScript, Tailwind CSS 4, React Router, react-leaflet (OpenStreetMap tiles) and lucide
+icons. Fonts are self-hosted through @fontsource. Every visual is drawn with CSS, SVG or canvas; the app downloads
 no images, video or fonts from other sites.
 
 ## Run it
@@ -34,7 +34,7 @@ To use the real server, copy `.env.example` to `.env.local` and set `VITE_API_UR
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITE_API_URL` | empty (mock) | Base URL of the TRAZEAI server. REST under `/api`, stream at `/ws/events`. |
-| `VITE_OSRM_URL` | empty | OSRM server for road routes to hospitals. Empty means a straight-line estimate. |
+| `VITE_OSRM_URL` | empty | OSRM server for other road routes. The demo places have stored routes in `src/api/mock/roads.json` (© OpenStreetMap contributors). |
 
 The API, the event types, the privacy rules and the detections file format are in
 [`docs/API_CONTRACT.md`](../docs/API_CONTRACT.md). The TypeScript types in `src/api/types.ts` are the source of truth.
@@ -47,14 +47,10 @@ The API, the event types, the privacy rules and the detections file format are i
 | `/app/live` | A real road video with what the engine found in it, or the simulated junction. Under it the LED board with its photo panel, the board policy, the display log with retraction, and live counters. |
 | `/board/led-01` | The LED board alone, for a second window or a monitor. It follows the Live page open in the same browser. |
 | `/app/violations` | Review queue: evidence (blurred), track votes, documents, audit trail; approve, reject with a reason, reveal for 60 s with a logged reason. |
-| `/app/crash` | Crash alerts: alert time and score, signals, acknowledge, simulated dispatch, nearest trauma centres on a map, vehicles and documents, audit trail. |
+| `/app/crash` | Crash alert with real pictures. One click calls the nearest ambulance (simulated) and sends it the location; the map shows it drive along real roads to the crash and on to the trauma centre. Also who pays the hospital, signals and audit trail. |
 | `/app/crash/:id/report` | Printable crash report (print or save as PDF). |
-| `/app/pedestrian` | Near-misses and giving way at crossings: conflict heatmap, yield rate, PET distribution, near-miss list. |
-| `/app/analytics` | Helmet compliance by day, events by type, speeds, peak hours, hotspot map. |
-| `/app/documents` | Simulated Vahan: plate lookup (plate sent in the request body) and vehicles with document problems. |
-| `/app/cameras` | Four-point calibration with a live homography check, distance measuring, and crossing, waiting and direction zones. |
-| `/app/accuracy` | Evaluation plan per module. Shows "Pending evaluation" until real results exist. |
-| `/app/about` | Modules, prior work, legal basis, data credits, cost, sources, keyboard shortcuts. |
+| `/app/documents` | Insurance and FC: type a plate, see insurance, fitness certificate and pollution certificate. Simulated Vahan with made-up records. |
+| `/app/accuracy` | What our own tests found, good and bad. The helmet and triple riding numbers come from `training/test_rules.py`. |
 
 Keyboard in the review queue: `J` / `K` next and previous, `V` reveal (logged), `A` approve, `R` reject with a reason,
 `Esc` closes a dialog.

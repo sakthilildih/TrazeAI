@@ -1,14 +1,20 @@
 import type { BoardPolicy, PhotoDisplay, PlateDisplay, ResponseMode, TrazeEvent } from '../api/types'
 
+/** From here on an alert is sure enough for the public board, and comes first in the review queue. */
+export const SURE = 0.65
+
+/** Phone alerts are always marked as experimental, so they are not hidden among the unsure ones. */
+export const isSure = (e: Pick<TrazeEvent, 'confidence' | 'type'>) => e.confidence >= SURE || e.type === 'phone_use'
+
 export function defaultBoardPolicy(boardId: string, at = '1970-01-01T05:30:00+05:30'): BoardPolicy {
   return {
     board_id: boardId,
     plate: 'partial',
     photo: 'faces_blurred',
     require_confirmation: true,
-    min_vote_frames: 10,
-    min_confidence: 0.8,
-    display_seconds: 8,
+    min_vote_frames: 8,
+    min_confidence: SURE,
+    display_seconds: 5,
     queue_limit: 3,
     response_mode: 'board_only',
     escalate_repeat_offenders: false,
@@ -50,10 +56,8 @@ export function plateForBoard(text: string | null, masked: string | null, mode: 
 export function confirmationGate(e: TrazeEvent, p: BoardPolicy): string | null {
   if (!p.require_confirmation) return null
   if (e.votes && e.votes.frames < p.min_vote_frames)
-    return `Held: ${e.votes.frames} frames voted, policy needs ${p.min_vote_frames}`
-  if (e.votes && e.votes.agreeing / Math.max(1, e.votes.frames) < 0.75)
-    return `Held: only ${e.votes.agreeing} of ${e.votes.frames} frames agree`
+    return `Held: seen in ${e.votes.frames} pictures, the board needs ${p.min_vote_frames}`
   if (e.confidence < p.min_confidence)
-    return `Held: confidence ${e.confidence.toFixed(2)} is below ${p.min_confidence.toFixed(2)}`
+    return `Held: not sure enough (${e.confidence.toFixed(2)}, the board needs ${p.min_confidence.toFixed(2)})`
   return null
 }

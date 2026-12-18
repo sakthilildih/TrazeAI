@@ -10,10 +10,9 @@ export function Closing() {
       <div aria-hidden className="kerb h-5" />
       <section aria-labelledby="open-h" className="on-dark bg-asphalt text-white">
         <Wide className="pt-[clamp(72px,8.6vw,128px)] pb-[clamp(64px,7vw,104px)]">
-          <Title id="open-h">See it running on a simulated camera.</Title>
+          <Title id="open-h">See it running on real road video.</Title>
           <p className="mt-5 max-w-[58ch] text-[clamp(17px,1.4vw,20px)] leading-[1.5] text-white/85">
-            The control room has the live view, the review queue, crash alerts, analytics and the calibration tool. It runs on demo data and says so on every page: nothing in it is a
-            measured result.
+            The road videos, and what the engine found in them, are real. The ambulance, insurance and dispatch parts are simulated, and every page says which is which.
           </p>
           <Link
             to="/app/live"

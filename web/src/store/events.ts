@@ -3,6 +3,7 @@
  * initial page of the last 24 h from the API, then upserts from the live stream.
  */
 import { useSyncExternalStore } from 'react'
+import { DISPATCH_LABEL } from '../lib/format'
 import { api } from '../api'
 import type { BoardDisplay, CrashEvent, DispatchTarget, LedMessage, StreamStatus, TrazeEvent } from '../api/types'
 import { pushToast } from './toasts'
@@ -180,11 +181,11 @@ export async function reblur(id: string, auto = false) {
   if (!auto) pushToast({ tone: 'info', title: 'Blurred again' })
 }
 
-export async function acknowledgeCrash(id: string): Promise<CrashEvent | null> {
+export async function acknowledgeCrash(id: string, say = true): Promise<CrashEvent | null> {
   try {
     const e = await api.acknowledgeCrash(id)
     upsert(e)
-    pushToast({ tone: 'safe', title: 'Alert acknowledged', body: 'Logged with your name and the time.' })
+    if (say) pushToast({ tone: 'safe', title: 'Alert acknowledged', body: 'Logged with your name and the time.' })
     return e
   } catch (err) {
     pushToast({ tone: 'violation', title: 'Could not acknowledge', body: String(err) })
@@ -192,11 +193,26 @@ export async function acknowledgeCrash(id: string): Promise<CrashEvent | null> {
   }
 }
 
+/** The officer says it is a crash: that is logged, and 108 gets the message. */
+export async function confirmCrash(id: string) {
+  if (await acknowledgeCrash(id, false)) await dispatchCrash(id, ['108'])
+}
+
+export async function closeFalseAlarm(id: string) {
+  try {
+    upsert(await api.closeFalseAlarm(id))
+    pushToast({ tone: 'info', title: 'Marked as a false alarm', body: 'Nobody was called.' })
+  } catch (err) {
+    pushToast({ tone: 'violation', title: 'Could not close the alert', body: String(err) })
+  }
+}
+
 export async function dispatchCrash(id: string, targets: DispatchTarget[]) {
   try {
     const e = await api.dispatchCrash(id, targets)
     upsert(e)
-    pushToast({ tone: 'sim', title: 'Simulated dispatch sent', body: `To ${targets.join(', ')}. No real service was contacted.` })
+    // the page itself shows the ambulance call
+    if (!targets.includes('108')) pushToast({ tone: 'sim', title: 'Simulated message sent', body: `To ${targets.map((t) => DISPATCH_LABEL[t]).join(', ')}. No real service was contacted.` })
   } catch (err) {
     pushToast({ tone: 'violation', title: 'Dispatch failed', body: String(err) })
   }

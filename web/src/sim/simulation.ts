@@ -70,7 +70,6 @@ export interface Agent {
   wrongDistance: number
   laneCooldown: number
   counted: boolean
-  zebraChecked: boolean
   state: 'moving' | 'crashing' | 'down' | 'standing'
   /** Moved by the page, not by the simulation (the rider on the front page). */
   guest?: boolean
@@ -300,7 +299,6 @@ export class Simulation {
       wrongDistance: 0,
       laneCooldown: this.rng.range(0.5, 2),
       counted: false,
-      zebraChecked: false,
       state: 'moving',
       ...init,
     }
@@ -676,75 +674,6 @@ export class Simulation {
       a.y += a.speed * a.dir * dt
       a.trail.push({ x: a.x, y: a.y })
       if (a.trail.length > 30) a.trail.shift()
-      if (!a.zebraChecked && !a.wrongSide) {
-        const front = a.y + (a.dir * a.L) / 2
-        const zebraMid = (ROAD.zebraY0 + ROAD.zebraY1) / 2
-        if ((front - zebraMid) * a.dir >= 0) {
-          a.zebraChecked = true
-          this.checkYield(a)
-        }
-      }
-    }
-  }
-
-  private checkYield(a: Agent) {
-    if (a.kind === 'bicycle') return
-    const crossing = this.pedestriansIn(a.dir, 0.6)
-    const kmh = a.speed * 3.6
-    const slowed = kmh < a.desired * 3.6 * 0.6
-    // A vehicle that slowed to a crawl did give way; only flag those that kept going.
-    if (crossing.length > 0 && kmh > 12 && !slowed) {
-      const nearest = crossing.reduce((m, p) =>
-        Math.abs(p.x - a.x) < Math.abs(m.x - a.x) ? p : m,
-      )
-      const gap = Math.max(0, Math.abs(nearest.x - a.x) - a.W / 2 - 0.25)
-      const walk = nearest.ped?.walk ?? 1.35
-      const pet = Math.max(0.2, gap / walk)
-      this.emit({
-        type: 'fail_to_yield',
-        agentId: a.id,
-        vehicleCls: a.kind as VehicleClass,
-        plate: a.plate,
-        confidence: a.conf,
-        pedestrianState: 'crossing',
-        speedKmh: Math.round(kmh),
-        slowed,
-      })
-      a.flags.add('fail_to_yield')
-      if (pet < 2.0) {
-        const severity: Severity = pet < 1.0 ? 'serious' : 'moderate'
-        this.emit({
-          type: 'near_miss',
-          agentId: a.id,
-          vehicleCls: a.kind as VehicleClass,
-          plate: a.plate,
-          confidence: Math.min(0.95, a.conf),
-          petS: round(pet, 2),
-          ttcS: round(Math.max(0.25, pet * 0.78 + this.rng.range(0, 0.2)), 2),
-          severity,
-          speedKmh: Math.round(kmh),
-        })
-        a.flags.add('near_miss')
-      }
-      return
-    }
-    // A pedestrian waiting at this carriageway's kerb while the vehicle does not slow.
-    const kerbSide = a.dir === 1 ? -1 : 1
-    const waiting = this.agents.some(
-      (p) => p.kind === 'person' && p.ped?.phase === 'waiting' && Math.sign(p.x) === kerbSide,
-    )
-    if (waiting && kmh > 22 && this.rng.chance(0.35)) {
-      this.emit({
-        type: 'fail_to_yield',
-        agentId: a.id,
-        vehicleCls: a.kind as VehicleClass,
-        plate: a.plate,
-        confidence: a.conf * 0.95,
-        pedestrianState: 'waiting',
-        speedKmh: Math.round(kmh),
-        slowed,
-      })
-      a.flags.add('fail_to_yield')
     }
   }
 

@@ -130,6 +130,8 @@ export default function LivePage() {
     return () => led.setHooks({})
   }, [led])
 
+  const onBoard = useRef(new Map<string, number>())
+
   /** Applies the board policy to an event and queues the message. On a public clip the plate stays off and faces stay blurred. */
   const boardEvent = useCallback(
     (ev: TrazeEvent, plateText: string | null) => {
@@ -152,7 +154,10 @@ export default function LivePage() {
           override: closeUp ? 'public_sample_footage' : undefined,
         },
       }
-      const held = confirmationGate(ev, pol)
+      // one message for each vehicle: a bike with three riders and no helmet is shown once
+      const who = `${ev.camera_id} ${ev.track_id}`
+      const justShown = ev.track_id != null && Date.now() - (onBoard.current.get(who) ?? 0) < 15000
+      const held = confirmationGate(ev, pol) ?? (justShown ? 'Held: this vehicle was on the board a moment ago' : null)
       if (held) {
         logDisplay({
           board_id: BOARD_ID,
@@ -170,6 +175,7 @@ export default function LivePage() {
         })
         return
       }
+      onBoard.current.set(who, Date.now())
       led.push(item)
     },
     [led],
@@ -282,6 +288,7 @@ export default function LivePage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
             <Segmented
               label="What the camera shows"
+              className="max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5"
               value={source}
               onChange={(v) => setParams({ source: v }, { replace: true })}
               options={[...CLIPS.map((c) => ({ value: c.key, label: c.name })), { value: 'simulation', label: 'Simulation' }]}

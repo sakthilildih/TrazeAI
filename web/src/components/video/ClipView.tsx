@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 import { EyeOff } from 'lucide-react'
 import type { ClipEvent, DetectedObject, DetectionFrame, DetectionsFile } from '../../api/types'
 import { clipUrl, type Clip } from '../../lib/clips'
+import { isSure } from '../../lib/boardPolicy'
 import { EVENT_LABEL } from '../../lib/format'
 import { drawOverlay } from '../../sim/render'
 import { SpeedSign } from './SpeedSign'
@@ -69,7 +70,7 @@ export function ClipView({
   const time = useRef<HTMLSpanElement>(null)
   const report = useRef(onEvent)
   const { width, height, duration_s: length } = file.source
-  const events = file.events ?? []
+  const marks = (file.events ?? []).filter(isSure)
 
   useEffect(() => {
     report.current = onEvent
@@ -158,7 +159,7 @@ export function ClipView({
         <div className="relative h-7 min-w-0 flex-1 rounded-[6px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-info">
           <span aria-hidden className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-ink-3" />
           <span ref={done} aria-hidden className="absolute top-1/2 left-0 h-1.5 -translate-y-1/2 rounded-full bg-asphalt" />
-          {events.map((e) => (
+          {marks.map((e) => (
             <span
               key={e.id}
               aria-hidden
@@ -174,7 +175,7 @@ export function ClipView({
             max={length}
             step={0.1}
             defaultValue={0}
-            aria-label={`Position in the video. ${events.length} violations are marked.`}
+            aria-label={`Position in the video. ${marks.length} violations are marked.`}
             onChange={(ev) => {
               if (video.current) video.current.currentTime = Number(ev.target.value)
             }}

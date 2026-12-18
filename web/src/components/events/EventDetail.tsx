@@ -22,7 +22,6 @@ import { cameraName, useCameras } from '../../store/cameras'
 import { useNow } from '../../lib/hooks'
 import {
   EVENT_LABEL,
-  EVENT_MODULE,
   SEAT_LABEL,
   SEVERITY_LABEL,
   VEHICLE_LABEL,
@@ -215,7 +214,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
 
 function detailRows(e: TrazeEvent, camName: string): [string, ReactNode][] {
   const rows: [string, ReactNode][] = [
-    ['Event', `${EVENT_LABEL[e.type]} (module ${EVENT_MODULE[e.type]})`],
+    ['Event', EVENT_LABEL[e.type]],
     ['Camera', camName],
     ['Time', <span className="tabular">{fmtDateTime(e.ts)}</span>],
   ]
@@ -269,8 +268,14 @@ function detailRows(e: TrazeEvent, camName: string): [string, ReactNode][] {
       rows.push(['Crash score', e.details.score.toFixed(2)], ['Persons down', String(e.details.persons_down)])
       break
   }
-  if (e.votes) rows.push(['Track voting', `${e.votes.agreeing} of ${e.votes.frames} frames agree`])
-  rows.push(['Confidence', <span className="tabular">{e.confidence.toFixed(2)}</span>])
+  if (e.votes) rows.push(['Pictures that agree', `${e.votes.agreeing} of ${e.votes.frames}`])
+  // for the real videos this number is measured: how often such alerts were right in our own test
+  const measured = !!e.evidence.credit && (e.type === 'no_helmet' || e.type === 'triple_riding')
+  rows.push(
+    measured
+      ? ['Such alerts are right', <span className="tabular">{Math.round(e.confidence * 100)} times in 100</span>]
+      : ['Confidence', <span className="tabular">{e.confidence.toFixed(2)}</span>],
+  )
   return rows
 }
 
@@ -383,11 +388,6 @@ export function EventDetail({
         {event.type === 'crash' ? (
           <Link to={`/app/crash?id=${event.id}`} className="link text-[14.5px]">
             Open in Crash alerts
-          </Link>
-        ) : null}
-        {(event.type === 'near_miss' || event.type === 'fail_to_yield') ? (
-          <Link to="/app/pedestrian" className="link text-[14.5px]">
-            See pedestrian safety
           </Link>
         ) : null}
         <div className="ml-auto flex items-center gap-2">

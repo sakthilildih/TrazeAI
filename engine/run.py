@@ -175,16 +175,17 @@ def frames(seen, names, events, kmh):
             last = v if v is not None and last is None else 0.8 * last + 0.2 * v if v is not None else last
             if v is not None:
                 o["speed_kmh"] = round(last)
-            flags = [e["type"] for e in done.get(i, []) if s["t"] >= e["t"] - 1e-6]
+            found = [e for e in done.get(i, []) if s["t"] >= e["t"] - 1e-6]
+            flags = [e["type"] for e in found if e["confidence"] >= R.SURE or e["type"] == "phone_use"]  # phone is marked experimental
             if "heads" in s and len(bike):
                 heads = [h for h in s["heads"] if h[4] >= 0.3]
                 o["riders"] = [dict(seat=("rider", "pillion1", "pillion2")[min(k, 2)], bbox=[int(round(v)) for v in h[:4]],
                                     helmet="no_helmet" if h[6] >= 0.5 else "helmet" if h[5] == HELMET and h[4] >= 0.4 else "unknown")
                                for k, h in enumerate(heads)]
                 past = (past + [R.bare(s) >= R.BARE_SURE or R.count(s) >= 3])[-R.WINDOW:]
-                if not flags and sum(past) >= 2:
+                if not found and sum(past) >= 2:
                     o["vote"] = dict(frames=len(past), agreeing=int(sum(past)), needed=R.WINDOW)
-                if not flags and helmets and s["t"] >= bike[helmets[0]]["t"]:
+                if not found and helmets and s["t"] >= bike[helmets[0]]["t"]:
                     flags = ["compliant"]
             if flags:
                 o["flags"] = flags

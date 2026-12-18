@@ -3,7 +3,7 @@
  * real deployment: "Demo Camera NN", "Demo Trauma Centre X". Coordinates are in Chennai so the
  * map looks right, but no camera or hospital listed here is real.
  */
-import type { Calibration, Camera, Hospital, Zone } from '../types'
+import type { Calibration, Camera, DocumentKind, Hospital, VehicleClass, Zone } from '../types'
 import { homographyFrom4, rectangleGround, type Pt } from '../../lib/homography'
 import { EXAMPLE_CALIBRATION, ROAD, SIM_CAMERA, projectGround } from '../../lib/scene'
 
@@ -173,6 +173,23 @@ export const DEMO_HOSPITALS: Hospital[] = [
   { id: 'hosp-d', name: 'Demo Trauma Centre D', lat: 13.001, lon: 80.25, trauma_centre: true },
   { id: 'hosp-e', name: 'Demo Trauma Centre E', lat: 13.082, lon: 80.248, trauma_centre: true },
   { id: 'hosp-f', name: 'Demo Hospital F (no trauma unit)', lat: 13.045, lon: 80.22, trauma_centre: false },
+]
+
+/** Examples for the Insurance and FC page. There is no TN 00, so none of these can be a real vehicle. */
+export const DEMO_VEHICLES: Record<string, { cls: VehicleClass; expired?: DocumentKind; days: number }> = {
+  'TN 00 AB 1234': { cls: 'two_wheeler', expired: 'insurance', days: -88 },
+  'TN 00 CK 4410': { cls: 'three_wheeler', expired: 'registration_fitness', days: -46 },
+  'TN 00 BX 7781': { cls: 'car', days: 0 },
+}
+
+/** Ambulances waiting at invented posts. */
+export const DEMO_AMBULANCES = [
+  { id: 'amb-1', name: 'Demo Ambulance 1', lat: 13.0498, lon: 80.2462 },
+  { id: 'amb-2', name: 'Demo Ambulance 2', lat: 13.0335, lon: 80.2205 },
+  { id: 'amb-3', name: 'Demo Ambulance 3', lat: 13.0655, lon: 80.2285 },
+  { id: 'amb-4', name: 'Demo Ambulance 4', lat: 13.015, lon: 80.248 },
+  { id: 'amb-5', name: 'Demo Ambulance 5', lat: 13.08, lon: 80.222 },
+  { id: 'amb-6', name: 'Demo Ambulance 6', lat: 13.0735, lon: 80.252 },
 ]
 
 /** Riders counted at Demo Camera 01 before the page opened today (demo baseline, ~87%). */

@@ -46,8 +46,6 @@ export function createHttpApi(baseUrl: string, wsBase: string): TrazeApi {
     mode: 'live',
     health: () => request('GET', '/api/health'),
     listCameras: () => request('GET', '/api/cameras'),
-    saveCalibration: (id, calibration) => request('PUT', `/api/cameras/${encodeURIComponent(id)}/calibration`, calibration),
-    saveZones: (id, zones) => request('PUT', `/api/cameras/${encodeURIComponent(id)}/zones`, { zones }),
     listEvents: (q = {}) =>
       request('GET', '/api/events', undefined, {
         type: q.types,
@@ -63,12 +61,13 @@ export function createHttpApi(baseUrl: string, wsBase: string): TrazeApi {
     reblurEvidence: (id) => request('POST', `/api/events/${encodeURIComponent(id)}/reblur`, {}),
     listAudit: (q = {}) => request('GET', '/api/audit', undefined, q),
     acknowledgeCrash: (id) => request('POST', `/api/crashes/${encodeURIComponent(id)}/acknowledge`, {}),
+    closeFalseAlarm: (id) => request('POST', `/api/crashes/${encodeURIComponent(id)}/false-alarm`, {}),
     dispatchCrash: (id, targets) => request('POST', `/api/crashes/${encodeURIComponent(id)}/dispatch`, { targets }),
     getCrashReport: (id) => request('GET', `/api/crashes/${encodeURIComponent(id)}/report`),
+    nearestAmbulances: (at, limit = 3) =>
+      request('GET', '/api/ambulances/nearest', undefined, { lat: at.lat, lon: at.lon, limit }),
     nearestHospitals: (at, limit = 3) =>
       request('GET', '/api/hospitals/nearest', undefined, { lat: at.lat, lon: at.lon, limit }),
-    getAnalytics: (q) => request('GET', '/api/analytics', undefined, { days: q.days, camera_id: q.camera_id }),
-    getPedestrianSummary: (q) => request('GET', '/api/pedestrian', undefined, q),
     listDocumentFlags: () => request('GET', '/api/documents', undefined, { status: 'flagged' }),
     lookupDocuments: (plate) => request('POST', '/api/documents/lookup', { plate }),
     getAccuracy: () => request('GET', '/api/accuracy'),

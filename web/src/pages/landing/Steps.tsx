@@ -54,9 +54,9 @@ const STEPS: { title: string; body: string; src: string; alt: string; over?: Rea
 
 const UNDER = [
   ['Detection', 'YOLO11 with UVH-26 weights, trained on Indian traffic'],
-  ['Tracking', 'ByteTrack keeps one number on each road user'],
+  ['Tracking', 'Each road user keeps one number from picture to picture'],
   ['Calibration', 'Four points on the road turn pixels into metres'],
-  ['Plate reading', 'Read in every frame, then voted across the whole track'],
+  ['Number plate', 'Found by a model trained on Indian plates. In these videos it is too small to read'],
 ] as const
 
 export function Steps() {

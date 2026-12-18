@@ -12,7 +12,7 @@ Detection sets are in YOLO format: `images/{train,val,test}`, `labels/{train,val
 | `triple_riding` | 0 `one_rider`, 1 `two_riders`, 2 `triple_riding` | 8,731 / 920 / 1,820 | HELMET, Myanmar, CC BY 4.0 |
 | `plate` | 0 `number_plate` | 7,550 / 179 / 187 | IURS NPDS, India, CC BY 4.0 |
 | `phone` | 0 `phone`, 1 `head` | 18,765 / 1,730 / 2,349 | FPI-Det, MIT per its README |
-| `accident` (image folders, no boxes) | `accident`, `no_accident` | 623 / 140 / 226 | Kaggle CCTV accidents, licence not checked |
+| `accident` (image folders, no boxes) | `accident`, `no_accident` | 623 / 140 / 226 | [Kaggle CCTV accidents](https://www.kaggle.com/datasets/ckay16/accident-detection-from-cctv-footage): open database, but the pictures come from YouTube and belong to their authors, so none are in this repository |
 
 ## Boxes per class
 

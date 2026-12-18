@@ -1,0 +1,32 @@
+{
+  "clips": 36,
+  "bikes": 353,
+  "no_helmet": {
+    "right": [
+      51,
+      96
+    ],
+    "caught": [
+      51,
+      109
+    ],
+    "board_right": [
+      21,
+      32
+    ]
+  },
+  "triple_riding": {
+    "right": [
+      2,
+      4
+    ],
+    "caught": [
+      2,
+      19
+    ],
+    "board_right": [
+      1,
+      1
+    ]
+  }
+}

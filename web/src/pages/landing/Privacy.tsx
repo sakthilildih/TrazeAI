@@ -12,7 +12,7 @@ const SECONDS = 10
 const RULES: [string, string][] = [
   ['Blurred unless there is a reason', 'Faces and plates are blurred on screen and in every export. Lists show only the state and district.'],
   ['Every look is logged', 'Revealing evidence needs a role and a reason, and lasts 60 seconds. Every message on the board is logged too, and can be taken back.'],
-  ['A person decides', 'No fine goes out without a human approval. Speed and pedestrian data are for feedback and road design.'],
+  ['A person decides', 'No fine goes out without a human approval. Speed is feedback for the rider, not a fine.'],
   ['No face recognition, ever', 'Nobody is identified by their face, nobody is followed from camera to camera, and evidence is deleted after a set period.'],
 ]
 

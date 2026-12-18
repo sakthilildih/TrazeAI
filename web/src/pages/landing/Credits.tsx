@@ -8,8 +8,7 @@ export function Credits() {
         <Wide>
           <Title id="credits-h">Built only on public data.</Title>
           <Lead className="mb-10 text-fg-2">
-            All training and testing uses openly available datasets, credited here with their licences. The project records no new footage and uses no police data. Accuracy for every
-            check will be published from public test sets.
+            All training and testing uses openly available datasets, credited here with their licences. The project records no new footage and uses no police data. How often each check was right, good and bad, is on the Accuracy page in the control room.
           </Lead>
           <DataCredits />
         </Wide>

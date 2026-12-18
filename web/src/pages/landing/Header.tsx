@@ -6,7 +6,7 @@ import { cx } from '../../lib/cx'
 
 const NAV = [
   ['problem', 'Problem'],
-  ['checks', 'Nine checks'],
+  ['checks', 'What it does'],
   ['board', 'The board'],
   ['steps', 'How it works'],
   ['crash', 'Crash response'],

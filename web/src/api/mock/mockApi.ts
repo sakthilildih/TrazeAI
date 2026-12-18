@@ -13,6 +13,8 @@ import type {
   CrashEvent,
   CrashReport,
   DocumentCheck,
+  EvidenceMoment,
+  LatLon,
   LedMessage,
   NearestHospital,
   StreamMessage,
@@ -21,14 +23,16 @@ import type {
 } from '../types'
 import { OSRM_URL } from '../config'
 import { createRng, type Rng } from '../../lib/rng'
-import { haversineKm, osrmRoute, straightLineRoute } from '../../lib/geo'
-import { toIsoIst } from '../../lib/format'
+import { osrmRoute } from '../../lib/geo'
+import { DISPATCH_LABEL, toIsoIst } from '../../lib/format'
 import { defaultBoardPolicy, RESPONSE_ORDER } from '../../lib/boardPolicy'
 import type { SimEvent } from '../../sim/simulation'
-import { CLIP_CAMERAS, CLIPS, clipUrl, loadClip } from '../../lib/clips'
-import { CAM01_TODAY_BASELINE, DEMO_HOSPITALS, DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
-import { crashEvent, eventFromClip, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
-import { ACCURACY_PLAN, generateAnalytics, generateHistory, generatePedestrian } from './generators'
+import { CLIP_CAMERAS, CLIPS, CRASH_CREDIT, clipUrl, loadClip, loadCrashPictures } from '../../lib/clips'
+import { CAM01_TODAY_BASELINE, DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
+import { crashEvent, exampleVehicle, eventFromClip, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
+import { ambulancesNear, hospitalsNear } from './roads'
+import { ACCURACY } from '../../content/accuracy'
+import { generateHistory } from './generators'
 
 const clone = <T,>(v: T): T => structuredClone(v)
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -138,6 +142,9 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     audit.push(...e.audit)
   }
 
+  let crashPictures: EvidenceMoment[] | null = null
+  void loadCrashPictures().then((m) => (crashPictures = m))
+
   // What the engine found in the real clips is in the queue from the start, at the time the engine found it.
   const clipsFiled = Promise.all(
     CLIPS.map(async (clip) => {
@@ -158,22 +165,15 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
   )
   const updated = (e: TrazeEvent) => stream.emit({ kind: 'event.updated', data: clone(e) })
 
-  async function nearest(at: { lat: number; lon: number }, limit = 3): Promise<NearestHospital[]> {
-    const ranked = DEMO_HOSPITALS.filter((h) => h.trauma_centre)
-      .map((h) => ({ h, km: haversineKm(at, h) }))
-      .sort((a, b) => a.km - b.km)
-      .slice(0, limit)
+  async function nearest(at: LatLon, limit = 3): Promise<NearestHospital[]> {
     return Promise.all(
-      ranked.map(async ({ h }) => {
-        let route = straightLineRoute(at, h)
-        if (OSRM_URL) {
-          try {
-            route = await osrmRoute(OSRM_URL, at, h)
-          } catch {
-            /* fall back to the straight-line preview */
-          }
+      hospitalsNear(at, limit).map(async (h) => {
+        if (!OSRM_URL) return h
+        try {
+          return { ...h, route: await osrmRoute(OSRM_URL, at, h) }
+        } catch {
+          return h // the stored route, or the straight-line estimate
         }
-        return { ...h, route }
       }),
     )
   }
@@ -186,18 +186,6 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     async listCameras() {
       await latency()
       return clone(cameras)
-    },
-    async saveCalibration(id, calibration) {
-      await latency()
-      const c = camera(id)
-      c.calibration = clone(calibration)
-      return clone(c)
-    },
-    async saveZones(id, zones) {
-      await latency()
-      const c = camera(id)
-      c.zones = clone(zones)
-      return clone(c)
     },
     async listEvents(q = {}) {
       await Promise.all([latency(), clipsFiled])
@@ -308,20 +296,48 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       }
       return clone(e)
     },
+    async closeFalseAlarm(id) {
+      await latency()
+      const e = getEvent(id)
+      if (e.type !== 'crash') throw new ApiError(400, 'Not a crash event')
+      const at = toIsoIst(Date.now())
+      e.details.alert = { ...e.details.alert, status: 'closed' }
+      e.review = { status: 'rejected', by: DEMO_OPERATOR.name, at, reason: 'False alarm' }
+      addAudit(e, { at, actor: DEMO_OPERATOR.name, role: 'operator', action: 'rejected', note: 'False alarm. Nobody was called.' })
+      updated(e)
+      return clone(e)
+    },
     async dispatchCrash(id, targets) {
       await delay(500 + Math.random() * 300)
       const e = getEvent(id)
       if (e.type !== 'crash') throw new ApiError(400, 'Not a crash event')
-      const at = toIsoIst(Date.now())
+      const now = Date.now()
+      const at = toIsoIst(now)
       for (const target of targets)
         e.details.dispatch.push({ target, channel: 'webhook', at, simulated: true, status: 'sent' })
+      let note = `Simulated: ${targets.map((t) => DISPATCH_LABEL[t]).join(', ')}`
+      if (targets.includes('108') && !e.details.ambulance) {
+        const [ambulance] = ambulancesNear(e.details.location, 1)
+        const [hospital] = await nearest(e.details.location, 1)
+        e.details.ambulance = {
+          id: ambulance.id,
+          name: ambulance.name,
+          called_at: at,
+          accepted_at: toIsoIst(now + 2600, true),
+          to_crash: ambulance.route,
+          hospital: { id: hospital.id, name: hospital.name },
+          to_hospital: hospital.route,
+          simulated: true,
+        }
+        note = `Simulated call to ${ambulance.name}, with the location`
+      }
       e.details.alert = { ...e.details.alert, status: 'dispatched' }
       addAudit(e, {
         at,
         actor: DEMO_OPERATOR.name,
         role: 'operator',
         action: 'dispatched',
-        note: `Simulated dispatch: ${targets.join(', ')}`,
+        note,
       })
       updated(e)
       return clone(e)
@@ -360,13 +376,9 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       await latency()
       return nearest(at, limit)
     },
-    async getAnalytics(q) {
-      await delay(220 + Math.random() * 200)
-      return generateAnalytics(q, demoCams, loadedAt)
-    },
-    async getPedestrianSummary(q) {
-      await delay(220 + Math.random() * 200)
-      return generatePedestrian(q.camera_id, q.days, demoCams, loadedAt)
+    async nearestAmbulances(at, limit = 3) {
+      await latency()
+      return ambulancesNear(at, limit)
     },
     async listDocumentFlags() {
       await latency()
@@ -402,11 +414,11 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       const m = norm.match(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/)
       if (!m) throw new ApiError(422, 'Enter a plate like TN 09 AB 1234')
       const text = `${m[1]} ${m[2].padStart(2, '0')} ${m[3] || 'X'} ${m[4].padStart(4, '0')}`
-      return simulatedVahan(text, 'two_wheeler')
+      return exampleVehicle(text, Date.now()) ?? simulatedVahan(text, 'two_wheeler')
     },
     async getAccuracy() {
       await latency()
-      return clone(ACCURACY_PLAN)
+      return clone(ACCURACY)
     },
     async getLedMessage(boardId) {
       return (
@@ -485,10 +497,11 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
           score: rng.range(0.8, 0.9),
           vehicles: [
             { track_id: rng.int(100, 999), cls: 'two_wheeler', plate: makePlate(rng) },
-            ...(rng.chance(0.5) ? [{ track_id: rng.int(100, 999), cls: 'car' as const, plate: makePlate(rng) }] : []),
+            { track_id: rng.int(100, 999), cls: 'car', plate: makePlate(rng) },
           ],
           rng,
         })
+        if (crashPictures) ev.evidence = { ...ev.evidence, moments: crashPictures, credit: CRASH_CREDIT }
         store(ev, null)
         stream.emit({ kind: 'event.created', data: clone(ev) })
         return clone(ev)

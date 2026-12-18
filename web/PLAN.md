@@ -23,10 +23,10 @@ and a camera position for each of the six demo cameras.
 
 - [x] **Step 1. Live page** (large): 3D camera view, new LED board
 - [x] **Step 2. Evidence and review page** (largest): 3D evidence pictures, rider close-up, plate
-- [ ] **Step 3. Crash alerts, map, crash report** (medium)
-- [ ] **Step 4. Cameras and calibration** (medium)
-- [ ] **Step 5. Analytics and pedestrian charts** (medium)
-- [ ] **Step 6. Documents, accuracy, about, error pages** (small)
+- [x] **Step 3. Crash alerts, map, crash report** (medium): now calls the nearest ambulance
+- [x] **Step 4. Cameras and calibration**: not needed, the page was removed on 18 December
+- [x] **Step 5. Analytics and pedestrian charts**: not needed, the pages were removed on 18 December
+- [x] **Step 6. Documents, accuracy, about, error pages** (small): "Insurance and FC" and Accuracy are done, About was removed
 - [ ] **Step 7. Final check, README, clean up** (medium)
 
 If time runs short before 20 December, do 1, 2, 3 and 7. Those are the pages shown in the demo.

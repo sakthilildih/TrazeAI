@@ -1,7 +1,9 @@
 """The rules: from what the cameras saw to a violation.
 
-Nothing is decided on one picture. The last ten pictures (one second) vote, and at least three out of four must
-agree. Then an event is made, and it still waits for an officer. Every rule is a few lines that anyone can read.
+Nothing is decided on one picture. The last pictures (about one second) vote, and most of them must agree. Then an
+event is made, and it still waits for an officer. Every rule is a few lines that anyone can read.
+
+The settings were chosen on 48 street clips with training/test_rules.py, and tested on 36 others.
 """
 import numpy as np
 
@@ -9,7 +11,16 @@ from see import NEAR, middle, move, share
 
 WINDOW, AGREE = 10, 0.75
 BARE_SURE = 0.60  # how sure the helmet model must be that a head is bare
-PEOPLE_SURE = 0.40  # the same for a person, or a head, when counting people on a bike
+PEOPLE_SURE = 0.30  # the same for a person, or a head, when counting people on a bike
+PEOPLE_WINDOW, PEOPLE_AGREE = 8, 0.6
+THIRD_SURE = 0.25  # how sure both models together must be of the third person, over 1.5 seconds
+
+SURE = 0.65  # alerts below this go to an officer, but not on the picture of the live view and not on the LED board
+# How often such alerts were right on all 84 clips: (least score, share that was right), the surest first.
+# This share is the "confidence" of an event. The LED board only shows the surest ones.
+HELMET_RIGHT = ((0.78, 0.70), (0.0, 0.47))
+TRIPLE_RIGHT = ((0.30, 0.85), (0.0, 0.33))
+
 PHONE_SURE = 0.30
 SPEED_MARGIN = 5  # km/h over the limit before the board says anything. The speed is an estimate.
 
@@ -22,6 +33,16 @@ def vote(yes, window=WINDOW, agree=AGREE):
         if n >= agree * window:
             return i - 1, window, int(n)
     return None
+
+
+def longest_look(x, n=15):
+    """The highest average over n pictures in a row: one lucky picture does not make an alert sure."""
+    x = np.asarray(x, float)
+    return float(max((x[i:i + n].mean() for i in range(max(1, len(x) - n + 1))), default=0.0)) if len(x) else 0.0
+
+
+def how_often_right(table, score):
+    return next(right for least, right in table if score >= least)
 
 
 def one_owner(seen, names):
@@ -77,6 +98,11 @@ def count(s):
     return max(int((s["people"][:, 4] >= PEOPLE_SURE).sum()), int((s["heads"][:, 4] >= PEOPLE_SURE).sum()))
 
 
+def third(s):
+    """How sure the two models are, on average, that there is a third person on the bike."""
+    return float(np.mean([np.sort(s[k][:, 4])[-3] if len(s[k]) >= 3 else 0.0 for k in ("people", "heads")]))
+
+
 def direction(sights, i, span=0.5):
     """Movement on the picture around one sighting, in pixels a second."""
     near = [(s["t"], *s["foot"]) for s in sights if abs(s["t"] - sights[i]["t"]) <= span]
@@ -101,21 +127,18 @@ def no_helmet(bike):
     way = direction(bike, next(k for k, s in enumerate(bike) if s is best))  # the rider sits in front
     order = list(np.argsort(-(middle @ way)))
     seat = order.index(int(np.argmax(h[:, 6])))
-    return dict(t=bike[i]["t"], best=best, votes=(n, yes), confidence=np.mean([bare(s) for s in part]),
+    return dict(t=bike[i]["t"], best=best, votes=(n, yes), confidence=how_often_right(HELMET_RIGHT, longest_look([bare(s) for s in bike])),
                 details=dict(seat=("rider", "pillion1", "pillion2")[min(seat, 2)], helmet_state="no_helmet", riders_on_vehicle=max(len(h), count(best))))
 
 
 def triple_riding(bike):
-    v = vote([count(s) >= 3 for s in bike])
-    if not v:
+    v, score = vote([count(s) >= 3 for s in bike], PEOPLE_WINDOW, PEOPLE_AGREE), longest_look([third(s) for s in bike])
+    if not v or score < THIRD_SURE:
         return None
     i, n, yes = v
     part = [s for s in bike[i - n + 1:i + 1] if count(s) >= 3]
-    best = max(part, key=lambda s: s["box"][3] - s["box"][1])
-
-    def sure(s):  # the third person decides
-        return max(np.sort(s[k][:, 4])[-3] for k in ("people", "heads") if len(s[k]) >= 3)
-    return dict(t=bike[i]["t"], best=best, votes=(n, yes), confidence=np.mean([sure(s) for s in part]),
+    best = max(part, key=lambda s: third(s) * (s["box"][3] - s["box"][1]))
+    return dict(t=bike[i]["t"], best=best, votes=(n, yes), confidence=how_often_right(TRIPLE_RIGHT, score),
                 details=dict(riders=int(np.median([count(s) for s in part])), min_frames=n))
 
 

@@ -3,10 +3,11 @@ import { Inbox } from 'lucide-react'
 import { REVIEWABLE_TYPES, type EventType, type ReviewStatus } from '../api/types'
 import { useEventsState } from '../store/events'
 import { useCameras } from '../store/cameras'
+import { isSure } from '../lib/boardPolicy'
 import { EVENT_LABEL } from '../lib/format'
 import { EventDetail } from '../components/events/EventDetail'
 import { EventRow } from '../components/events/EventFeed'
-import { Kbd, Segmented, SelectField } from '../components/ui/primitives'
+import { Button, Kbd, Segmented, SelectField } from '../components/ui/primitives'
 
 type StatusFilter = 'pending' | 'approved' | 'rejected' | 'all'
 
@@ -17,16 +18,17 @@ export default function ViolationsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending')
   const [typeFilter, setTypeFilter] = useState<'all' | EventType>('all')
   const [cameraFilter, setCameraFilter] = useState<string>('all')
+  const [unsure, setUnsure] = useState(false)
   const [sel, setSel] = useState<{ id: string | null; index: number }>({ id: null, index: 0 })
 
   const reviewable = useMemo(() => events.filter((e) => REVIEWABLE_TYPES.includes(e.type)), [events])
   const counts = useMemo(() => {
-    const c: Record<ReviewStatus | 'all', number> = { pending: 0, approved: 0, rejected: 0, not_required: 0, all: 0 }
+    const c: Record<ReviewStatus | 'unsure', number> = { pending: 0, approved: 0, rejected: 0, not_required: 0, unsure: 0 }
     for (const e of reviewable) {
       if (typeFilter !== 'all' && e.type !== typeFilter) continue
       if (cameraFilter !== 'all' && e.camera_id !== cameraFilter) continue
-      c[e.review.status]++
-      c.all++
+      if (e.review.status === 'pending' && !isSure(e)) c.unsure++
+      else c[e.review.status]++
     }
     return c
   }, [reviewable, typeFilter, cameraFilter])
@@ -36,10 +38,11 @@ export default function ViolationsPage() {
       reviewable.filter(
         (e) =>
           (statusFilter === 'all' || e.review.status === statusFilter) &&
+          (unsure || e.review.status !== 'pending' || isSure(e)) &&
           (typeFilter === 'all' || e.type === typeFilter) &&
           (cameraFilter === 'all' || e.camera_id === cameraFilter),
       ),
-    [reviewable, statusFilter, typeFilter, cameraFilter],
+    [reviewable, statusFilter, typeFilter, cameraFilter, unsure],
   )
 
   // The selection survives list changes: when the selected event leaves the list (decided), the
@@ -124,6 +127,22 @@ export default function ViolationsPage() {
               />
             ))}
           </ol>
+          {counts.unsure > 0 && (statusFilter === 'pending' || statusFilter === 'all') ? (
+            <div className="border-t border-line p-3">
+              <Button
+                size="sm"
+                className="w-full"
+                aria-pressed={unsure}
+                onClick={() => {
+                  setUnsure(!unsure)
+                  setSel({ id: null, index: 0 })
+                }}
+              >
+                {unsure ? 'Hide the unsure alerts' : `Show ${counts.unsure} unsure alerts`}
+              </Button>
+              <p className="mt-1.5 text-center text-[12.5px] leading-snug text-fg-2">These are often wrong and never go on the board.</p>
+            </div>
+          ) : null}
         </section>
 
         <section ref={detail} aria-label="Selected violation" className="panel min-h-0 min-w-0 scroll-mt-24 p-4 sm:p-6 lg:overflow-y-auto">

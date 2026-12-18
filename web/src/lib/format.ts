@@ -69,18 +69,6 @@ export const EVENT_LABEL: Record<EventType, string> = {
   document_expired: 'Document expired',
 }
 
-export const EVENT_MODULE: Record<EventType, string> = {
-  no_helmet: 'F1',
-  triple_riding: 'F2',
-  overspeed: 'F3',
-  wrong_side: 'F4',
-  phone_use: 'F5',
-  near_miss: 'F6',
-  fail_to_yield: 'F6',
-  crash: 'F7',
-  document_expired: 'F8',
-}
-
 /** Semantic tone of each event type: violation red, warning amber, info blue. */
 export const EVENT_TONE: Record<EventType, 'violation' | 'warning' | 'info'> = {
   no_helmet: 'violation',

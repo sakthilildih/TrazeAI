@@ -3,6 +3,7 @@ import type { EventType, TrazeEvent } from '../../api/types'
 import { useEventsState } from '../../store/events'
 import { cameraName, useCameras } from '../../store/cameras'
 import { useNow } from '../../lib/hooks'
+import { isSure } from '../../lib/boardPolicy'
 import { relTime } from '../../lib/format'
 import { eventHeadline, eventStatus } from '../../lib/eventText'
 import { cx } from '../../lib/cx'
@@ -12,11 +13,10 @@ import { EventIcon } from '../ui/EventIcon'
 import { Dialog } from '../ui/Dialog'
 import { EventDetail } from './EventDetail'
 
-type Group = 'all' | 'riders' | 'pedestrians' | 'crash'
+type Group = 'all' | 'riders' | 'crash'
 const GROUPS: Record<Group, EventType[] | null> = {
   all: null,
   riders: ['no_helmet', 'triple_riding', 'overspeed', 'wrong_side', 'phone_use', 'document_expired'],
-  pedestrians: ['near_miss', 'fail_to_yield'],
   crash: ['crash'],
 }
 
@@ -91,7 +91,7 @@ export function EventFeed({ cameraId, onlyThis = false, className }: {
   const list = useMemo(() => {
     const types = GROUPS[group]
     return state.events
-      .filter((e) => (types ? types.includes(e.type) : true) && (scope === 'all' || (e.camera_id === cameraId && (!onlyThis || arrivals.has(e.id)))))
+      .filter((e) => isSure(e) && (types ? types.includes(e.type) : true) && (scope === 'all' || (e.camera_id === cameraId && (!onlyThis || arrivals.has(e.id)))))
       .slice(0, 60)
   }, [state.events, group, scope, cameraId, onlyThis, arrivals])
 
@@ -124,7 +124,6 @@ export function EventFeed({ cameraId, onlyThis = false, className }: {
           options={[
             { value: 'all', label: 'All' },
             { value: 'riders', label: 'Riders' },
-            { value: 'pedestrians', label: 'Pedestrians' },
             { value: 'crash', label: 'Crashes' },
           ]}
         />

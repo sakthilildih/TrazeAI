@@ -35,8 +35,8 @@ export function eventStatus(e: TrazeEvent): { tone: StatusTone; label: string } 
     const s = e.details.alert.status
     if (s === 'new') return { tone: 'violation', label: 'New alert' }
     if (s === 'acknowledged') return { tone: 'warning', label: 'Acknowledged' }
-    if (s === 'dispatched') return { tone: 'info', label: 'Dispatched (simulated)' }
-    return { tone: 'neutral', label: 'Closed' }
+    if (s === 'dispatched') return { tone: 'info', label: 'Ambulance called (simulated)' }
+    return { tone: 'neutral', label: e.review.status === 'rejected' ? 'False alarm' : 'Closed' }
   }
   switch (e.review.status) {
     case 'pending':

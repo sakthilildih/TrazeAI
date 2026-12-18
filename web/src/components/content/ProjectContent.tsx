@@ -143,8 +143,7 @@ export function CostComparison() {
           </li>
           <li className="flex gap-2.5">
             <ScanLine aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
-            Watches helmets for every seat, triple riding, speed, wrong side, pedestrians and crashes, and reads plates across
-            the whole track.
+            Watches helmets for every seat, triple riding, phones, speed, wrong side and crashes, all on one camera.
           </li>
         </ul>
       </div>

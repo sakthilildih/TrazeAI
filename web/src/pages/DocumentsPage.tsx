@@ -1,219 +1,238 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Search, ShieldAlert } from 'lucide-react'
+import { BadgeCheck, BadgeX, CircleHelp, CloudAlert, Leaf, Search, ShieldCheck, ShieldX, type LucideIcon } from 'lucide-react'
 import { api } from '../api'
-import type { DocStatus, DocumentCheck, DocumentKind } from '../api/types'
-import { useAsync } from '../lib/hooks'
-import { DOC_LABEL, DOC_STATUS_LABEL, VEHICLE_LABEL, fmtDate, fmtDateTime } from '../lib/format'
-import { DOC_TONE } from '../lib/tones'
+import type { DocumentCheck, DocumentKind, DocumentValidity } from '../api/types'
+import { Button, PlateText, ProvenanceBadge, StatusPill } from '../components/ui/primitives'
 import { LEGAL_BASIS } from '../content/project'
-import { DocumentStatusList } from '../components/events/DocumentStatusList'
-import { Button, PlateText, ProvenanceBadge, Segmented, StatusPill } from '../components/ui/primitives'
+import { cx } from '../lib/cx'
+import { docLabel, docSays, needsFitness } from '../lib/documents'
+import { VEHICLE_LABEL } from '../lib/format'
+import { useAsync } from '../lib/hooks'
+import { DOC_TONE } from '../lib/tones'
+import { payerFor } from '../lib/treatment'
 
-type Filter = 'all' | DocumentKind
+/** Examples for the demo. No real vehicle has a TN 00 number. */
+const EXAMPLES = [
+  { plate: 'TN 00 AB 1234', label: 'Bike' },
+  { plate: 'TN 00 CK 4410', label: 'Auto' },
+  { plate: 'TN 00 BX 7781', label: 'Car' },
+]
+
 const KINDS: DocumentKind[] = ['insurance', 'registration_fitness', 'puc']
-const SEVERITY: Record<DocStatus, number> = { expired: 0, expiring: 1, unknown: 2, valid: 3 }
+const ICON: Record<DocumentKind, LucideIcon> = { insurance: ShieldCheck, registration_fitness: BadgeCheck, puc: Leaf }
+const EXPIRED_ICON: Record<DocumentKind, LucideIcon> = { insurance: ShieldX, registration_fitness: BadgeX, puc: CloudAlert }
+const CARD: Record<DocumentValidity['status'], string> = {
+  valid: 'border-safe/40 bg-safe/7',
+  expiring: 'border-warning/45 bg-warning/8',
+  expired: 'border-violation/50 bg-violation/7',
+  unknown: 'border-line-strong bg-ink-2',
+}
+const TEXT: Record<DocumentValidity['status'], string> = { valid: 'text-safe', expiring: 'text-warning', expired: 'text-violation', unknown: 'text-fg-2' }
 
-function Lookup() {
-  const [plate, setPlate] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ plate: string; check: DocumentCheck } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+function DocumentCard({ doc, check }: { doc: DocumentValidity; check: DocumentCheck }) {
+  const Icon = doc.status === 'unknown' ? CircleHelp : (doc.status === 'expired' ? EXPIRED_ICON : ICON)[doc.kind]
+  const { head, date } = docSays(doc, check.checked_at)
+  return (
+    <li className={cx('rounded-[10px] border-2 p-4', CARD[doc.status])}>
+      <Icon aria-hidden className={cx('size-8', TEXT[doc.status])} strokeWidth={2} />
+      <p className="mt-3 text-[15px] font-[640] text-fg">{docLabel(doc.kind, check.vehicle_cls)}</p>
+      <p className={cx('mt-0.5 text-[24px] leading-tight font-[760]', TEXT[doc.status])}>{head}</p>
+      <p className="tabular mt-1 text-[14px] text-fg-2">{date}</p>
+    </li>
+  )
+}
 
-  const submit = async (e: FormEvent) => {
+/** Type a number plate, see its papers. */
+function CheckPlate() {
+  const [typed, setTyped] = useState('')
+  const [asked, setAsked] = useState(EXAMPLES[0].plate)
+  const [empty, setEmpty] = useState(false)
+  const result = useAsync(`doc-${asked}`, () => api.lookupDocuments(asked))
+  const check = result.loading || result.error ? undefined : result.data
+  const expired = check?.documents.filter((d) => d.status === 'expired') ?? []
+
+  const submit = (e: FormEvent) => {
     e.preventDefault()
-    const p = plate.trim()
-    if (!p) {
-      setError('Enter a plate like TN 09 AB 1234')
-      return
-    }
-    setBusy(true)
-    setError(null)
-    try {
-      // The plate goes in the request body, never in the URL.
-      const check = await api.lookupDocuments(p)
-      setResult({ plate: p.toUpperCase(), check })
-    } catch (err) {
-      setResult(null)
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
+    setEmpty(!typed.trim())
+    if (typed.trim()) setAsked(typed.trim().toUpperCase())
   }
+  const error = empty ? 'Enter a plate like TN 09 AB 1234' : result.error?.message
 
   return (
-    <section aria-labelledby="lookup-h" className="panel p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="lookup-h" className="panel-title">
-            Check a plate
-          </h2>
-          <p className="mt-0.5 text-[13px] text-fg-2">The plate is sent in the request body and is not kept in the address bar or history.</p>
-        </div>
-        <ProvenanceBadge kind="simulated" size="sm" />
-      </div>
-      <form onSubmit={(e) => void submit(e)} className="mt-4 flex items-end gap-3" noValidate>
-        <label className="flex-1">
-          <span className="mb-1.5 block text-[13.5px] text-fg-2">Number plate</span>
-          <input
-            value={plate}
-            onChange={(e) => setPlate(e.target.value)}
-            placeholder="TN 09 AB 1234"
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'lookup-err' : undefined}
-            className="h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-ink-0 px-3 font-mono text-[16px] tracking-[0.08em] text-fg uppercase placeholder:normal-case placeholder:tracking-normal placeholder:text-fg-3"
-          />
-        </label>
-        <Button type="submit" variant="primary" size="lg" icon={Search} disabled={busy}>
-          {busy ? 'Checking…' : 'Check'}
-        </Button>
-      </form>
-      {error ? (
-        <p id="lookup-err" role="alert" className="mt-2 text-[13.5px] text-warning">
-          {error}
-        </p>
-      ) : null}
-      <div aria-live="polite">
-        {result ? (
-          <div className="hatch-sim mt-5 rounded-[10px] border border-sim/45 p-4">
-            <div className="rounded-md bg-ink-1/94 p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <PlateText>{result.plate}</PlateText>
-                <span className="text-[12.5px] text-fg-3">Checked {fmtDateTime(result.check.checked_at)}</span>
-              </div>
-              <DocumentStatusList check={result.check} />
-            </div>
-            <p className="mt-2 text-[12.5px] text-fg-2">From the simulated Vahan service. Fake records, made up from the plate text.</p>
-          </div>
+    <section aria-labelledby="check-h" className="panel grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-8">
+      <div>
+        <h2 id="check-h" className="font-display text-[24px] leading-tight font-[700]">
+          Check a number plate
+        </h2>
+        <p className="mt-1 text-[15px] text-fg-2">The camera reads the plate. The papers come back in a second.</p>
+        <form onSubmit={submit} noValidate className="mt-5">
+          <label>
+            <span className="sr-only">Number plate</span>
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="TN 09 AB 1234"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'plate-err' : undefined}
+              className="h-16 w-full rounded-[8px] border-[3px] border-asphalt bg-white px-3 text-center text-[28px] font-[780] tracking-[0.06em] text-asphalt uppercase placeholder:text-fg-3/60"
+              style={{ fontStretch: '82%' }}
+            />
+          </label>
+          <Button type="submit" variant="primary" size="lg" icon={Search} className="mt-3 w-full">
+            Check the papers
+          </Button>
+        </form>
+        {error ? (
+          <p id="plate-err" role="alert" className="mt-2 text-[14px] text-violation">
+            {error}
+          </p>
         ) : null}
+        <p className="mt-5 text-[14px] text-fg-2">Or try an example:</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {EXAMPLES.map((x) => (
+            <Button
+              key={x.plate}
+              size="sm"
+              aria-pressed={asked === x.plate}
+              variant={asked === x.plate ? 'primary' : 'secondary'}
+              onClick={() => {
+                setTyped('')
+                setEmpty(false)
+                setAsked(x.plate)
+              }}
+            >
+              {x.label}
+            </Button>
+          ))}
+        </div>
+        <p className="mt-2 text-[13px] text-fg-2">No real vehicle has a TN 00 number.</p>
+      </div>
+
+      <div aria-live="polite" className="min-h-[330px]">
+        {check ? (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <PlateText className={cx('!border-[2.5px] !text-[24px]', needsFitness(check.vehicle_cls) && '!bg-marigold')}>{asked}</PlateText>
+              <span className="text-[17px] font-[640]">{VEHICLE_LABEL[check.vehicle_cls]}</span>
+              <ProvenanceBadge kind="simulated" size="sm" className="ml-auto" title="From a simulated Vahan service with fake records." />
+            </div>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {KINDS.map((k) => check.documents.find((d) => d.kind === k)!).map((d) => (
+                <DocumentCard key={d.kind} doc={d} check={check} />
+              ))}
+            </ul>
+            <dl className="mt-5 grid gap-x-6 gap-y-3 text-[15px] leading-snug sm:grid-cols-2">
+              <div>
+                <dt className="text-[13.5px] text-fg-2">What happens next</dt>
+                <dd className="mt-0.5 font-[600]">
+                  {expired.length
+                    ? `The case waits for an officer. If they agree, the owner gets a message to renew.`
+                    : 'Nothing. All papers are in order.'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[13.5px] text-fg-2">If this vehicle causes a crash</dt>
+                <dd className="mt-0.5 font-[600]">{payerFor(check).insured ? 'Its insurer pays for the treatment of the injured.' : 'No insurer pays. The government fund has to.'}</dd>
+              </div>
+            </dl>
+          </>
+        ) : (
+          <p className="text-[15px] text-fg-2">{result.loading ? 'Checking…' : 'Type a plate to see its papers.'}</p>
+        )}
       </div>
     </section>
   )
 }
 
-export default function DocumentsPage() {
+const TILE: Record<DocumentKind, string> = { insurance: 'No insurance', registration_fitness: 'No FC or registration', puc: 'No pollution certificate' }
+
+/** Vehicles seen today whose papers have run out. */
+function SeenToday() {
   const flags = useAsync('doc-flags', () => api.listDocumentFlags())
-  const [filter, setFilter] = useState<Filter>('all')
-  const list = useMemo(() => {
-    const all = flags.data ?? []
-    return all
-      .filter((c) => filter === 'all' || c.documents.some((d) => d.kind === filter && d.status !== 'valid'))
-      .sort((a, b) => Math.min(...a.documents.map((d) => SEVERITY[d.status])) - Math.min(...b.documents.map((d) => SEVERITY[d.status])))
-  }, [flags.data, filter])
-  const counts = useMemo(() => {
-    const c: Record<DocumentKind, number> = { insurance: 0, registration_fitness: 0, puc: 0 }
-    for (const x of flags.data ?? []) for (const d of x.documents) if (d.status === 'expired') c[d.kind]++
-    return c
+  const [kind, setKind] = useState<DocumentKind>('insurance')
+  const expired = useMemo(() => {
+    const by: Record<DocumentKind, DocumentCheck[]> = { insurance: [], registration_fitness: [], puc: [] }
+    for (const c of flags.data ?? []) for (const d of c.documents) if (d.status === 'expired') by[d.kind].push(c)
+    return by
   }, [flags.data])
 
   return (
-    <div className="space-y-5">
-      <div className="hatch-sim flex items-start gap-3 rounded-[10px] border border-sim/50 px-5 py-4">
-        <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-sim" />
-        <div className="rounded-md text-[14.5px] leading-relaxed text-fg">
-          <p className="font-semibold">
-            <span className="mr-2">
-              <ProvenanceBadge kind="simulated" size="sm" />
-            </span>
-            Every record on this page comes from a simulated Vahan service with fake data.
-          </p>
-          <p className="mt-1 text-fg-2">
-            Real document checks need access to the government Vahan database, which this hackathon build does not have. The
-            screens show how the check would work and what an officer would see.
-          </p>
-        </div>
+    <section aria-labelledby="seen-h" className="panel overflow-hidden">
+      <div className="px-5 pt-5 sm:px-6">
+        <h2 id="seen-h" className="panel-title">
+          Seen on the road today with expired papers
+        </h2>
+        <p className="mt-0.5 text-[14px] text-fg-2">Made-up vehicles. With the real Vahan service this list fills itself from the plates the cameras read.</p>
       </div>
+      <div role="group" aria-label="Which papers" className="grid grid-cols-3 gap-2.5 p-5 sm:gap-3 sm:px-6">
+        {KINDS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
+            className={cx(
+              'rounded-[10px] border-2 px-3 py-3 text-left transition-colors sm:px-4',
+              kind === k ? 'border-asphalt bg-marigold-3' : 'border-line bg-ink-1 hover:border-line-strong hover:bg-ink-2',
+            )}
+          >
+            <span className="numeral block text-[32px] leading-none text-fg">{flags.data ? expired[k].length : '…'}</span>
+            <span className="mt-1.5 block text-[14px] leading-tight font-[620] text-fg">{TILE[k]}</span>
+          </button>
+        ))}
+      </div>
+      <ul className="max-h-[420px] overflow-y-auto border-t border-line">
+        {expired[kind].map((c, i) => {
+          const doc = c.documents.find((d) => d.kind === kind)!
+          return (
+            <li key={`${c.plate_masked}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line px-5 py-3 last:border-0 sm:px-6">
+              <PlateText className={cx('w-[118px] justify-center', needsFitness(c.vehicle_cls) && '!bg-marigold')}>{c.plate_masked}</PlateText>
+              <span className="w-[120px] text-[15px] font-[600]">{VEHICLE_LABEL[c.vehicle_cls]}</span>
+              <span className="tabular text-[14px] text-fg-2">
+                {docLabel(kind, c.vehicle_cls)} {docSays(doc, c.checked_at).date.replace(/^E/, 'e')}
+              </span>
+              <StatusPill tone={DOC_TONE.expired} className="ml-auto !py-0.5 text-[12.5px]">
+                {docSays(doc, c.checked_at).ago}
+              </StatusPill>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
-        <div className="space-y-5">
-          <Lookup />
-          <section aria-labelledby="legal-h" className="panel p-5">
-            <h2 id="legal-h" className="panel-title">
-              Legal basis for camera enforcement
-            </h2>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px] leading-snug text-fg-2 marker:text-fg-3">
-              {LEGAL_BASIS.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[13px] text-fg-3">Listed for context. TRAZEAI does not issue anything on its own: a person approves every action.</p>
-          </section>
-        </div>
-
-        <section aria-labelledby="flags-h" className="panel">
-          <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
-            <div>
-              <h2 id="flags-h" className="panel-title">
-                Vehicles seen with document problems
-              </h2>
-              <p className="mt-0.5 text-[13px] text-fg-2">
-                Plates read by the cameras, checked against the simulated service. Expired: {counts.insurance} insurance,{' '}
-                {counts.registration_fitness} registration or fitness, {counts.puc} PUC.
-              </p>
-            </div>
-            <ProvenanceBadge kind="simulated" size="sm" />
-          </div>
-          <div className="px-5 pb-3">
-            <Segmented<Filter>
-              size="sm"
-              label="Document"
-              value={filter}
-              onChange={setFilter}
-              options={[
-                { value: 'all', label: 'All' },
-                ...KINDS.map((k) => ({ value: k, label: DOC_LABEL[k] })),
-              ]}
-            />
-          </div>
-          <div className="max-h-[640px] overflow-y-auto">
-            <table className="w-full border-collapse text-left text-[14px]">
-              <thead className="sticky top-0 bg-ink-1">
-                <tr className="border-y border-line text-[12.5px] text-fg-2">
-                  <th scope="col" className="px-5 py-2 font-semibold">Vehicle</th>
-                  {KINDS.map((k) => (
-                    <th key={k} scope="col" className="px-3 py-2 font-semibold">
-                      {DOC_LABEL[k]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {flags.loading && !flags.data ? (
-                  <tr>
-                    <td colSpan={4} className="px-5 py-5 text-fg-2">
-                      Loading…
-                    </td>
-                  </tr>
-                ) : null}
-                {list.map((c, i) => (
-                  <tr key={`${c.plate_masked}-${i}`} className="border-b border-line last:border-0">
-                    <td className="px-5 py-2.5">
-                      <PlateText className="text-[12px]">{c.plate_masked}</PlateText>
-                      <span className="mt-1 block text-[12.5px] text-fg-2">{VEHICLE_LABEL[c.vehicle_cls]}</span>
-                    </td>
-                    {KINDS.map((k) => {
-                      const d = c.documents.find((x) => x.kind === k)
-                      return (
-                        <td key={k} className="px-3 py-2.5">
-                          {d ? (
-                            <span className="flex flex-col items-start gap-0.5">
-                              <StatusPill tone={DOC_TONE[d.status]} className="!py-0 text-[11.5px]">
-                                {DOC_STATUS_LABEL[d.status]}
-                              </StatusPill>
-                              {d.valid_until ? <span className="tabular text-[12px] text-fg-3">{fmtDate(d.valid_until)}</span> : null}
-                            </span>
-                          ) : (
-                            <span className="text-fg-3">Not checked</span>
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+export default function DocumentsPage() {
+  return (
+    <div className="space-y-5">
+      <p className="hatch-sim rounded-[10px] border border-sim/50 px-5 py-3.5 text-[15px] leading-snug">
+        <ProvenanceBadge kind="simulated" size="sm" className="mr-2.5" />
+        All records here are made up. The real check needs access to Vahan, the government's vehicle database.
+      </p>
+      <CheckPlate />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <SeenToday />
+        <section aria-labelledby="why-h" className="panel p-5 sm:p-6">
+          <h2 id="why-h" className="panel-title">
+            Why it matters
+          </h2>
+          <p className="numeral mt-3 text-[64px] leading-none text-violation">54%</p>
+          <p className="mt-2 text-[16px] leading-snug">
+            of vehicles on Indian roads had no insurance, most of them two-wheelers. When one of them hits somebody, no insurer pays.
+          </p>
+          <p className="mt-1.5 text-[13px] text-fg-2">Reply in Parliament, March 2023.</p>
+          <h3 className="mt-6 text-[15px] font-[680]">Who needs an FC?</h3>
+          <p className="mt-1 text-[15px] leading-snug text-fg-2">
+            Autos, buses and trucks need a fitness certificate. Private bikes and cars do not: their registration is valid for 15 years.
+          </p>
+          <h3 className="mt-6 text-[15px] font-[680]">Is checking by camera allowed?</h3>
+          <ul className="mt-1.5 space-y-1 text-[14px] leading-snug text-fg-2">
+            {LEGAL_BASIS.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
         </section>
       </div>
     </div>

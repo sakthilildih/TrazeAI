@@ -1,21 +1,25 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Ambulance, Check, CircleCheck, Circle, FileText, Hospital, Send, Siren, TriangleAlert } from 'lucide-react'
+import { Check, Circle, TriangleAlert } from 'lucide-react'
 import { api, demo, IS_MOCK } from '../api'
-import type { CrashEvent, DispatchTarget, NearestHospital } from '../api/types'
-import { acknowledgeCrash, dispatchCrash, useEventsState } from '../store/events'
+import type { CrashEvent, NearestHospital } from '../api/types'
+import { useEventsState } from '../store/events'
 import { isInstalled } from '../lib/clips'
 import { cameraName, useCameras } from '../store/cameras'
 import { useAsync, useNow } from '../lib/hooks'
-import { CRASH_SIGNAL_LABEL, DISPATCH_LABEL, VEHICLE_LABEL, fmtDateTime, fmtTime, relTime } from '../lib/format'
+import { CRASH_SIGNAL_LABEL, fmtDateTime, fmtTime, relTime } from '../lib/format'
 import { eventStatus } from '../lib/eventText'
 import { cx } from '../lib/cx'
+import { driveTimes, useDrive } from '../lib/drive'
+import { AmbulanceDrive } from '../components/crash/AmbulanceDrive'
+import { CrashDecision } from '../components/crash/CrashDecision'
 import { CrashMap } from '../components/crash/CrashMap'
-import { DocumentStatusList } from '../components/events/DocumentStatusList'
+import { CrashPictures } from '../components/crash/CrashPictures'
+import { WhoPays } from '../components/crash/WhoPays'
 import { AuditTrail } from '../components/events/EventDetail'
-import { Button, PlateText, ProvenanceBadge, StatusPill } from '../components/ui/primitives'
-
-const TARGETS: DispatchTarget[] = ['108', '112', 'police']
+import { EvidenceFrame } from '../components/events/EvidenceFrame'
+import { RoadSign } from '../components/signs/RoadSign'
+import { Button, StatusPill } from '../components/ui/primitives'
 
 function secondsBetween(a: string, b: string) {
   return (new Date(b).getTime() - new Date(a).getTime()) / 1000
@@ -23,63 +27,68 @@ function secondsBetween(a: string, b: string) {
 
 function Timeline({ crash }: { crash: CrashEvent }) {
   const d = crash.details
-  const firstDispatch = d.dispatch[0]
-  const steps: { label: string; at?: string; note?: string; done: boolean }[] = [
-    { label: 'Crash detected', at: d.detected_at, done: true },
-    {
-      label: 'Alert in the control room',
-      at: d.alerted_at,
-      note: `${secondsBetween(d.detected_at, d.alerted_at).toFixed(1)} s after detection`,
-      done: true,
-    },
-    { label: 'Acknowledged', at: d.alert.acknowledged_at, note: d.alert.acknowledged_by, done: !!d.alert.acknowledged_at },
-    {
-      label: 'Dispatch (simulated)',
-      at: firstDispatch?.at,
-      note: firstDispatch ? d.dispatch.map((x) => DISPATCH_LABEL[x.target]).join(', ') : undefined,
-      done: !!firstDispatch,
-    },
-    { label: 'Report generated', at: d.alert.report_generated_at, done: !!d.alert.report_generated_at },
+  const call = d.ambulance
+  const drive = useDrive(call)
+  const times = call ? driveTimes(call) : null
+  const reached = !!drive && ['at_crash', 'to_hospital', 'arrived'].includes(drive.phase)
+  const minutes = (ms: number) => `${Math.round((ms - new Date(d.detected_at).getTime()) / 60000)} min after the crash`
+  const steps: { label: string; at?: string | number; note?: string; done: boolean }[] = [
+    { label: 'Camera sees a crash', at: d.detected_at, done: true },
+    { label: 'Alert on this screen', at: d.alerted_at, note: `${secondsBetween(d.detected_at, d.alerted_at).toFixed(1)} s later`, done: true },
+    ...(crash.review.status === 'rejected'
+      ? [{ label: 'Officer says no', at: crash.review.at, note: 'False alarm, nobody called', done: true }]
+      : [
+          { label: 'Officer says yes', at: d.alert.acknowledged_at, note: d.alert.acknowledged_by, done: !!d.alert.acknowledged_at },
+          {
+            label: 'Ambulance takes the call',
+            at: drive && drive.phase !== 'calling' ? times!.accepted : undefined,
+            note: call?.name,
+            done: !!drive && drive.phase !== 'calling',
+          },
+          // the drive is shown faster than real time, so these two say how long it took and not a clock time
+          { label: 'Ambulance at the crash', note: reached ? minutes(times!.crash) : undefined, done: reached },
+          { label: 'At the trauma centre', note: drive?.phase === 'arrived' ? minutes(times!.hospital) : undefined, done: drive?.phase === 'arrived' },
+        ]),
   ]
   return (
-    <ol className="grid grid-cols-5 gap-2" aria-label="Alert timeline">
+    <ol className="grid gap-y-4 md:grid-cols-6 md:gap-x-2" aria-label="What has happened so far">
       {steps.map((s, i) => (
-        <li key={s.label} className="relative">
-          <div className="flex items-center">
+        <li key={s.label} className="relative flex gap-3 md:block">
+          <span
+            className={cx(
+              'relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-2',
+              s.done ? 'border-safe bg-safe text-ink-0' : 'border-line-strong bg-ink-1 text-fg-3',
+            )}
+          >
+            {s.done ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : <Circle aria-hidden className="size-2" />}
+          </span>
+          {i < steps.length - 1 ? (
             <span
+              aria-hidden
               className={cx(
-                'flex size-6 shrink-0 items-center justify-center rounded-full border-2',
-                s.done ? 'border-safe bg-safe text-ink-0' : 'border-line-strong text-fg-3',
+                'absolute top-7 -bottom-3 left-[11px] w-0.5 rounded md:top-[11px] md:right-1 md:bottom-auto md:left-8 md:h-0.5 md:w-auto',
+                steps[i + 1].done ? 'bg-safe' : 'bg-line-strong',
               )}
-            >
-              {s.done ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : <Circle aria-hidden className="size-2" />}
-            </span>
-            {i < steps.length - 1 ? <span aria-hidden className={cx('mx-1.5 h-0.5 flex-1 rounded', steps[i + 1].done ? 'bg-safe' : 'bg-line-strong')} /> : null}
+            />
+          ) : null}
+          <div className="md:mt-2">
+            <p className={cx('text-[14px] leading-snug font-[660]', s.done ? 'text-fg' : 'text-fg-2')}>
+              {s.label}
+              <span className="sr-only">{s.done ? ', done' : ', not yet'}</span>
+            </p>
+            {s.at ? <p className="tabular text-[13px] text-fg-2">{fmtTime(typeof s.at === 'number' ? new Date(s.at).toISOString() : s.at)}</p> : null}
+            {s.note ? <p className="text-[13px] leading-snug text-fg-2">{s.note}</p> : null}
           </div>
-          <p className={cx('mt-2 text-[13.5px] font-semibold', s.done ? 'text-fg' : 'text-fg-3')}>
-            {s.label}
-            <span className="sr-only">{s.done ? ', done' : ', not yet'}</span>
-          </p>
-          {s.at ? <p className="tabular text-[12.5px] text-fg-2">{fmtTime(s.at)}</p> : null}
-          {s.note ? <p className="text-[12px] leading-snug text-fg-3">{s.note}</p> : null}
         </li>
       ))}
     </ol>
   )
 }
 
-function HospitalList({
-  hospitals,
-  selectedId,
-  onSelect,
-}: {
-  hospitals: NearestHospital[]
-  selectedId: string | null
-  onSelect: (id: string) => void
-}) {
+function HospitalList({ hospitals, selectedId, onSelect }: { hospitals: NearestHospital[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const sel = selectedId ?? hospitals[0]?.id
   return (
-    <ul className="space-y-1.5">
+    <ul className="grid gap-2 sm:grid-cols-3">
       {hospitals.map((h, i) => (
         <li key={h.id}>
           <button
@@ -87,21 +96,20 @@ function HospitalList({
             onClick={() => onSelect(h.id)}
             aria-pressed={h.id === sel}
             className={cx(
-              'flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors',
+              'flex h-full w-full items-center gap-3 rounded-[8px] border px-3 py-2.5 text-left transition-colors sm:flex-col sm:items-start sm:gap-2',
               h.id === sel ? 'border-info/60 bg-info/10' : 'border-line hover:bg-ink-2',
             )}
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-[#0b5fd6] bg-white font-display text-[14px] font-extrabold text-[#0b5fd6]">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-signblue bg-white font-display text-[14px] font-extrabold text-signblue sm:hidden">
               H
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14.5px] font-semibold text-fg">
-                {h.name}
-                {i === 0 ? <span className="ml-2 text-[12px] font-semibold text-safe">Nearest</span> : null}
+              <span className="block text-[14.5px] leading-snug font-[660] text-fg">{h.name}</span>
+              <span className={cx('text-[13px]', i === 0 ? 'font-[660] text-safe' : 'text-fg-2')}>
+                {i === 0 ? 'Nearest' : h.trauma_centre ? 'Trauma centre' : 'Hospital'}
               </span>
-              <span className="text-[12.5px] text-fg-2">{h.trauma_centre ? 'Trauma centre' : 'Hospital'}</span>
             </span>
-            <span className="text-right">
+            <span className="max-sm:text-right">
               <span className="numeral block text-[22px] leading-none text-fg">
                 {h.route.duration_min}
                 <span className="ml-0.5 font-sans text-[12.5px] font-semibold text-fg-2">min</span>
@@ -118,241 +126,117 @@ function HospitalList({
 function ActiveCrash({ crash }: { crash: CrashEvent }) {
   const cameras = useCameras()
   const now = useNow()
-  const [targets, setTargets] = useState<DispatchTarget[]>(['108', '112'])
   const [hospitalId, setHospitalId] = useState<string | null>(null)
-  const [sending, setSending] = useState(false)
   const hosp = useAsync(`hosp-${crash.id}`, () => api.nearestHospitals(crash.details.location, 3))
+  const ambulances = useAsync(`amb-${crash.id}`, () => api.nearestAmbulances(crash.details.location, 3))
   const d = crash.details
   const status = eventStatus(crash)
   const camName = cameraName(crash.camera_id, cameras)
-  const acknowledged = d.alert.status !== 'new'
-  const dispatched = d.dispatch.length > 0
-  const latency = secondsBetween(d.detected_at, d.alerted_at)
   const routeSource = hosp.data?.[0]?.route.source
+  const isNew = d.alert.status === 'new'
+  const pictures = crash.evidence.moments ? (
+    <CrashPictures moments={crash.evidence.moments} credit={crash.evidence.credit} />
+  ) : (
+    <EvidenceFrame event={crash} revealed={false} plateText={null} cameraName={camName} />
+  )
 
   return (
     <div className="space-y-5">
-      <section
-        aria-labelledby="crash-h"
-        className={cx('panel overflow-hidden border-t-[3px]', d.alert.status === 'new' ? 'border-t-violation' : 'border-t-warning')}
-      >
-        <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="space-y-5 p-6">
-            <div className="flex items-start gap-4">
-              <span
-                className={cx(
-                  'flex size-12 shrink-0 items-center justify-center rounded-full',
-                  d.alert.status === 'new' ? 'animate-pulse-ring bg-violation text-ink-0' : 'bg-warning/15 text-warning',
-                )}
-              >
-                <Siren aria-hidden className="size-6" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 id="crash-h" className="font-display text-[30px] leading-tight font-[680] text-fg">
-                  Possible crash at {camName}
-                </h2>
-                <p className="mt-1 text-[14.5px] text-fg-2">
-                  Detected {relTime(d.detected_at, now)}, {fmtDateTime(d.detected_at)}. {d.persons_down} person
-                  {d.persons_down === 1 ? '' : 's'} down.
-                </p>
-              </div>
-              <StatusPill tone={status.tone}>{status.label}</StatusPill>
-            </div>
-
-            <dl className="grid grid-cols-3 gap-4">
-              <div>
-                <dt className="text-[13px] text-fg-2">Alert time</dt>
-                <dd className="mt-1 flex items-baseline gap-1">
-                  <span className={cx('numeral text-[38px] leading-none', latency <= 5 ? 'text-safe' : 'text-warning')}>{latency.toFixed(1)}</span>
-                  <span className="text-[14px] font-semibold text-fg-2">s</span>
-                </dd>
-                <dd className="mt-1 text-[12.5px] text-fg-3">Detection to control room. Target 5 s.</dd>
-              </div>
-              <div>
-                <dt className="text-[13px] text-fg-2">Crash score</dt>
-                <dd className="mt-1 numeral text-[38px] leading-none text-fg">{d.score.toFixed(2)}</dd>
-                <dd className="mt-1 text-[12.5px] text-fg-3">Signals and the video classifier, fused.</dd>
-              </div>
-              <div>
-                <dt className="text-[13px] text-fg-2">Nearest trauma centre</dt>
-                <dd className="mt-1 flex items-baseline gap-1">
-                  <span className="numeral text-[38px] leading-none text-fg">{hosp.data?.[0]?.route.duration_min ?? '…'}</span>
-                  <span className="text-[14px] font-semibold text-fg-2">min</span>
-                </dd>
-                <dd className="mt-1 text-[12.5px] text-fg-3">
-                  {routeSource === 'osrm' ? 'Road route (OSRM).' : 'Estimate from straight-line distance.'}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-              {!acknowledged ? (
-                <Button variant="danger" size="lg" icon={Check} onClick={() => void acknowledgeCrash(crash.id)}>
-                  Acknowledge alert
-                </Button>
-              ) : (
-                <span className="inline-flex items-center gap-2 text-[14px] text-fg-2">
-                  <CircleCheck aria-hidden className="size-5 text-safe" />
-                  Acknowledged by {d.alert.acknowledged_by} at {d.alert.acknowledged_at ? fmtTime(d.alert.acknowledged_at) : ''}
-                </span>
-              )}
-              <Link
-                to={`/app/crash/${crash.id}/report`}
-                className="inline-flex h-12 items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong bg-ink-2 px-5 text-base font-semibold text-fg hover:bg-ink-3"
-              >
-                <FileText aria-hidden className="size-[18px]" />
-                Generate report
-              </Link>
-            </div>
-
-            <fieldset
-              disabled={!acknowledged}
-              className={cx('hatch-sim rounded-[10px] border border-sim/45 p-4', !acknowledged && 'opacity-55')}
-            >
-              <legend className="sr-only">Simulated dispatch</legend>
-              <div className="flex items-center justify-between gap-3">
-                <p className="flex items-center gap-2 text-[14.5px] font-semibold text-fg">
-                  <Ambulance aria-hidden className="size-[18px]" />
-                  Dispatch
-                </p>
-                <ProvenanceBadge kind="simulated" size="sm" title="No real 108, 112 or police integration exists. Nothing is sent." />
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-ink-1/92 p-3">
-                {TARGETS.map((t) => {
-                  const sent = d.dispatch.some((x) => x.target === t)
-                  return (
-                    <label
-                      key={t}
-                      className={cx(
-                        'inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-[14px]',
-                        targets.includes(t) ? 'border-info/55 bg-info/10 text-fg' : 'border-line text-fg-2',
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="accent-[#5da9ff]"
-                        checked={targets.includes(t)}
-                        onChange={(e) => setTargets((cur) => (e.target.checked ? [...cur, t] : cur.filter((x) => x !== t)))}
-                      />
-                      {DISPATCH_LABEL[t]}
-                      {sent ? <span className="text-[12px] font-semibold text-safe">sent</span> : null}
-                    </label>
-                  )
-                })}
-                <Button
-                  className="ml-auto"
-                  variant="primary"
-                  icon={Send}
-                  disabled={!acknowledged || targets.length === 0 || sending}
-                  onClick={() => {
-                    setSending(true)
-                    void dispatchCrash(crash.id, targets).finally(() => setSending(false))
-                  }}
-                >
-                  {sending ? 'Sending…' : dispatched ? 'Send again (simulated)' : 'Send simulated dispatch'}
-                </Button>
-              </div>
-              <p className="mt-2 text-[12.5px] text-fg-2">
-                {acknowledged
-                  ? 'Demo only: the message is logged, nothing reaches 108, 112 or the police.'
-                  : 'Acknowledge the alert first.'}
-              </p>
-            </fieldset>
+      <section aria-labelledby="crash-h" className={cx('panel border-t-4', isNew ? 'border-t-violation' : 'border-t-asphalt')}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-5 sm:px-6">
+          <RoadSign name="crash" className="size-13 max-sm:size-11" />
+          <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-5rem)]">
+            <h2 id="crash-h" className="font-display text-[26px] leading-tight font-[700] max-sm:text-[21px]">
+              Possible crash at {camName}
+            </h2>
+            <p className="mt-0.5 text-[15px] text-fg-2">
+              {fmtDateTime(d.detected_at)}, {relTime(d.detected_at, now)}. {d.persons_down} {d.persons_down === 1 ? 'person' : 'people'} down.
+            </p>
           </div>
-
-          <div className="relative min-h-[420px] border-t border-line xl:border-t-0 xl:border-l">
-            {hosp.data ? (
-              <CrashMap
-                crash={d.location}
-                hospitals={hosp.data}
-                selectedId={hospitalId}
-                onSelect={setHospitalId}
-                cameras={cameras?.filter(isInstalled)}
-                className="absolute inset-0 rounded-none ring-0"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-[14px] text-fg-2">Loading the map…</div>
-            )}
-          </div>
+          <StatusPill tone={status.tone}>{status.label}</StatusPill>
         </div>
-        <div className="border-t border-line px-6 py-5">
+        <div className="grid gap-6 p-5 sm:px-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          {d.ambulance ? <AmbulanceDrive crash={crash} call={d.ambulance} hospitals={hosp.data ?? []} /> : pictures}
+          <CrashDecision crash={crash} place={camName} ambulance={ambulances.data?.[0]} />
+        </div>
+        <div className="border-t border-line px-5 py-5 sm:px-6">
           <Timeline crash={crash} />
         </div>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-3">
-        <section aria-labelledby="hosp-h" className="panel p-5">
-          <h2 id="hosp-h" className="panel-title flex items-center gap-2">
-            <Hospital aria-hidden className="size-4 text-fg-2" />
-            Nearest trauma centres
-          </h2>
-          <p className="mt-0.5 text-[13px] text-fg-2">
-            {routeSource === 'osrm'
-              ? 'Road distance and drive time from OSRM.'
-              : 'Straight-line distance times 1.35, at 28 km/h. An estimate, not a road route.'}{' '}
-            Demo hospitals, not real ones.
-          </p>
-          <div className="mt-4">
-            {hosp.data ? <HospitalList hospitals={hosp.data} selectedId={hospitalId} onSelect={setHospitalId} /> : <p className="text-[14px] text-fg-2">Loading…</p>}
-          </div>
-        </section>
+      {crash.review.status === 'rejected' ? null : (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          {d.ambulance ? (
+            <section aria-labelledby="pics-h" className="panel p-5">
+              <h2 id="pics-h" className="panel-title mb-3">
+                The crash
+              </h2>
+              {pictures}
+            </section>
+          ) : (
+            <section aria-labelledby="hosp-h" className="panel overflow-hidden">
+              <div className="px-5 pt-4 pb-3">
+                <h2 id="hosp-h" className="panel-title">
+                  Ambulances and trauma centres nearby
+                </h2>
+                <p className="mt-0.5 text-[13.5px] text-fg-2">
+                  Invented for the demo.{' '}
+                  {routeSource === 'osrm' ? 'Distances and times follow real roads, without traffic.' : 'Times are an estimate from the straight-line distance.'}
+                </p>
+              </div>
+              {hosp.data ? (
+                <>
+                  <CrashMap
+                    crash={d.location}
+                    hospitals={hosp.data}
+                    selectedId={hospitalId}
+                    onSelect={setHospitalId}
+                    cameras={cameras?.filter(isInstalled)}
+                    ambulances={ambulances.data ?? undefined}
+                    className="isolate h-[260px] rounded-none"
+                  />
+                  <div className="p-4">
+                    <HospitalList hospitals={hosp.data} selectedId={hospitalId} onSelect={setHospitalId} />
+                  </div>
+                </>
+              ) : (
+                <p className="px-5 py-8 text-[14px] text-fg-2">Loading the map…</p>
+              )}
+            </section>
+          )}
+          <WhoPays vehicles={d.vehicles} examples={!!crash.evidence.moments} />
+        </div>
+      )}
 
+      <div className="grid gap-5 lg:grid-cols-2">
         <section aria-labelledby="sig-h" className="panel p-5">
           <h2 id="sig-h" className="panel-title">
-            Signals
+            Why TRAZEAI raised this alert
           </h2>
-          <p className="mt-0.5 text-[13px] text-fg-2">No single signal raises an alert. They are fused into the crash score.</p>
+          <p className="mt-0.5 text-[13.5px] text-fg-2">
+            No single sign is enough. Together they give a score of <span className="tabular font-[660] text-fg">{d.score.toFixed(2)}</span>.
+          </p>
           <ul className="mt-4 space-y-2.5">
             {d.signals.map((s) => (
-              <li key={s.kind} className="grid grid-cols-[minmax(0,1fr)_88px_64px] items-center gap-3 text-[13.5px]">
-                <span className={s.fired ? 'text-fg' : 'text-fg-3'}>{CRASH_SIGNAL_LABEL[s.kind]}</span>
+              <li key={s.kind} className="grid grid-cols-[minmax(0,1fr)_88px_64px] items-center gap-3 text-[14px]">
+                <span className={s.fired ? 'text-fg' : 'text-fg-2'}>{CRASH_SIGNAL_LABEL[s.kind]}</span>
                 <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-ink-3">
                   <span className={cx('block h-full rounded-full', s.fired ? 'bg-violation-mark' : 'bg-fg-3')} style={{ width: `${s.value * 100}%` }} />
                 </span>
-                <span className={cx('tabular text-right text-[12.5px]', s.fired ? 'font-semibold text-fg' : 'text-fg-3')}>
-                  {s.fired ? 'Fired' : 'No'} {s.value.toFixed(2)}
+                <span className={cx('tabular text-right text-[13px]', s.fired ? 'font-semibold text-fg' : 'text-fg-2')}>
+                  {s.fired ? 'Yes' : 'No'} {s.value.toFixed(2)}
                 </span>
               </li>
             ))}
           </ul>
         </section>
-
-        <section aria-labelledby="veh-h" className="panel p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 id="veh-h" className="panel-title">
-                Vehicles involved
-              </h2>
-              <p className="mt-0.5 text-[13px] text-fg-2">Plates masked. Insurance from the simulated Vahan service.</p>
-            </div>
-            <ProvenanceBadge kind="simulated" size="sm" />
-          </div>
-          <ul className="mt-4 space-y-3">
-            {d.vehicles.map((v) => (
-              <li key={v.track_id} className="rounded-md border border-line p-3">
-                <p className="flex items-center justify-between gap-2 text-[14px] text-fg">
-                  <span className="font-semibold">
-                    {VEHICLE_LABEL[v.cls]} <span className="font-normal text-fg-3">track {v.track_id}</span>
-                  </span>
-                  {v.plate ? <PlateText className="text-[12px]">{v.plate.masked}</PlateText> : <span className="text-[12.5px] text-fg-3">No plate read</span>}
-                </p>
-                {v.documents ? (
-                  <div className="mt-2.5">
-                    <DocumentStatusList check={v.documents} dense />
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+        <section aria-labelledby="audit-h" className="panel p-5">
+          <h2 id="audit-h" className="panel-title mb-3">
+            Audit trail
+          </h2>
+          <AuditTrail entries={crash.audit} />
         </section>
       </div>
-
-      <section aria-labelledby="audit-h" className="panel p-5">
-        <h2 id="audit-h" className="panel-title mb-3">
-          Audit trail
-        </h2>
-        <AuditTrail entries={crash.audit} />
-      </section>
     </div>
   )
 }
@@ -383,27 +267,32 @@ export default function CrashPage() {
       {selected ? (
         <ActiveCrash key={selected.id} crash={selected} />
       ) : (
-        <section className="panel flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-safe/12 text-safe">
-            <CircleCheck aria-hidden className="size-6" />
-          </span>
-          <h2 className="font-display text-[24px] font-semibold">{status === 'loading' ? 'Loading alerts…' : 'No open crash alerts'}</h2>
-          <p className="max-w-[56ch] text-[14.5px] text-fg-2">
-            When a crash is detected, the alert appears here and as a banner on every page, with the nearest trauma centres
-            and a route.
+        <section className="panel flex flex-col items-center gap-3 px-6 py-12 text-center">
+          <RoadSign name="crash" className="size-20" />
+          <h2 className="font-display text-[26px] font-[700]">{status === 'loading' ? 'Loading alerts…' : 'No open crash alerts'}</h2>
+          <p className="max-w-[56ch] text-[15px] text-fg-2">
+            When a camera sees a crash, the alert opens here and as a banner on every page. An officer says yes or no. A yes calls the nearest ambulance and
+            sends it the location.
           </p>
           {IS_MOCK && demo ? (
-            <Button
-              variant="secondary"
-              icon={TriangleAlert}
-              className="mt-2 [&>svg]:text-violation"
-              onClick={() => {
-                const ev = demo!.stageCrash('cam-03')
-                setParams({ id: ev.id })
-              }}
-            >
-              Stage a crash (demo)
-            </Button>
+            <div className="mt-2 flex flex-wrap justify-center gap-3">
+              <Link
+                to="/app/live?source=simulation"
+                className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-ink-1 px-4 text-[15px] font-[680] hover:bg-ink-2"
+              >
+                Watch one happen on the live page
+              </Link>
+              <Button
+                icon={TriangleAlert}
+                className="[&>svg]:text-violation"
+                onClick={() => {
+                  const ev = demo!.stageCrash('cam-03')
+                  setParams({ id: ev.id })
+                }}
+              >
+                Stage a crash (demo)
+              </Button>
+            </div>
           ) : null}
         </section>
       )}
@@ -415,15 +304,26 @@ export default function CrashPage() {
           </h2>
           <p className="mt-0.5 text-[13px] text-fg-2">Last 24 hours, newest first.</p>
         </div>
+        <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[14px]">
           <thead>
             <tr className="border-y border-line text-[12.5px] text-fg-2">
-              <th scope="col" className="px-5 py-2 font-semibold">Detected</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Camera</th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">Score</th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">Alert time</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Status</th>
-              <th scope="col" className="px-5 py-2 text-right font-semibold">
+              <th scope="col" className="px-5 py-2 font-semibold max-sm:px-3.5">
+                Detected
+              </th>
+              <th scope="col" className="px-3 py-2 font-semibold">
+                Camera
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-semibold max-md:hidden">
+                Score
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-semibold max-md:hidden">
+                Alert time
+              </th>
+              <th scope="col" className="px-3 py-2 font-semibold">
+                Status
+              </th>
+              <th scope="col" className="px-5 py-2 text-right font-semibold max-sm:px-3.5">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -440,20 +340,20 @@ export default function CrashPage() {
               const s = eventStatus(c)
               return (
                 <tr key={c.id} className={cx('border-b border-line last:border-0', c.id === selected?.id && 'bg-ink-2')}>
-                  <td className="tabular px-5 py-2.5 text-fg">
-                    {fmtTime(c.details.detected_at)} <span className="text-fg-3">{relTime(c.details.detected_at, now)}</span>
+                  <td className="tabular px-5 py-2.5 text-fg max-sm:px-3.5">
+                    {fmtTime(c.details.detected_at)} <span className="text-fg-3 max-sm:hidden">{relTime(c.details.detected_at, now)}</span>
                   </td>
                   <td className="px-3 py-2.5 text-fg-2">{cameraName(c.camera_id, cameras)}</td>
-                  <td className="tabular px-3 py-2.5 text-right text-fg">{c.details.score.toFixed(2)}</td>
-                  <td className="tabular px-3 py-2.5 text-right text-fg">{secondsBetween(c.details.detected_at, c.details.alerted_at).toFixed(1)} s</td>
+                  <td className="tabular px-3 py-2.5 text-right text-fg max-md:hidden">{c.details.score.toFixed(2)}</td>
+                  <td className="tabular px-3 py-2.5 text-right text-fg max-md:hidden">{secondsBetween(c.details.detected_at, c.details.alerted_at).toFixed(1)} s</td>
                   <td className="px-3 py-2.5">
                     <StatusPill tone={s.tone} className="!py-0 text-[11.5px]">
                       {s.label}
                     </StatusPill>
                   </td>
-                  <td className="px-5 py-2 text-right whitespace-nowrap">
+                  <td className="px-5 py-2 text-right whitespace-nowrap max-sm:px-3.5">
                     {c.id !== selected?.id ? (
-                      <Button size="sm" variant="ghost" onClick={() => setParams({ id: c.id })}>
+                      <Button size="sm" variant="ghost" className="max-sm:hidden" onClick={() => setParams({ id: c.id })}>
                         Open
                       </Button>
                     ) : null}
@@ -466,6 +366,7 @@ export default function CrashPage() {
             })}
           </tbody>
         </table>
+        </div>
       </section>
     </div>
   )

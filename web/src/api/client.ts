@@ -1,11 +1,8 @@
 import type {
   AccuracyRow,
-  AnalyticsQuery,
-  AnalyticsSummary,
   AuditEntry,
   BoardDisplay,
   BoardPolicy,
-  Calibration,
   Camera,
   CrashEvent,
   CrashReport,
@@ -14,13 +11,12 @@ import type {
   EventQuery,
   LatLon,
   LedMessage,
+  NearestAmbulance,
   NearestHospital,
-  PedestrianSummary,
   RevealResult,
   StreamMessage,
   StreamStatus,
   TrazeEvent,
-  Zone,
 } from './types'
 
 /** Live event stream: WebSocket in live mode, a timer in mock mode. */
@@ -38,8 +34,6 @@ export interface TrazeApi {
   health(): Promise<{ version: string; mode: string }>
 
   listCameras(): Promise<Camera[]>
-  saveCalibration(cameraId: string, calibration: Calibration): Promise<Camera>
-  saveZones(cameraId: string, zones: Zone[]): Promise<Camera>
 
   listEvents(query?: EventQuery): Promise<TrazeEvent[]>
   getEvent(id: string): Promise<TrazeEvent>
@@ -51,12 +45,14 @@ export interface TrazeApi {
   listAudit(query?: { event_id?: string; limit?: number }): Promise<AuditEntry[]>
 
   acknowledgeCrash(id: string): Promise<CrashEvent>
+  /** Closes the alert without calling anyone. */
+  closeFalseAlarm(id: string): Promise<CrashEvent>
   dispatchCrash(id: string, targets: DispatchTarget[]): Promise<CrashEvent>
   getCrashReport(id: string): Promise<CrashReport>
   nearestHospitals(at: LatLon, limit?: number): Promise<NearestHospital[]>
+  /** Free ambulances, the quickest by road first. */
+  nearestAmbulances(at: LatLon, limit?: number): Promise<NearestAmbulance[]>
 
-  getAnalytics(query: AnalyticsQuery): Promise<AnalyticsSummary>
-  getPedestrianSummary(query: { camera_id: string; days: number }): Promise<PedestrianSummary>
 
   listDocumentFlags(): Promise<DocumentCheck[]>
   /** Plate in the request body, never in the URL. */

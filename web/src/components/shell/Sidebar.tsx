@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router'
-import { ArrowLeft, Cctv, ChartLine, FileCheck2, Footprints, Info, ListChecks, MonitorPlay, Siren, Target, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, FileCheck2, ListChecks, MonitorPlay, Siren, Target, X, type LucideIcon } from 'lucide-react'
 import { cx } from '../../lib/cx'
 import { Logo } from './Logo'
 
@@ -16,7 +16,7 @@ interface NavItem {
   badge?: 'pending' | 'crash'
 }
 
-/** What needs watching now, then what the events add up to, then how the system is set up. */
+/** What needs watching now, then what stands behind it. */
 const NAV: NavItem[][] = [
   [
     { to: '/app/live', label: 'Live', icon: MonitorPlay },
@@ -24,14 +24,8 @@ const NAV: NavItem[][] = [
     { to: '/app/crash', label: 'Crash alerts', icon: Siren, badge: 'crash' },
   ],
   [
-    { to: '/app/pedestrian', label: 'Pedestrian safety', icon: Footprints },
-    { to: '/app/analytics', label: 'Analytics', icon: ChartLine },
-    { to: '/app/documents', label: 'Documents', icon: FileCheck2 },
-  ],
-  [
-    { to: '/app/cameras', label: 'Cameras', icon: Cctv },
+    { to: '/app/documents', label: 'Insurance and FC', icon: FileCheck2 },
     { to: '/app/accuracy', label: 'Accuracy', icon: Target },
-    { to: '/app/about', label: 'About', icon: Info },
   ],
 ]
 

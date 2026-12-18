@@ -34,17 +34,32 @@ free from [Pixabay, clip 120678](https://pixabay.com/videos/id-120678/), save it
    because a black helmet looks like hair in one of them but seldom in both.
 3. **Follow** (`../rules/tracking.py`). Each road user keeps one number from picture to picture. Each person belongs to
    one motorbike only.
-4. **Decide** (`rules.py`). One picture never decides. A rule must agree in most of the last ten pictures.
+4. **Decide** (`rules.py`). One picture never decides. A rule must agree in most of the last pictures, about one second.
 
 | Rule | How it decides |
 | --- | --- |
 | No helmet | A bare head on a motorbike in 8 of 10 pictures, in both looks |
-| Triple riding | Three or more people on one motorbike in 8 of 10 pictures |
+| Triple riding | Three or more people on one motorbike in 5 of 8 pictures, and two models must both see the third one |
 | Phone while riding | A phone beside the head, not just anywhere in the picture. Experimental. |
 | Wrong side | Moves against the arrow drawn for that lane, by more than its own height |
 | Overspeed | Distance on the road divided by time. The lane lines give the scale: lanes are 3.5 m wide. An estimate, not a legal measurement. |
 
 Every result waits for an officer. Nothing becomes a fine without a person.
+
+## How good is it?
+
+Tested with `training/test_rules.py` on 36 street clips from Myanmar that no model had seen, 353 motorbikes. The
+settings were chosen on 48 other clips.
+
+| | Alerts that were right | Real cases caught |
+| --- | --- | --- |
+| No helmet, all alerts | 51 of 96 (53%) | 51 of 109 (47%) |
+| No helmet, the surest alerts only | 21 of 32 (66%) | |
+| Triple riding | 2 of 4 | 2 of 19 |
+
+So the LED board shows only the surest alerts, and an officer sees the rest behind a button. The helmet model learned
+from close photos, where it is right 88 times in 100 and finds 83 in 100 (253 test photos). On street video the heads
+are small and black helmets look like hair. Triple riding is rare, so this test of it is small; on the 48 other clips 12 of 18 alerts were right.
 
 ## Files
 
@@ -54,6 +69,7 @@ Every result waits for an officer. Nothing becomes a fine without a person.
 | `see.py` | Runs the models and takes out the movement of the camera |
 | `rules.py` | The rules, with every threshold at the top |
 | `run.py` | Puts it together and writes the files |
+| `crash.py` | Cuts and blurs three real crash pictures for the staged crash alert. They belong to their authors, so they are not in git: unpack the [Kaggle dataset](https://www.kaggle.com/datasets/ckay16/accident-detection-from-cctv-footage) into `data/raw/kaggle_cctv_accident/extracted` and run it. Without them the site shows a drawing. |
 | `demo/mandalay.mp4` | Sample video: three clips of the HELMET dataset, joined |
 | `cache/` | What the models saw, so that rules can be changed quickly. Not in git. |
 
@@ -63,6 +79,7 @@ Every result waits for an officer. Nothing becomes a fine without a person.
 | --- | --- | --- |
 | Sample video | [HELMET dataset](https://osf.io/4pwj8/), Lin, Deng, Albers and Siebert (2020), clips Mandalay_1_83, 139 and 105 | CC BY 4.0 |
 | Mumbai video | sharmavinnu0 on [Pixabay](https://pixabay.com/videos/id-120678/) | Pixabay Content License |
+| Crash pictures | [Accident Detection From CCTV Footage](https://www.kaggle.com/datasets/ckay16/accident-detection-from-cctv-footage), Charan Kumar, frames from YouTube videos | Pictures belong to their original authors |
 | Vehicles | UVH-26, YOLO11-S trained on Indian CCTV | Apache-2.0 |
 | People | YOLO11-M, Ultralytics | AGPL-3.0 |
 | Faces, only to blur them | YuNet, OpenCV Zoo | MIT |

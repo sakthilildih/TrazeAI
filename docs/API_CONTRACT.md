@@ -51,8 +51,6 @@ These are rules on the server, not just the UI.
 | --- | --- | --- | --- |
 | GET | `/api/health` | | `{version, mode}` |
 | GET | `/api/cameras` | | `Camera[]` |
-| PUT | `/api/cameras/{id}/calibration` | `Calibration` | `Camera` |
-| PUT | `/api/cameras/{id}/zones` | `{zones: Zone[]}` | `Camera` |
 | GET | `/api/events` | `type`, `camera_id`, `status`, `since`, `limit` | `TrazeEvent[]`, newest first |
 | GET | `/api/events/{id}` | | `TrazeEvent` |
 | POST | `/api/events/{id}/review` | `{decision: "approve" \| "reject", reason?}` | `TrazeEvent` |
@@ -61,10 +59,10 @@ These are rules on the server, not just the UI.
 | GET | `/api/audit` | `event_id`, `limit` | `AuditEntry[]` |
 | POST | `/api/crashes/{id}/acknowledge` | `{}` | `CrashEvent` |
 | POST | `/api/crashes/{id}/dispatch` | `{targets: ("108" \| "112" \| "police")[]}` | `CrashEvent` |
+| POST | `/api/crashes/{id}/false-alarm` | `{}` | `CrashEvent` |
 | GET | `/api/crashes/{id}/report` | | `CrashReport` |
 | GET | `/api/hospitals/nearest` | `lat`, `lon`, `limit` (default 3) | `NearestHospital[]` |
-| GET | `/api/analytics` | `days` (7, 14 or 30), `camera_id` | `AnalyticsSummary` |
-| GET | `/api/pedestrian` | `camera_id`, `days` | `PedestrianSummary` |
+| GET | `/api/ambulances/nearest` | `lat`, `lon`, `limit` (default 3) | `NearestAmbulance[]`, the quickest by road first |
 | GET | `/api/documents` | `status=flagged` | `DocumentCheck[]` |
 | POST | `/api/documents/lookup` | `{plate}` | `DocumentCheck` |
 | GET | `/api/accuracy` | | `AccuracyRow[]` |
@@ -156,6 +154,11 @@ level. In every demo build these steps are simulated: the audit note says nothin
 - `dispatch`: `{target, channel, at, simulated: true, status}` records. No real 108, 112 or police integration
   exists; every record is simulated.
 
+- `ambulance`: set when `108` is in the targets. `{id, name, called_at, accepted_at, to_crash, hospital, to_hospital,
+  simulated: true}`; `to_crash` and `to_hospital` are road routes. The message to the crew holds the place, the time,
+  people down, vehicles, and where to take them.
+- `evidence.moments`: pictures of one crash in order, `{url, label, box?, mark?}`, people and plates blurred.
+
 `GET /api/crashes/{id}/report` returns `CrashReport` (`id`, `generated_at`, `generated_by`, `event`, `camera`,
 `hospitals`, `simulated_services`, `demo`). The first request writes a `report_generated` audit entry. The
 dashboard renders it as a printable page.
@@ -163,27 +166,6 @@ dashboard renders it as a printable page.
 `GET /api/hospitals/nearest` returns hospitals with a `route` (`distance_km`, `duration_min`, `geometry` as
 `[lat, lon]` pairs, `source`). `source` is `osrm` when a road route was computed and `straight_line` otherwise
 (straight-line distance x 1.35 at 28 km/h, an estimate). The demo hospitals are invented.
-
-## 7. Analytics and pedestrian safety
-
-`AnalyticsSummary`: `generated_at`, `days`, `camera_id` (or `null` for all cameras), `riders_counted`,
-`helmeted_riders`, `compliance_daily` (`{date, riders, helmeted}`), `speed_limit_kmh`, `speed_histogram`
-(`{from_kmh, to_kmh, count}`), `peak_hours` (`{hour, events}`), `hotspots` (`{camera_id, events}`), `by_type`
-(`{type, count}`).
-
-`PedestrianSummary`:
-
-- `thresholds`: `pet_serious_s` (1.0), `pet_moderate_s` (2.0), `ttc_serious_s`, `ttc_moderate_s`.
-- `crossings_observed`; `yield`: `{opportunities, yielded}` (drivers who had to give way and whether they did,
-  Regulation 39(1)).
-- `pet_histogram`: `{from_s, to_s, count}`.
-- `heatmap`: `{cols, rows, cell_m, x0_m, y0_m, values}`. Square cells of `cell_m` metres on the calibrated
-  ground plane. Columns run across the road starting at `x0_m`; rows run along the road starting at `y0_m`, row 0
-  nearest the camera. `values` is row-major, `cols * rows` long. The demo uses 16 x 14 one-metre cells from
-  `x0_m = -8`, `y0_m = 11`.
-- `near_misses`: `NearMissEvent[]`; `by_hour`: `{hour, serious, moderate}`.
-
-These are for road engineers, not fines.
 
 ## 8. Documents (simulated Vahan) and accuracy
 
@@ -194,9 +176,9 @@ These are for road engineers, not fines.
 `POST /api/documents/lookup` takes `{plate}` in the body and returns one `DocumentCheck`. The response carries
 only the masked plate.
 
-`AccuracyRow`: `module`, `name`, `dataset`, `metric`, `target`, `status` (`pending` or `reported`), `day`,
-`night`, `test_set_size`, `notes?`. `day`, `night` and `test_set_size` stay `null` until the evaluation is run;
-they are never estimated or invented.
+`AccuracyRow`: `id`, `name`, `status` (`tested`, `by_eye` or `not_ready`), `tested_on`, `says`, and where it was counted
+`right`, `caught` and `board_right` as `[number, out of]`. Nothing is made up: the helmet and triple riding numbers are
+written by `training/test_rules.py`.
 
 ## 9. LED board
 
@@ -211,9 +193,9 @@ demo data), `photo?` (`{event_id?, url?, faces: "blurred" | "visible"}`), `displ
 | `plate` | `partial` | `full` (`TN 74 AB 3597`), `partial` (`TN 74 •• 3597`) or `hidden`. |
 | `photo` | `faces_blurred` | `off`, `faces_blurred` or `faces_visible`. `faces_visible` is a police policy decision and is never the default. |
 | `require_confirmation` | `true` | Show only after track-level voting passes the next three checks. |
-| `min_vote_frames` | 10 | Frames that must have voted. |
-| `min_confidence` | 0.8 | Track-level confidence needed. Also, at least 75% of voting frames must agree. |
-| `display_seconds` | 8 | How long each violation stays on the board. |
+| `min_vote_frames` | 8 | Frames that must have voted. |
+| `min_confidence` | 0.65 | Confidence needed for the board. For helmets and triple riding it is the share of such alerts that were right in our test. |
+| `display_seconds` | 5 | How long each violation stays on the board. |
 | `queue_limit` | 3 | Violations waiting to be shown; older ones are dropped beyond this. |
 | `response_mode` | `board_only` | `board_only`, `board_sms` or `board_sms_echallan`, applied after a reviewer approves. Fines are optional. |
 | `escalate_repeat_offenders` | `false` | A repeat plate moves up one response level. |

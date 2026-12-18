@@ -96,26 +96,18 @@ export const MODULES: Module[] = [
     outcome: 'experimental',
   },
   {
-    code: 'F6',
-    sign: 'crossing',
-    name: 'Pedestrian safety',
-    body: 'Measures near-misses at crossings and drivers who do not give way, so engineers can fix the crossing.',
-    outcome: 'engineering',
-    why: { text: 'One in five people killed on the road in 2024 was on foot (20.6%).', cite: 1 },
-  },
-  {
     code: 'F7',
     sign: 'crash',
-    name: 'Crash detection and response',
-    body: 'Spots a likely crash, alerts the control room, finds the nearest trauma centre and drafts the report.',
-    outcome: 'alert',
+    name: 'Crash alert and ambulance',
+    body: 'An officer confirms the crash with one click. The nearest ambulance is called and gets the location.',
+    outcome: 'experimental',
     why: { text: 'Crashes are getting deadlier: 36.3 deaths per 100 crashes in 2024, up from 21.6 in 2005.', cite: 1 },
   },
   {
     code: 'F8',
     sign: 'documents',
-    name: 'Vehicle documents',
-    body: 'Checks insurance, registration and fitness, and PUC from the number plate.',
+    name: 'Insurance and FC',
+    body: 'Checks insurance, fitness certificate and pollution certificate from the number plate.',
     outcome: 'simulated',
     why: { text: '54% of vehicles on Indian roads are uninsured, most of them two-wheelers.', cite: 4 },
   },
@@ -150,13 +142,12 @@ export const DATASETS: Dataset[] = [
 ]
 
 export const DATA_GAPS =
-  'There is no public Indian CCTV dataset for wrong-side riding, for phones on two-wheelers, for pedestrian near-misses, or for real night conditions. Night is trained with synthetic darkening and reported separately from real night. These modules are rule-based on top of detection and tracking, and are tested on small sets labelled by hand from public footage. Their scores will be reported with the test-set size.'
+  'There is no public Indian CCTV dataset for wrong-side riding, for phones on two-wheelers, or for real night conditions. So wrong side and speed are rules on top of finding and following vehicles, and night has not been measured yet.'
 
 export const LEGAL_BASIS = [
   'Motor Vehicles Act, Section 136A (electronic monitoring and enforcement of road safety)',
   'Central Motor Vehicles Rules, Rule 167A',
   'S. Rajaseekaran v. Union of India (Supreme Court, 2024)',
-  'Regulation 39(1), Motor Vehicles (Driving) Regulations, 2017 (giving way at pedestrian crossings)',
 ]
 
 /**

@@ -75,6 +75,16 @@ export interface Evidence {
   subject_box?: [number, number, number, number] | null
   /** Who made the video the picture comes from. */
   credit?: string
+  /** A crash as a short row of pictures, in order. */
+  moments?: EvidenceMoment[]
+}
+
+export interface EvidenceMoment {
+  url: string
+  label: string
+  /** What to look at, as parts of the picture's width and height, and its name. */
+  box?: [number, number, number, number]
+  mark?: string
 }
 
 export type AuditAction =
@@ -204,6 +214,19 @@ export interface LatLon {
   lon: number
 }
 
+/** The ambulance that took the call. Simulated in every demo build. */
+export interface AmbulanceCall {
+  id: string
+  name: string
+  called_at: IsoTime
+  accepted_at: IsoTime
+  /** Road route from where it stood to the crash. */
+  to_crash: RouteResult
+  hospital: { id: string; name: string }
+  to_hospital: RouteResult
+  simulated: true
+}
+
 export interface CrashDetails {
   /** Fused crash score 0..1 (signals + video classifier). */
   score: number
@@ -221,6 +244,8 @@ export interface CrashDetails {
     report_generated_at?: IsoTime
   }
   dispatch: DispatchRecord[]
+  /** Set once the nearest ambulance has been called. */
+  ambulance?: AmbulanceCall
 }
 
 export interface DocumentExpiredDetails {
@@ -371,12 +396,23 @@ export interface Hospital {
 export interface RouteResult {
   distance_km: number
   duration_min: number
+  /** The same in seconds, when it is known that well. */
+  duration_s?: number
   /** [lat, lon] pairs. */
   geometry: [number, number][]
   source: 'osrm' | 'straight_line'
 }
 
 export interface NearestHospital extends Hospital {
+  route: RouteResult
+}
+
+/** An ambulance that is free, with its road route to the crash. */
+export interface NearestAmbulance {
+  id: string
+  name: string
+  lat: number
+  lon: number
   route: RouteResult
 }
 
@@ -392,64 +428,23 @@ export interface CrashReport {
   demo: boolean
 }
 
-/* --------------------------------------------------------------- analytics */
+/* ---------------------------------------------------------------- accuracy */
 
-export interface AnalyticsQuery {
-  days: 7 | 14 | 30
-  camera_id?: string
-}
-
-export interface AnalyticsSummary {
-  generated_at: IsoTime
-  days: number
-  camera_id: string | null
-  riders_counted: number
-  helmeted_riders: number
-  compliance_daily: { date: IsoDate; riders: number; helmeted: number }[]
-  speed_limit_kmh: number
-  speed_histogram: { from_kmh: number; to_kmh: number; count: number }[]
-  peak_hours: { hour: number; events: number }[]
-  hotspots: { camera_id: string; events: number }[]
-  by_type: { type: EventType; count: number }[]
-}
-
-export interface PetThresholds {
-  pet_serious_s: number
-  pet_moderate_s: number
-  ttc_serious_s: number
-  ttc_moderate_s: number
-}
-
-export interface PedestrianSummary {
-  camera_id: string
-  days: number
-  thresholds: PetThresholds
-  crossings_observed: number
-  /** Vehicles that had to give way (pedestrian crossing or waiting) and whether they did. */
-  yield: { opportunities: number; yielded: number }
-  pet_histogram: { from_s: number; to_s: number; count: number }[]
-  /**
-   * Conflict counts on a plan-view grid of square cells (cell_m metres) over the crossing, row-major.
-   * Columns run across the road from x0_m; rows run along the road from y0_m (row 0 nearest the
-   * camera). Ground coordinates are the camera's calibrated ground plane.
-   */
-  heatmap: { cols: number; rows: number; cell_m: number; x0_m: number; y0_m: number; values: number[] }
-  near_misses: NearMissEvent[]
-  by_hour: { hour: number; serious: number; moderate: number }[]
-}
-
+/** What a test found for one check. Never a made-up number: what was not measured says so. */
 export interface AccuracyRow {
-  module: string
+  id: string
   name: string
-  dataset: string
-  metric: string
-  target: string
-  status: 'pending' | 'reported'
-  /** null until the evaluation is run. Never invented. */
-  day: string | null
-  night: string | null
-  test_set_size: number | null
-  notes?: string
+  /** tested: counted on labelled video. by_eye: looked at by hand. not_ready: tested and too weak. */
+  status: 'tested' | 'by_eye' | 'not_ready'
+  tested_on: string
+  /** Alerts that were right, out of all alerts. */
+  right?: [number, number]
+  /** Real cases that were caught, out of all real cases. */
+  caught?: [number, number]
+  /** The same for only the surest alerts: the ones the LED board may show. */
+  board_right?: [number, number]
+  /** The result in one or two sentences. */
+  says: string
 }
 
 /* --------------------------------------------------------------- LED board */

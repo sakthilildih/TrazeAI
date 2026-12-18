@@ -384,6 +384,20 @@
   border-color: #fff;
   box-shadow: 0 0 0 3px var(--color-info);
 }
+.map-pin-ambulance {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--color-violation-mark);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(20 23 29 / 0.4);
+  font: 800 22px/1 'Archivo Variable', sans-serif;
+}
+.map-ambulance {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgb(20 23 29 / 0.4));
+}
 .map-pin-camera {
   width: 14px;
   height: 14px;

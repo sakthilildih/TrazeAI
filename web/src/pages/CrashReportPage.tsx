@@ -14,6 +14,7 @@ import {
   fmtDateTime,
   fmtTime,
 } from '../lib/format'
+import { CASHLESS, payerFor } from '../lib/treatment'
 import { NOT_AFFILIATED } from '../content/project'
 import { CrashMap } from '../components/crash/CrashMap'
 import { Logo } from '../components/shell/Logo'
@@ -44,8 +45,10 @@ function Report({ r }: { r: CrashReport }) {
   const d = e.details
   const latency = (new Date(d.alerted_at).getTime() - new Date(d.detected_at).getTime()) / 1000
   return (
-    <article className="report-paper mx-auto w-full max-w-[860px] bg-white px-12 py-10 text-[#111] shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
-      <header className="flex items-start justify-between gap-6 border-b-2 border-[#111] pb-4">
+    <article className="report-paper mx-auto w-full max-w-[860px] overflow-hidden rounded-[10px] bg-white text-[#111] shadow-[0_2px_14px_rgb(20_23_29/0.12)] print:rounded-none print:shadow-none">
+      <div aria-hidden className="kerb h-1.5" />
+      <div className="px-5 py-8 sm:px-12 sm:py-10">
+      <header className="flex items-start justify-between gap-6 border-b-2 border-[#111] pb-4 max-sm:flex-col-reverse max-sm:gap-3">
         <div>
           <p className="text-[12.5px] text-[#555]">TRAZEAI crash report</p>
           <h1 className="mt-1 font-display text-[28px] leading-tight font-[750]">Possible crash at {r.camera.name}</h1>
@@ -53,9 +56,9 @@ function Report({ r }: { r: CrashReport }) {
             Report {r.id}. Generated {fmtDateTime(r.generated_at)} by {r.generated_by}.
           </p>
         </div>
-        <div className="shrink-0 text-right">
-          <div className="inline-block rounded bg-[#111] px-2 py-1.5">
-            <Logo />
+        <div className="shrink-0 sm:text-right">
+          <div className="inline-block rounded-[8px] bg-[#111] px-3 py-2">
+            <Logo tone="light" />
           </div>
         </div>
       </header>
@@ -69,7 +72,7 @@ function Report({ r }: { r: CrashReport }) {
 
       <section className="mt-6">
         <H2>Summary</H2>
-        <dl className="grid grid-cols-4 gap-x-6 gap-y-3">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 print:grid-cols-4">
           <Fact label="Camera">{r.camera.name}</Fact>
           <Fact label="Scene">{r.camera.scene}</Fact>
           <Fact label="Location">
@@ -93,9 +96,48 @@ function Report({ r }: { r: CrashReport }) {
         </dl>
       </section>
 
+      {e.evidence.moments ? (
+        <section className="mt-7 break-inside-avoid">
+          <H2>Pictures</H2>
+          <div className="grid grid-cols-3 gap-2">
+            {e.evidence.moments.map((m) => (
+              <figure key={m.url}>
+                <img src={m.url} alt={`${m.label}, people and plates blurred`} className="aspect-video w-full rounded object-cover" />
+                <figcaption className="mt-1 text-[12.5px] font-semibold">{m.label}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] text-[#555]">
+            Real CCTV pictures from a public dataset, people and plates blurred. The alert and the place are staged for this demo. {e.evidence.credit}.
+          </p>
+        </section>
+      ) : null}
+
+      {d.ambulance ? (
+        <section className="mt-7 break-inside-avoid">
+          <H2>Ambulance (simulated)</H2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 print:grid-cols-4">
+            <Fact label="Called">
+              {d.ambulance.name}, {fmtTime(d.ambulance.called_at)}
+            </Fact>
+            <Fact label="Location sent">
+              <span className="tabular">
+                {d.location.lat.toFixed(5)}, {d.location.lon.toFixed(5)}
+              </span>
+            </Fact>
+            <Fact label="Road to the crash">
+              {d.ambulance.to_crash.distance_km.toFixed(1)} km, {d.ambulance.to_crash.duration_min} min
+            </Fact>
+            <Fact label={`On to ${d.ambulance.hospital.name}`}>
+              {d.ambulance.to_hospital.distance_km.toFixed(1)} km, {d.ambulance.to_hospital.duration_min} min
+            </Fact>
+          </dl>
+        </section>
+      ) : null}
+
       <section className="mt-7 break-inside-avoid">
         <H2>Nearest trauma centres</H2>
-        <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-5">
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_300px] print:grid-cols-[minmax(0,1fr)_300px]">
           <table className="w-full self-start border-collapse text-[13.5px]">
             <thead>
               <tr className="border-b border-[#cfd5d9] text-left text-[12px] text-[#555]">
@@ -118,7 +160,7 @@ function Report({ r }: { r: CrashReport }) {
         </div>
         <p className="mt-2 text-[12px] text-[#555]">
           {r.hospitals[0]?.route.source === 'osrm'
-            ? 'Road distances and drive times from OSRM.'
+            ? 'Distances and times follow real roads (OSRM), without traffic.'
             : 'Distances are straight-line times 1.35 and drive times assume 28 km/h: estimates, not road routes.'}{' '}
           Map data &copy; OpenStreetMap contributors.
         </p>
@@ -126,7 +168,8 @@ function Report({ r }: { r: CrashReport }) {
 
       <section className="mt-7 break-inside-avoid">
         <H2>Vehicles involved and documents</H2>
-        <table className="w-full border-collapse text-[13.5px]">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[520px] border-collapse text-[13.5px]">
           <thead>
             <tr className="border-b border-[#cfd5d9] text-left text-[12px] text-[#555]">
               <th className="py-1.5 font-semibold">Vehicle</th>
@@ -164,10 +207,28 @@ function Report({ r }: { r: CrashReport }) {
             ))}
           </tbody>
         </table>
+        </div>
         <p className="mt-2 text-[12px] text-[#555]">Document status from a simulated Vahan service with fake records.</p>
       </section>
 
-      <section className="mt-7 grid grid-cols-2 gap-8 break-inside-avoid">
+      <section className="mt-7 break-inside-avoid">
+        <H2>Who pays the hospital</H2>
+        <p className="text-[13.5px] text-[#333]">
+          Each victim gets up to {CASHLESS.limit} of treatment without paying, for {CASHLESS.days} days ({CASHLESS.name}).
+        </p>
+        <ul className="mt-2 space-y-1 text-[13.5px]">
+          {d.vehicles.map((v) => {
+            const p = payerFor(v.documents)
+            return (
+              <li key={v.track_id}>
+                <strong>{VEHICLE_LABEL[v.cls]}:</strong> {p.status}. {p.pays}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section className="mt-7 grid gap-8 break-inside-avoid sm:grid-cols-2 print:grid-cols-2">
         <div>
           <H2>Signals</H2>
           <table className="w-full border-collapse text-[13px]">
@@ -183,9 +244,9 @@ function Report({ r }: { r: CrashReport }) {
           </table>
         </div>
         <div>
-          <H2>Dispatch (simulated)</H2>
+          <H2>Messages (simulated)</H2>
           {d.dispatch.length === 0 ? (
-            <p className="text-[13.5px] text-[#333]">No dispatch was sent.</p>
+            <p className="text-[13.5px] text-[#333]">No message was sent.</p>
           ) : (
             <ul className="space-y-1 text-[13.5px]">
               {d.dispatch.map((x, i) => (
@@ -221,6 +282,7 @@ function Report({ r }: { r: CrashReport }) {
         <p>Simulated in this build: {r.simulated_services.join(', ')}.</p>
         <p>{NOT_AFFILIATED}</p>
       </footer>
+      </div>
     </article>
   )
 }
@@ -234,7 +296,7 @@ export default function CrashReportPage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-ink-0 px-6 py-6 print:bg-white print:p-0">
+    <div className="min-h-screen bg-ink-0 px-3 py-6 sm:px-6 print:bg-white print:p-0">
       <div className="no-print mx-auto mb-5 flex max-w-[860px] items-center justify-between gap-4">
         <Link to={id ? `/app/crash?id=${id}` : '/app/crash'} className="link inline-flex items-center gap-1.5 text-[14.5px]">
           <ArrowLeft aria-hidden className="size-4" />

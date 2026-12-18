@@ -149,7 +149,7 @@ export function BoardPolicyPanel({ policy, footageOverride }: { policy: BoardPol
           ) : null}
         </Field>
 
-        <Field label="Show only after confirmation" hint="The board waits for track-level voting and a confidence threshold. Held messages are logged.">
+        <Field label="Show only after confirmation" hint="Only the surest alerts go on the board. The others wait for an officer, and the log says why.">
           <Toggle checked={draft.require_confirmation} onChange={(v) => set('require_confirmation', v)} label="Require confirmation" />
           <div className={cx('flex flex-wrap items-center gap-x-6 gap-y-3', !draft.require_confirmation && 'opacity-45')}>
             <span className="inline-flex items-center gap-2 text-[14px] text-fg-2">

@@ -6,29 +6,28 @@ import { Section, Title } from './Section'
 const CHAIN = [
   {
     title: 'A likely crash is spotted',
-    body: 'A sudden stop, a fallen two-wheeler, a person on the road and a crowd forming add up to one score. A second model, trained on crash video, filters out false alarms.',
+    body: 'Experimental. Our first crash model still misses most crashes, so in this demo the alert is staged. The road pictures in it are real.',
   },
   {
-    title: 'The control room is alerted',
-    body: 'Designed to arrive within 5 seconds of detection, with a snapshot, a 10-second clip, the place and the time. One click confirms it.',
+    title: 'An officer decides',
+    body: 'The alert opens on every page with the pictures, the place and the time. One click says yes, or calls it a false alarm.',
   },
   {
-    title: 'The nearest trauma centre is found',
-    body: 'Distance and travel time from OpenStreetMap, with a route for the ambulance.',
+    title: 'The nearest ambulance is called',
+    body: 'It gets the location, the pictures and what happened. The map shows it drive to the crash and on to the nearest trauma centre.',
   },
   {
     title: 'The report writes itself',
-    body: 'Time, place, vehicles and each vehicle’s insurance status, ready for the first responder.',
+    body: 'Time, place, vehicles, who pays the hospital and every step that was taken, ready to print.',
   },
 ]
 
 const COVERED: [string, boolean, string][] = [
-  ['Crash detection', true, 'Check F7, from several signals together'],
-  ['Emergency alerts', true, 'Calls to 108, 112 and police are simulated'],
-  ['Ambulance routing', true, 'Nearest trauma centre and the route'],
-  ['First-responder tools', true, 'Clip, location and report'],
-  ['Trauma-care readiness', false, 'A camera cannot measure it. On the roadmap'],
-  ['Vehicle occupant protection', false, 'Out of scope'],
+  ['Emergency alert', true, 'Calls to 108 and the police are simulated'],
+  ['Ambulance route', true, 'Nearest ambulance and hospital, on real roads'],
+  ['Crash report', true, 'Pictures, location and who pays'],
+  ['Crash detection', false, 'Not ready. It needs more crash video to learn from'],
+  ['Hospital readiness', false, 'A camera cannot measure it'],
 ]
 
 export function Crash() {
@@ -51,7 +50,7 @@ export function Crash() {
         </div>
         <div className="px-5 pt-14 sm:px-8 lg:max-w-[660px] lg:pt-[clamp(72px,7vw,112px)] lg:pr-12 lg:pl-14">
           <Title id="crash-h" className="!text-[clamp(30px,3.3vw,48px)]">
-            When someone falls, help starts on its own.
+            When someone falls, help is one click away.
           </Title>
           <ol className="mt-10 space-y-8">
             {CHAIN.map((c, i) => (
@@ -68,7 +67,7 @@ export function Crash() {
           </ol>
           <div className="mt-12">
             <h3 className="text-[18px] font-[720]" style={{ fontStretch: '104%' }}>
-              What this covers from Theme 03, post-crash care
+              What works today, and what does not yet
             </h3>
             <ul className="mt-3 divide-y divide-white/15 border-y border-white/15">
               {COVERED.map(([item, yes, note]) => (
@@ -76,7 +75,7 @@ export function Crash() {
                   {yes ? <Check aria-hidden className="size-[18px] translate-y-[3px] text-[#4fd695]" strokeWidth={3} /> : <Minus aria-hidden className="size-[18px] translate-y-[3px] text-white/60" strokeWidth={3} />}
                   <span className="font-[620]">
                     {item}
-                    <span className="sr-only">{yes ? ': covered.' : ': not covered.'}</span>
+                    <span className="sr-only">{yes ? ': works.' : ': not yet.'}</span>
                   </span>
                   <span className="text-white/75 max-sm:col-start-2">{note}</span>
                 </li>

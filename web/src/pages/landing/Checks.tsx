@@ -10,7 +10,7 @@ const byCode = (...codes: string[]) => codes.map((c) => MODULES.find((m) => m.co
 /** Grouped by what happens after a check fires, which is what decides how a rider is treated. */
 const GROUPS = [
   { title: 'A person reviews these before any fine', checks: byCode('F1', 'F2', 'F4', 'F5') },
-  { title: 'These become feedback and safer roads, never fines', checks: byCode('F3', 'F6') },
+  { title: 'These become instant feedback, never fines', checks: byCode('F3', 'F9') },
   { title: 'These go to the control room', checks: byCode('F7', 'F8') },
 ]
 
@@ -25,9 +25,6 @@ function Check({ m }: { m: Module }) {
         <RoadSign name={m.sign} className="relative z-10 size-[84px] sm:size-[clamp(104px,9vw,132px)]" />
         <div className="relative -mt-1 flex w-[84px] flex-1 justify-center max-sm:min-h-[44px] sm:h-[58px] sm:w-[clamp(104px,9vw,132px)] sm:flex-none">
           <span aria-hidden className="h-full w-[7px] bg-[linear-gradient(90deg,#8b949f,#bcc3cb_45%,#7c8590)] sm:w-[9px]" />
-          <span className="absolute top-2.5 rounded-[3px] border-[2px] border-asphalt bg-white px-1.5 text-[14px] leading-[21px] font-[760] text-asphalt" style={{ fontStretch: '82%' }}>
-            {m.code}
-          </span>
         </div>
       </div>
       <div className="flex flex-col max-sm:pb-9">
@@ -67,10 +64,9 @@ export function Checks() {
   return (
     <Section id="checks">
       <Wide>
-        <Title id="checks-h">Nine checks on one ordinary camera.</Title>
+        <Title id="checks-h">Eight jobs for one ordinary camera.</Title>
         <Lead className="text-fg-2">
-          Each check follows a vehicle or a person across many frames and speaks up only when enough of them agree. What happens next depends on the check, so they are grouped
-          that way here.
+          Each check follows a vehicle over many pictures and speaks up only when most of them agree. They are grouped by what happens next.
         </Lead>
         <Group {...GROUPS[0]} className="mt-12 sm:mt-16" />
         <div className="mt-14 grid gap-x-8 gap-y-14 sm:mt-20 sm:gap-y-20 lg:grid-cols-2">

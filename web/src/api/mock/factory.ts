@@ -24,7 +24,8 @@ import type { Camera } from '../types'
 import type { SimEvent, SimPlate } from '../../sim/simulation'
 import { createRng, hashString, type Rng } from '../../lib/rng'
 import { toIsoIst } from '../../lib/format'
-import { ENGINE_ACTOR } from './data'
+import { DEMO_VEHICLES, ENGINE_ACTOR } from './data'
+import { roadPoint } from './roads'
 
 let seq = 0
 export function newId(prefix: string): string {
@@ -81,6 +82,18 @@ export function simulatedVahan(plateText: string, cls: VehicleClass, now: number
     vehicle_cls: cls,
     documents,
   }
+}
+
+/** One of the prepared examples: at most one paper has run out, so that each case can be shown. */
+export function exampleVehicle(plateText: string, now: number): DocumentCheck | null {
+  const v = DEMO_VEHICLES[plateText]
+  if (!v) return null
+  const left: Record<DocumentKind, number> = { insurance: 143, registration_fitness: 1210, puc: 96 }
+  const documents = (Object.keys(left) as DocumentKind[]).map((kind) => {
+    const gone = kind === v.expired
+    return { kind, valid_until: isoDate(now + (gone ? v.days : left[kind]) * DAY), status: (gone ? 'expired' : 'valid') as DocStatus }
+  })
+  return { ...simulatedVahan(plateText, v.cls, now), documents }
 }
 
 /* ------------------------------------------------------------ events */
@@ -143,6 +156,12 @@ const SIGNAL_ORDER: CrashSignalKind[] = [
   'track_collision',
 ]
 
+/** In a demo crash the first vehicle has no valid insurance and the others do, so that both cases can be seen. */
+function demoInsurance(check: DocumentCheck, insured: boolean, now: number): DocumentCheck {
+  const until = isoDate(now + (insured ? 143 : -88) * DAY)
+  return { ...check, documents: check.documents.map((d) => (d.kind === 'insurance' ? { ...d, valid_until: until, status: insured ? 'valid' : 'expired' } : d)) }
+}
+
 export function crashEvent(opts: {
   id?: string
   camera: Camera
@@ -182,16 +201,13 @@ export function crashEvent(opts: {
       signals,
       detected_at: toIsoIst(opts.onsetMs, true),
       alerted_at: toIsoIst(opts.alertMs, true),
-      location: {
-        lat: opts.camera.lat + opts.rng.range(-0.0002, 0.0002),
-        lon: opts.camera.lon + opts.rng.range(-0.0002, 0.0002),
-      },
+      location: roadPoint(opts.camera.id) ?? { lat: opts.camera.lat, lon: opts.camera.lon },
       persons_down: 1,
-      vehicles: opts.vehicles.map((v) => ({
+      vehicles: opts.vehicles.map((v, i) => ({
         track_id: v.track_id,
         cls: v.cls,
         plate: v.plate ? plateRef(opts.rng, v.plate) : null,
-        documents: v.plate ? simulatedVahan(v.plate.text, v.cls) : null,
+        documents: v.plate ? demoInsurance(simulatedVahan(v.plate.text, v.cls), i > 0, opts.alertMs) : null,
       })),
       alert: { status: opts.status ?? 'new' },
       dispatch: [],
@@ -363,8 +379,6 @@ const TYPE_WEIGHTS: (readonly [EventType, number])[] = [
   ['triple_riding', 6],
   ['wrong_side', 7],
   ['phone_use', 4],
-  ['near_miss', 12],
-  ['fail_to_yield', 11],
   ['document_expired', 6],
 ]
 

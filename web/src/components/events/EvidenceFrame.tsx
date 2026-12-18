@@ -109,7 +109,8 @@ function DrawnEvidence({
   const riders = useCallback(() => riderPicture(latest.current, { size: 480, blurred: !revealed }), [revealed])
   const fail = useCallback(() => setFailed(true), [])
 
-  const plate = revealed && plateText ? plateText : (event.vehicle?.plate?.masked ?? null)
+  // a crash can have several vehicles, and its page lists them with their plates
+  const plate = event.type === 'crash' ? null : revealed && plateText ? plateText : (event.vehicle?.plate?.masked ?? null)
   const hasRiders = !failed && event.type !== 'crash' && event.vehicle?.cls === 'two_wheeler'
   const side = hasRiders || plate
 

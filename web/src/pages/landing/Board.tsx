@@ -34,7 +34,7 @@ export function Board() {
             <Title id="board-h">The rider finds out at the junction.</Title>
           </div>
           <Lead className="!mt-0 text-white/90">
-            The ninth check is the public one. The board beside the camera shows the unsafe act for a few seconds as it happens, and thanks riders who comply. It is instant public
+            The last job is the public one. The board beside the camera shows the unsafe act for a few seconds as it happens, and thanks riders who comply. It is instant public
             feedback. Fines are optional, and each one still needs a person to approve it.
           </Lead>
         </div>

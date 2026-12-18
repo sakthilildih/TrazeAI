@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react'
 import { IS_MOCK } from '../../api'
 import type { CrashEvent } from '../../api/types'
 import { initEventStore, useEventsState } from '../../store/events'
+import { isSure } from '../../lib/boardPolicy'
 import { cameraName, useCameras } from '../../store/cameras'
 import { useNow } from '../../lib/hooks'
 import { fmtDateTime, relTime } from '../../lib/format'
@@ -106,7 +107,7 @@ export function AppShell() {
     const counts: Counts = { pending: 0, activeCrashes: 0 }
     let newCrash: CrashEvent | null = null
     for (const e of state.events) {
-      if (e.review.status === 'pending') counts.pending++
+      if (e.review.status === 'pending' && isSure(e)) counts.pending++
       if (e.type === 'crash' && e.details.alert.status === 'new') {
         counts.activeCrashes++
         if (!newCrash || e.ts > newCrash.ts) newCrash = e

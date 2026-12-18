@@ -36,37 +36,17 @@ export const router = createBrowserRouter([
       {
         path: 'crash',
         lazy: page(() => import('./pages/CrashPage')),
-        handle: h('Crash alerts', 'Alert, nearest trauma centres, route and report'),
-      },
-      {
-        path: 'pedestrian',
-        lazy: page(() => import('./pages/PedestrianPage')),
-        handle: h('Pedestrian safety', 'Near-misses and giving way at crossings, for road engineers'),
-      },
-      {
-        path: 'analytics',
-        lazy: page(() => import('./pages/AnalyticsPage')),
-        handle: h('Analytics', 'Helmet compliance, speeds, peak hours and hotspots'),
+        handle: h('Crash alerts', 'One click calls the nearest ambulance and sends it the location'),
       },
       {
         path: 'documents',
         lazy: page(() => import('./pages/DocumentsPage')),
-        handle: h('Documents', 'Insurance, registration and fitness, and PUC from the plate'),
-      },
-      {
-        path: 'cameras',
-        lazy: page(() => import('./pages/CamerasPage')),
-        handle: h('Cameras and calibration', 'Four-point calibration, measuring and zones'),
+        handle: h('Insurance and FC', 'Insurance, fitness and pollution certificate, from the number plate'),
       },
       {
         path: 'accuracy',
         lazy: page(() => import('./pages/AccuracyPage')),
-        handle: h('Accuracy', 'Evaluation plan per module, on public test sets'),
-      },
-      {
-        path: 'about',
-        lazy: page(() => import('./pages/AboutPage')),
-        handle: h('About', 'Prior work, data credits, cost and privacy'),
+        handle: h('Accuracy', 'What we tested, how often it was right, and where it fails'),
       },
       { path: '*', Component: NotFoundPage, handle: h('Page not found') },
     ],

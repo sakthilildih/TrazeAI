@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import type { Camera, LatLon, NearestHospital } from '../../api/types'
+import type { Camera, LatLon, NearestAmbulance, NearestHospital } from '../../api/types'
 import { cx } from '../../lib/cx'
 
 const crashIcon = L.divIcon({
@@ -17,6 +17,12 @@ const hospitalIcon = (selected: boolean) =>
     iconSize: [26, 26],
     iconAnchor: [13, 13],
   })
+const ambulanceIcon = L.divIcon({
+  className: '',
+  html: '<span class="map-pin map-pin-ambulance" aria-hidden="true">+</span>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+})
 const cameraIcon = L.divIcon({
   className: '',
   html: '<span class="map-pin map-pin-camera" aria-hidden="true"></span>',
@@ -38,7 +44,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
 
 /**
  * Crash location, nearest trauma centres and the route to the selected one, on OpenStreetMap.
- * The tiles are darkened with a CSS filter to match the control room; attribution stays visible.
+ * The tiles are made a little quieter so that the route stands out; attribution stays visible.
  */
 export function CrashMap({
   crash,
@@ -46,25 +52,35 @@ export function CrashMap({
   selectedId,
   onSelect,
   cameras,
+  ambulances,
+  showRoute = true,
+  extra,
   className,
   light,
+  children,
 }: {
   crash: LatLon
   hospitals: NearestHospital[]
   selectedId?: string | null
   onSelect?: (id: string) => void
   cameras?: Camera[]
+  ambulances?: NearestAmbulance[]
+  /** The route to the chosen hospital. */
+  showRoute?: boolean
+  /** More points that must fit on the map. */
+  extra?: [number, number][]
   className?: string
-  /** Normal (light) tiles, e.g. for print. */
+  /** Normal tiles, for print. */
   light?: boolean
+  children?: ReactNode
 }) {
   const selected = hospitals.find((h) => h.id === selectedId) ?? hospitals[0]
   const points = useMemo<[number, number][]>(
-    () => [[crash.lat, crash.lon], ...hospitals.map((h) => [h.lat, h.lon] as [number, number])],
-    [crash.lat, crash.lon, hospitals],
+    () => [[crash.lat, crash.lon], ...[...hospitals, ...(ambulances ?? [])].map((h) => [h.lat, h.lon] as [number, number]), ...(extra ?? [])],
+    [crash.lat, crash.lon, hospitals, ambulances, extra],
   )
   return (
-    <div className={cx('overflow-hidden rounded-[10px] ring-1 ring-line', !light && 'map-dark', className)}>
+    <div className={cx('overflow-hidden rounded-[10px] ring-1 ring-line', !light && 'map-calm', className)}>
       <MapContainer
         center={[crash.lat, crash.lon]}
         zoom={14}
@@ -86,16 +102,14 @@ export function CrashMap({
             </Tooltip>
           </Marker>
         ))}
-        {selected ? (
-          <Polyline
-            positions={selected.route.geometry}
-            pathOptions={{
-              color: '#5da9ff',
-              weight: 4,
-              opacity: 0.95,
-              dashArray: selected.route.source === 'straight_line' ? '8 8' : undefined,
-            }}
-          />
+        {selected && showRoute ? (
+          <>
+            <Polyline positions={selected.route.geometry} pathOptions={{ color: '#ffffff', weight: 9, opacity: 0.95 }} />
+            <Polyline
+              positions={selected.route.geometry}
+              pathOptions={{ color: '#0b57c4', weight: 5, dashArray: selected.route.source === 'straight_line' ? '10 8' : undefined }}
+            />
+          </>
         ) : null}
         {hospitals.map((h) => (
           <Marker
@@ -110,6 +124,14 @@ export function CrashMap({
             </Tooltip>
           </Marker>
         ))}
+        {ambulances?.map((a) => (
+          <Marker key={a.id} position={[a.lat, a.lon]} icon={ambulanceIcon} keyboard={false}>
+            <Tooltip direction="top" offset={[0, -12]}>
+              {a.name}
+            </Tooltip>
+          </Marker>
+        ))}
+        {children}
         <Marker position={[crash.lat, crash.lon]} icon={crashIcon} title="Crash location" zIndexOffset={1000}>
           <Tooltip direction="bottom" offset={[0, 14]}>
             Crash location

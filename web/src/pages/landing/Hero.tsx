@@ -52,7 +52,7 @@ function HeroCopy() {
         <span className="block">Ordinary CCTV</span> <span className="block">that looks out</span> <span className="block">for riders.</span>
       </h1>
       <p className="mt-[clamp(14px,2.4svh,24px)] max-w-[33em] text-[clamp(16px,1.25vw,18.5px)] leading-[1.5] text-asphalt">
-        TRAZEAI runs on the traffic cameras a city already has. It spots missing helmets, triple riding, speeding and crashes, and tells the rider straight away on a board
+        TRAZEAI runs on the traffic cameras a city already has. It spots missing helmets, triple riding, speeding and wrong-side riding, and tells the rider straight away on a board
         at the junction.
       </p>
       <div className="mt-[clamp(18px,3svh,30px)] flex flex-wrap items-center gap-3">
