@@ -22,6 +22,12 @@ HELMET_RIGHT = ((0.78, 0.70), (0.0, 0.47))
 TRIPLE_RIGHT = ((0.30, 0.85), (0.0, 0.33))
 
 PHONE_SURE = 0.30
+CELLS = (32, 18)  # the picture is cut into this many parts to learn the direction of the traffic
+OTHERS = 5  # so many other vehicles must have passed a place before anyone is judged there
+SAME_WAY = 0.6  # how much they must agree: 1 means all go one way, 0 means as many go one way as the other
+MOVES = 0.25  # a vehicle moves when it covers this part of its own height in a second
+REACH = 2.2  # how far a vote reaches, in parts of the picture
+AROUND = [(x, y, float(np.exp(-(x * x + y * y) / (2 * REACH ** 2)))) for x in range(-4, 5) for y in range(-4, 5) if x * x + y * y <= 16]
 SPEED_MARGIN = 5  # km/h over the limit before the board says anything. The speed is an estimate.
 
 
@@ -159,30 +165,99 @@ def within(area, p):
     return bool(cross.sum() % 2)
 
 
-def wrong_side(sights, zones):
-    """Moves against the arrow of a one-way area for a full second, and by more than its own height on the picture."""
-    for z in zones:
-        arrow = np.subtract(z["arrow"][1], z["arrow"][0]).astype(float)
-        arrow /= np.linalg.norm(arrow)
-        inside = [s for s in sights if z["from"] <= s["t"] < z["to"] and within(z["area"], s["foot"])]
-        yes, angle = [], []
-        for i, s in enumerate(inside):
-            way = direction(inside, i)
-            pace, tall = np.linalg.norm(way), s["box"][3] - s["box"][1]
-            cos = float(way @ arrow) / (pace + 1e-9)
-            back = max((float((q["foot"] - s["foot"]) @ arrow) for q in inside[max(i - 25, 0):i]), default=0)
-            yes.append(cos < -0.7 and pace > 0.25 * tall and back > tall)
-            angle.append(np.degrees(np.arccos(np.clip(cos, -1, 1))))
-        v = vote(yes)
-        if v:
-            i, n, agreed = v
-            first = max(inside[max(i - 25, 0):i], key=lambda q: float((q["foot"] - inside[i]["foot"]) @ arrow))
-            # a person on a two-wheeler is about 1.7 m from the road to the top of the head: that gives the distance
-            metres = np.linalg.norm(inside[i]["foot"] - first["foot"]) * 1.7 / np.mean([s["box"][3] - s["box"][1] for s in inside])
-            best = max((s for s, y in zip(inside, yes) if y), key=lambda s: s["box"][3] - s["box"][1])
-            return dict(t=inside[i]["t"], best=best, votes=(n, agreed), confidence=agreed / n,
-                        details=dict(distance_m=round(float(metres), 1), zone_id=z["label"], heading_error_deg=round(float(np.median(angle)))))
-    return None
+class Flow:
+    """Which way the traffic goes in each part of the picture, learned from the vehicles themselves. Nobody has to
+    draw an arrow. A vehicle is always compared with the others, never with itself."""
+
+    def __init__(self, size):
+        self.step, self.votes, self.all = np.array(size, float) / CELLS, {}, {}
+
+    def place(self, foot):
+        x, y = np.clip(np.asarray(foot) / self.step, 0, np.subtract(CELLS, 1)).astype(int)
+        return int(x), int(y)
+
+    def learn(self, who, sights):
+        """Every vehicle votes once in each part of the picture that it drives through. Its vote also counts close by,
+        but less: somebody who rides against the traffic often keeps to the edge, where few others pass."""
+        mine = {}
+        for i, s in enumerate(sights):
+            way = direction(sights, i)
+            pace = np.linalg.norm(way)
+            if pace > MOVES * (s["box"][3] - s["box"][1]):
+                mine.setdefault(self.place(s["foot"]), []).append(way / pace)
+        near = {}
+        for (x, y), ways in mine.items():
+            way = np.mean(ways, 0)
+            same = np.linalg.norm(way)
+            if same > 0.7:
+                for a, b, less in AROUND:
+                    near.setdefault((x + a, y + b), []).append((less, way / same))
+        for at, some in near.items():
+            vote = np.sum([k * w for k, w in some], 0) / sum(k for k, _ in some) * max(k for k, _ in some)
+            self.votes.setdefault(at, {})[who] = (vote, max(k for k, _ in some))
+            old = self.all.get(at, (0, 0))
+            self.all[at] = (old[0] + vote, old[1] + max(k for k, _ in some))
+
+    def forget(self, who):
+        """Somebody who drives the wrong way does not teach the direction."""
+        for at, votes in self.votes.items():
+            if who in votes:
+                way, weight = votes.pop(who)
+                self.all[at] = (self.all[at][0] - way, self.all[at][1] - weight)
+
+    def arrow(self, foot, without=None):
+        """(direction here, how many vehicles showed it), or None where too few passed or they go both ways."""
+        at = self.place(foot)
+        votes = self.votes.get(at, {})
+        way, weight = self.all.get(at, (0, 0))
+        mine = votes.get(without, (0, 0))
+        way, weight, n = way - mine[0], weight - mine[1], len(votes) - (without in votes)
+        if weight < OTHERS:
+            return None
+        same = np.linalg.norm(way) / weight
+        return (way / np.linalg.norm(way), n) if same >= SAME_WAY else None
+
+
+def wrong_side(sights, flow, who=None):
+    """Moves against the direction of all the others for a full second, and by more than its own height."""
+    yes, angle, taught = [], [], []
+    for i, s in enumerate(sights):
+        known, way = flow.arrow(s["foot"], who), direction(sights, i)
+        pace, tall = np.linalg.norm(way), s["box"][3] - s["box"][1]
+        if known is None or pace < MOVES * tall:
+            yes.append(False), angle.append(0), taught.append(0)
+            continue
+        cos = float(way @ known[0]) / pace
+        back = max((float((q["foot"] - s["foot"]) @ known[0]) for q in sights[max(i - 25, 0):i]), default=0)
+        yes.append(cos < -0.7 and back > tall), taught.append(known[1])
+        angle.append(np.degrees(np.arccos(np.clip(cos, -1, 1))))
+    v = vote(yes)
+    if not v:
+        return None
+    i, n, agreed = v
+    first = max(sights[max(i - 25, 0):i], key=lambda q: np.linalg.norm(q["foot"] - sights[i]["foot"]))
+    # a person on a two-wheeler is about 1.7 m from the road to the top of the head: that gives the distance
+    metres = np.linalg.norm(sights[i]["foot"] - first["foot"]) * 1.7 / np.mean([s["box"][3] - s["box"][1] for s in sights])
+    part = [k for k in range(i - n + 1, i + 1) if yes[k]]
+    best = max((s for s, y in zip(sights, yes) if y), key=lambda s: s["box"][3] - s["box"][1])
+    return dict(t=sights[i]["t"], best=best, votes=(n, agreed), confidence=agreed / n,
+                details=dict(distance_m=round(float(metres), 1), zone_id="learned", learned_from=int(np.median([taught[k] for k in part])),
+                             heading_error_deg=round(float(np.median([angle[k] for k in part])))))
+
+
+def wrong_way(users, size):
+    """Learns the direction from everybody, finds who goes against it, and looks again without them, until nobody new
+    is found. Returns (what was learned, {who: event})."""
+    flow, found = Flow(size), {}
+    for who, sights in users.items():
+        flow.learn(who, sights)
+    while True:
+        new = {who: e for who, s in users.items() if who not in found and (e := wrong_side(s, flow, who))}
+        if not new:
+            return flow, found
+        for who in new:
+            flow.forget(who)
+        found |= new
 
 
 def speeds(sights, ground, span=0.6):

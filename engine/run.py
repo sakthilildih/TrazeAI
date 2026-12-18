@@ -36,19 +36,29 @@ def real_users(seen, names):
             and (names[i] == "person" or (np.mean([q["conf"] for q in s]) >= 0.33 and (len(s) < 15 or moves(s))))}
 
 
-def decide(clip, seen, names):
+def wrong_way(clip, seen, names, size):
+    """{vehicle: event}. The direction of the traffic is learned from the vehicles in the clip. After a cut the camera
+    looks somewhere else, so it starts again."""
+    out, ends = {}, (*clip.get("cuts", []), float("inf"))
+    for start, end in zip((0.0, *ends), ends):
+        out |= R.wrong_way({i: s for i, s in seen.items() if names[i] not in ("person", "bicycle") and start <= s[0]["t"] < end}, size)[1]
+    return out
+
+
+def decide(clip, seen, names, size):
     """Runs every rule on every road user. Returns the events and the speed of each vehicle at each moment."""
     events, kmh = [], {}
     if "ground" in clip:
         ground = dict(clip["ground"], h=cv2.getPerspectiveTransform(np.float32(clip["ground"]["image"]), np.float32(clip["ground"]["metres"])))
         kmh = {i: R.speeds(s, ground) for i, s in seen.items() if names[i] not in ("person", "bicycle")}
+    against = wrong_way(clip, seen, names, size)
     for i, s in seen.items():
         found = {}
         if names[i] == "two_wheeler":
             bike = R.judged(s)
             found = dict(no_helmet=R.no_helmet(bike), triple_riding=R.triple_riding(bike), phone_use=R.phone_use(bike))
         if names[i] not in ("person", "bicycle"):
-            found["wrong_side"] = R.wrong_side(s, clip.get("one_way", []))
+            found["wrong_side"] = against.get(i)
             found["overspeed"] = R.overspeed(s, kmh.get(i, {}), clip["speed_limit_kmh"])
         events += [dict(type=k, track_id=i, cls=names[i], **e) for k, e in found.items() if e]
     return sorted(events, key=lambda e: e["t"]), kmh
@@ -208,7 +218,7 @@ def main(key, again):
     seen, names = follow(pictures, clip.get("cuts", []))
     R.one_owner(seen, names)
     everyone, seen = seen, real_users(seen, names)  # everyone is blurred, also a person on a parked bike
-    events, kmh = decide(clip, seen, names)
+    events, kmh = decide(clip, seen, names, pictures[0]["size"])
     for old in folder.glob("*.jpg"):
         old.unlink()
     info = cv2.VideoCapture(str(ROOT / clip["video"]))

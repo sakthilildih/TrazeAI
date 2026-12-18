@@ -179,8 +179,9 @@ def faces(path):
     return out
 
 
-def look_at(path, eyes, steady_at=None, walkers=True, say=print):
-    """Runs the models on every picture. This is the slow part, so its result is saved and used again."""
+def look_at(path, eyes, steady_at=None, walkers=True, riders=True, say=print):
+    """Runs the models on every picture. This is the slow part, so its result is saved and used again.
+    walkers: also look for people on foot. riders: also look closely at the people on each two-wheeler."""
     out, steady = [], None
     if steady_at is not None:
         steady = Steady(next(im for t, im in video(path) if t >= steady_at))
@@ -197,7 +198,7 @@ def look_at(path, eyes, steady_at=None, walkers=True, say=print):
                 riding |= inside(foot, b, 0.06)
             v = np.concatenate([v, p[~riding]])
         tall, wide = v[:, 3] - v[:, 1], v[:, 2] - v[:, 0]
-        near = np.where((v[:, 5] == BIKE) & (v[:, 4] > 0.3) & (tall >= NEAR) & (wide < 1.6 * tall))[0]
+        near = np.where(riders & (v[:, 5] == BIKE) & (v[:, 4] > 0.3) & (tall >= NEAR) & (wide < 1.6 * tall))[0]
         cuts = []
         for b, h in zip(v[near], tall[near]):
             x, y = int(max(b[0] - 0.1 * h, 0)), int(max(b[1] - 0.1 * h, 0))
