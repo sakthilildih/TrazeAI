@@ -600,7 +600,29 @@ export interface DetectionsFile {
   made_at?: string
   /** Violations the engine decided on, in the order they happen. */
   events?: ClipEvent[]
+  /** Number plates the engine read. Only in our own videos, where the owners agreed. */
+  plates?: ClipPlate[]
   frames: DetectionFrame[]
+}
+
+/** A number plate read in a recorded clip, with the papers found for it. */
+export interface ClipPlate {
+  id: string
+  /** Seconds from the start of the clip, when enough pictures agreed on the number. */
+  t: number
+  track_id: number
+  cls: VehicleClass
+  text: string
+  confidence: number
+  votes: TrackVotes
+  picture: string
+  close_up: string
+  board: string
+  /** Close-up of the plate itself. */
+  plate_picture: string
+  box: [number, number, number, number]
+  /** Valid until, from the made-up register in engine/register.json. */
+  papers: Record<DocumentKind, IsoDate>
 }
 
 /** One violation found by the engine in a recorded clip (engine/run.py). */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useSearchParams } from 'react-router'
 import { ExternalLink, EyeOff, Pause, Play, Siren } from 'lucide-react'
 import { api, demo } from '../api'
-import type { BoardDisplay, ClipEvent, TrazeEvent } from '../api/types'
+import type { BoardDisplay, ClipEvent, ClipPlate, TrazeEvent } from '../api/types'
 import { Simulation, type SimEvent } from '../sim/simulation'
 import { CAM01_TODAY_BASELINE } from '../api/mock/data'
 import { LedController, ledForEvent, positiveMessages, type BoardItem } from '../lib/led'
@@ -15,7 +15,7 @@ import { getStoredEvent, onLedMessage } from '../store/events'
 import { useBoard } from '../store/board'
 import { useCameras } from '../store/cameras'
 import { pushToast } from '../store/toasts'
-import { CLIPS, useClip } from '../lib/clips'
+import { CLIPS, clipUrl, useClip } from '../lib/clips'
 import { ClipMissing, ClipView } from '../components/video/ClipView'
 import { VideoOverlayPlayer } from '../components/video/VideoOverlayPlayer'
 import { LedPanel } from '../components/led/LedMatrix'
@@ -24,6 +24,7 @@ import { BoardPolicyPanel } from '../components/led/BoardPolicyPanel'
 import { BoardLog } from '../components/led/BoardLog'
 import { rememberMoment, riderPicture } from '../components/events/picture'
 import { EventFeed } from '../components/events/EventFeed'
+import { PlateCheck, type PlateRead } from '../components/events/PlateCheck'
 import { Button, ProvenanceBadge, Segmented } from '../components/ui/primitives'
 import { OVERLAY_COLOURS } from '../sim/render'
 import { PHOTO_LABEL, PLATE_LABEL } from '../lib/boardPolicy'
@@ -67,8 +68,10 @@ export default function LivePage() {
   // The first choice is a real road video. ?source= keeps the choice in the address.
   const [params, setParams] = useSearchParams()
   const asked = params.get('source')
-  const mumbai = useClip(CLIPS[0])
-  const source = asked ?? (mumbai.status === 'missing' || mumbai.status === 'no_video' ? CLIPS[1].key : CLIPS[0].key)
+  const [street, mumbai] = [useClip(CLIPS[0]), useClip(CLIPS[1])]
+  const clips = street.status === 'ready' ? CLIPS : CLIPS.filter((c) => !c.own)
+  const gone = mumbai.status === 'missing' || mumbai.status === 'no_video'
+  const source = asked ?? (street.status === 'ready' ? CLIPS[0] : gone ? CLIPS[2] : CLIPS[1]).key
   const clip = CLIPS.find((c) => c.key === source)
   const clipState = useClip(clip)
   const real = !!clip
@@ -93,6 +96,7 @@ export default function LivePage() {
   const [led] = useState(() => new LedController(() => positiveMessages(BOARD_ID, null, false)))
   const ledMsg = useSyncExternalStore(led.subscribe, led.getSnapshot, led.getSnapshot)
   const policyRef = useRef(policy)
+  const [plate, setPlate] = useState<{ source: string; read: PlateRead } | null>(null)
 
   useEffect(() => {
     policyRef.current = policy
@@ -194,8 +198,17 @@ export default function LivePage() {
       rememberMoment(ev.id, sim.agents, e.agentId, sim.t)
       boardEvent(ev, e.plate?.text ?? null)
     })
+    let next = 0
+    const offRead = sim.onRead((a) => {
+      if (!demo || !a.plate || sim.t < next) return
+      const { check, event } = demo.publishPlateRead({ agent: a, cameraId: SIM_CAMERA_ID })
+      next = sim.t + (event ? 10 : 4) // expired papers stay on the card a little longer
+      if (event) rememberMoment(event.id, sim.agents, a.id, sim.t)
+      setPlate({ source: 'simulation', read: { plate: plateForBoard(a.plate.text, a.plate.masked, 'partial') ?? a.plate.masked, check, event } })
+    })
     return () => {
       off()
+      offRead()
       demo?.setSimulationCamera(null)
     }
   }, [sim, real, boardEvent])
@@ -207,6 +220,16 @@ export default function LivePage() {
       if (ev) boardEvent(ev, null)
     },
     [boardEvent],
+  )
+
+  // Our own test video: the engine read the plate, so its papers can be checked.
+  const onClipPlate = useCallback(
+    (p: ClipPlate) => {
+      if (!demo || !clip) return
+      const { check, event } = demo.publishPlateRead({ plate: p, cameraId: clip.cameraId, folder: clipUrl(clip, '') })
+      setPlate({ source: clip.key, read: { plate: p.text, check, event, picture: clipUrl(clip, p.plate_picture) } })
+    },
+    [clip],
   )
 
   // Live mode: the server decides what the board shows.
@@ -277,7 +300,7 @@ export default function LivePage() {
             {!clip ? (
               <VideoOverlayPlayer sim={sim} paused={paused} led={boardContent} cameraName={camName} speedLimitKmh={speedLimit} />
             ) : clipState.status === 'ready' ? (
-              <ClipView key={clip.key} clip={clip} file={clipState.file} paused={paused} onPaused={setPaused} onEvent={onClipEvent} />
+              <ClipView key={clip.key} clip={clip} file={clipState.file} paused={paused} onPaused={setPaused} onEvent={onClipEvent} onPlate={onClipPlate} />
             ) : clipState.status !== 'loading' ? (
               <ClipMissing clip={clip} />
             ) : (
@@ -291,7 +314,7 @@ export default function LivePage() {
               className="max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5"
               value={source}
               onChange={(v) => setParams({ source: v }, { replace: true })}
-              options={[...CLIPS.map((c) => ({ value: c.key, label: c.name })), { value: 'simulation', label: 'Simulation' }]}
+              options={[...clips.map((c) => ({ value: c.key, label: c.name })), { value: 'simulation', label: 'Simulation' }]}
             />
             <Button variant="secondary" size="md" icon={paused ? Play : Pause} onClick={() => setPaused((p) => !p)}>
               {paused ? 'Play' : 'Pause'}
@@ -319,7 +342,8 @@ export default function LivePage() {
           </div>
           <Legend />
 
-          <div className="grid items-center gap-x-6 gap-y-3 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid items-start gap-x-5 gap-y-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="min-w-0 space-y-3">
             <LedPanel content={boardContent} />
             <section aria-labelledby="board-now" className="text-[14px] leading-snug text-fg-2">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -351,6 +375,11 @@ export default function LivePage() {
                 Open the board in its own window <ExternalLink aria-hidden className="size-3.5" />
               </a>
             </section>
+            </div>
+            <PlateCheck
+              read={plate?.source === source ? plate.read : null}
+              hint={real && !clip.own ? 'Plates in this public video are blurred, so no papers are checked. Choose Simulation to see it work.' : 'The next vehicle that comes close is read here.'}
+            />
           </div>
         </div>
 

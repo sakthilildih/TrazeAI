@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { EyeOff } from 'lucide-react'
-import type { ClipEvent, DetectedObject, DetectionFrame, DetectionsFile } from '../../api/types'
+import type { ClipEvent, ClipPlate, DetectedObject, DetectionFrame, DetectionsFile } from '../../api/types'
 import { clipUrl, type Clip } from '../../lib/clips'
 import { isSure } from '../../lib/boardPolicy'
 import { EVENT_LABEL } from '../../lib/format'
@@ -54,6 +54,7 @@ export function ClipView({
   file,
   paused,
   onEvent,
+  onPlate,
   onPaused,
 }: {
   clip: Clip
@@ -61,6 +62,8 @@ export function ClipView({
   paused: boolean
   /** A violation has just been decided in the video. Comes again each time the clip repeats. */
   onEvent: (e: ClipEvent) => void
+  /** A number plate has just been read (our own videos only). */
+  onPlate?: (p: ClipPlate) => void
   onPaused: (paused: boolean) => void
 }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -69,12 +72,14 @@ export function ClipView({
   const done = useRef<HTMLSpanElement>(null)
   const time = useRef<HTMLSpanElement>(null)
   const report = useRef(onEvent)
+  const readPlate = useRef(onPlate)
   const { width, height, duration_s: length } = file.source
   const marks = (file.events ?? []).filter(isSure)
 
   useEffect(() => {
     report.current = onEvent
-  }, [onEvent])
+    readPlate.current = onPlate
+  }, [onEvent, onPlate])
 
   useEffect(() => {
     const v = video.current
@@ -108,7 +113,10 @@ export function ClipView({
       if (done.current) done.current.style.width = part
       if (time.current) time.current.textContent = `${clock(t)} / ${clock(length)}`
       if (slider.current) slider.current.value = String(t)
-      if (!v.paused && !v.seeking) for (const e of file.events ?? []) if (e.t > last && e.t <= t) report.current(e)
+      if (!v.paused && !v.seeking) {
+        for (const e of file.events ?? []) if (e.t > last && e.t <= t) report.current(e)
+        for (const p of file.plates ?? []) if (p.t > last && p.t <= t) readPlate.current?.(p)
+      }
       last = t
     }
     // a jump on the timeline, or the start of the next round, must not report everything in between

@@ -44,6 +44,11 @@ export const router = createBrowserRouter([
         handle: h('Insurance and FC', 'Insurance, fitness and pollution certificate, from the number plate'),
       },
       {
+        path: 'hardware',
+        lazy: page(() => import('./pages/HardwarePage')),
+        handle: h('Hardware', 'What is on the pole, and how it is wired'),
+      },
+      {
         path: 'accuracy',
         lazy: page(() => import('./pages/AccuracyPage')),
         handle: h('Accuracy', 'What we tested, how often it was right, and where it fails'),

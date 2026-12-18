@@ -1,5 +1,6 @@
 import type { TrazeEvent } from '../api/types'
-import { DOC_LABEL, EVENT_LABEL, SEAT_LABEL, SEVERITY_LABEL } from './format'
+import { docLabel, needsFitness } from './documents'
+import { EVENT_LABEL, SEAT_LABEL, SEVERITY_LABEL } from './format'
 
 /** One-line headline for an event, in plain words. */
 export function eventHeadline(e: TrazeEvent): string {
@@ -21,7 +22,7 @@ export function eventHeadline(e: TrazeEvent): string {
     case 'crash':
       return 'Possible crash'
     case 'document_expired':
-      return `Expired: ${e.details.expired.map((k) => DOC_LABEL[k].toLowerCase()).join(', ') || 'document'}`
+      return `${e.details.expired.map((k) => (k === 'registration_fitness' && needsFitness(e.vehicle?.cls ?? 'two_wheeler') ? 'FC' : docLabel(k, e.vehicle?.cls ?? 'two_wheeler'))).join(' and ') || 'Papers'} expired`
     default:
       return EVENT_LABEL[(e as TrazeEvent).type]
   }

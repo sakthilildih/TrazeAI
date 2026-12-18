@@ -10,6 +10,7 @@ import type {
   BoardPolicy,
   Camera,
   ClipEvent,
+  ClipPlate,
   CrashEvent,
   CrashReport,
   DocumentCheck,
@@ -26,10 +27,11 @@ import { createRng, type Rng } from '../../lib/rng'
 import { osrmRoute } from '../../lib/geo'
 import { DISPATCH_LABEL, toIsoIst } from '../../lib/format'
 import { defaultBoardPolicy, RESPONSE_ORDER } from '../../lib/boardPolicy'
-import type { SimEvent } from '../../sim/simulation'
+import { fineTotal, FINED_PAPERS, finesFor } from '../../lib/fines'
+import type { Agent, SimEvent } from '../../sim/simulation'
 import { CLIP_CAMERAS, CLIPS, CRASH_CREDIT, clipUrl, loadClip, loadCrashPictures } from '../../lib/clips'
 import { CAM01_TODAY_BASELINE, DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
-import { crashEvent, exampleVehicle, eventFromClip, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
+import { checkFromPapers, crashEvent, documentEvent, exampleVehicle, eventFromClip, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
 import { ambulancesNear, hospitalsNear } from './roads'
 import { ACCURACY } from '../../content/accuracy'
 import { generateHistory } from './generators'
@@ -38,11 +40,16 @@ const clone = <T,>(v: T): T => structuredClone(v)
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const latency = () => delay(90 + Math.random() * 160)
 
+/** A plate from the simulation, or one from our own test video. */
+export type PlateRead = { agent: Agent; cameraId: string } | { plate: ClipPlate; cameraId: string; folder: string }
+
 export interface MockDemoControls {
   /** Stores a simulation event as a real-looking contract event and broadcasts it. */
   publishSimEvent(e: SimEvent, cameraId: string): TrazeEvent
   /** A violation in a real clip is on screen right now. It is in the queue already; this puts it on top again. */
   publishClipEvent(e: ClipEvent): TrazeEvent | null
+  /** The camera read a number plate: its papers are checked, and an expired one becomes a case for an officer. */
+  publishPlateRead(read: PlateRead): { check: DocumentCheck; event: TrazeEvent | null }
   /** While a simulation drives a camera, the random stream leaves that camera alone. 'all' stops it. */
   setSimulationCamera(cameraId: string | null): void
   /** Creates a crash alert directly (used when the Live simulation is not on screen). */
@@ -236,7 +243,7 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
             actor,
             role: 'system',
             action: 'echallan',
-            note: 'e-challan. Simulated: nothing was issued.',
+            note: `${fineTotal(finesFor(e)) ?? 'Fine'}, ${finesFor(e).map((f) => `section ${f.section}`).join(' and ')}. Simulated: nothing was sent.`,
           })
       }
       updated(e)
@@ -482,6 +489,38 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
         if (event.review.status === 'pending' || event.review.status === 'not_required') event.ts = toIsoIst(Date.now())
         stream.emit({ kind: 'event.created', data: clone(event) })
         return clone(event)
+      },
+      publishPlateRead(read) {
+        const now = Date.now()
+        const clip = 'plate' in read ? read.plate : null
+        const agent = 'agent' in read ? read.agent : null
+        const text = clip?.text ?? agent?.plate?.text ?? ''
+        const check = clip ? checkFromPapers(clip, now) : simulatedVahan(text, agent!.kind as DocumentCheck['vehicle_cls'], now)
+        const expired = check.documents.filter((d) => d.status === 'expired' && FINED_PAPERS.includes(d.kind)).map((d) => d.kind)
+        if (!expired.length) return { check, event: null }
+        const id = clip?.id ?? newId('evt')
+        const known = events.get(id)
+        if (known) {
+          stream.emit({ kind: 'event.created', data: clone(known) })
+          return { check, event: clone(known) }
+        }
+        const folder = 'folder' in read ? read.folder : ''
+        const event = documentEvent({
+          id,
+          cameraId: read.cameraId,
+          check,
+          expired,
+          trackId: clip?.track_id ?? agent!.id,
+          confidence: clip?.confidence ?? agent!.conf,
+          votes: clip?.votes ?? { frames: 12, agreeing: 11 },
+          evidence: clip
+            ? { snapshot_url: folder + clip.picture, close_up_url: folder + clip.close_up, board_url: null, subject_box: clip.box, clip_url: null, plate_crop_url: folder + clip.plate_picture, blurred: true }
+            : undefined,
+          nowMs: now,
+        })
+        store(event, text)
+        stream.emit({ kind: 'event.created', data: clone(event) })
+        return { check, event: clone(event) }
       },
       setSimulationCamera(cameraId) {
         stream.simulationCamera = cameraId

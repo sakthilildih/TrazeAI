@@ -6,6 +6,7 @@ import { Button, PlateText, ProvenanceBadge, StatusPill } from '../components/ui
 import { LEGAL_BASIS } from '../content/project'
 import { cx } from '../lib/cx'
 import { docLabel, docSays, needsFitness } from '../lib/documents'
+import { fineTotal, paperFine } from '../lib/fines'
 import { VEHICLE_LABEL } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { DOC_TONE } from '../lib/tones'
@@ -50,6 +51,7 @@ function CheckPlate() {
   const result = useAsync(`doc-${asked}`, () => api.lookupDocuments(asked))
   const check = result.loading || result.error ? undefined : result.data
   const expired = check?.documents.filter((d) => d.status === 'expired') ?? []
+  const fine = check ? fineTotal(expired.flatMap((d) => paperFine(d.kind, check.vehicle_cls) ?? [])) : null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -128,7 +130,9 @@ function CheckPlate() {
                 <dt className="text-[13.5px] text-fg-2">What happens next</dt>
                 <dd className="mt-0.5 font-[600]">
                   {expired.length
-                    ? `The case waits for an officer. If they agree, the owner gets a message to renew.`
+                    ? fine
+                      ? `A fine of ${fine} waits for an officer. Nothing is sent before they say yes.`
+                      : `The owner gets a message to renew.`
                     : 'Nothing. All papers are in order.'}
                 </dd>
               </div>

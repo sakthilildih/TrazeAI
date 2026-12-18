@@ -5,6 +5,7 @@
 import type {
   AuditEntry,
   ClipEvent,
+  ClipPlate,
   CrashEvent,
   CrashSignal,
   CrashSignalKind,
@@ -73,12 +74,11 @@ export function simulatedVahan(plateText: string, cls: VehicleClass, now: number
     const status: DocStatus = expired ? 'expired' : offset < 30 ? 'expiring' : 'valid'
     return { kind, valid_until: isoDate(until), status }
   })
-  const masked = plateText.replace(/^(TN \d\d) .*/, '$1 •• ••••')
   return {
     source: 'simulated_vahan',
     simulated: true,
     checked_at: toIsoIst(now),
-    plate_masked: masked,
+    plate_masked: maskPlate(plateText),
     vehicle_cls: cls,
     documents,
   }
@@ -95,6 +95,19 @@ export function exampleVehicle(plateText: string, now: number): DocumentCheck | 
   })
   return { ...simulatedVahan(plateText, v.cls, now), documents }
 }
+
+/** The papers of a vehicle in one of our own test videos, from the made-up register of the engine. */
+export function checkFromPapers(p: ClipPlate, now: number): DocumentCheck {
+  const documents = (['insurance', 'registration_fitness', 'puc'] as DocumentKind[]).map((kind) => {
+    const until = p.papers[kind]
+    const left = (Date.parse(until) - now) / DAY
+    return { kind, valid_until: until, status: (left < 0 ? 'expired' : left < 30 ? 'expiring' : 'valid') as DocStatus }
+  })
+  return { source: 'simulated_vahan', simulated: true, checked_at: toIsoIst(now), plate_masked: maskPlate(p.text), vehicle_cls: p.cls, documents }
+}
+
+/** "TN 74 AB 3597" -> "TN 74 •• ••••" */
+export const maskPlate = (text: string) => text.replace(/^([A-Z]{2} \d\d) .*/, '$1 •• ••••')
 
 /* ------------------------------------------------------------ events */
 
@@ -243,6 +256,39 @@ export function eventFromClip(e: ClipEvent, cameraId: string, folder: string, cr
     type: e.type,
     details: e.details,
   } as TrazeEvent
+}
+
+/** A plate was read and its insurance, FC or registration has run out: a case for an officer. */
+export function documentEvent(o: {
+  id: string
+  cameraId: string
+  check: DocumentCheck
+  expired: DocumentKind[]
+  trackId: number
+  confidence: number
+  votes: { frames: number; agreeing: number }
+  evidence?: TrazeEvent['evidence']
+  nowMs: number
+}): TrazeEvent {
+  const ts = toIsoIst(o.nowMs)
+  return {
+    id: o.id,
+    camera_id: o.cameraId,
+    ts,
+    confidence: Math.round(o.confidence * 100) / 100,
+    track_id: o.trackId,
+    vehicle: {
+      cls: o.check.vehicle_cls,
+      plate: { masked: o.check.plate_masked, read_confidence: Math.round(o.confidence * 100) / 100, frames_voted: o.votes.agreeing },
+    },
+    evidence: o.evidence ?? evidence(o.id, true),
+    review: { status: 'pending' },
+    votes: o.votes,
+    documents: o.check,
+    audit: [createdAudit(o.id, ts)],
+    type: 'document_expired',
+    details: { simulated: true, expired: o.expired },
+  }
 }
 
 /** Converts a simulation event (Live page, Demo Camera 01) into a contract event. */

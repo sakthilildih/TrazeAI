@@ -6,6 +6,7 @@ import { useNow } from '../../lib/hooks'
 import { isSure } from '../../lib/boardPolicy'
 import { relTime } from '../../lib/format'
 import { eventHeadline, eventStatus } from '../../lib/eventText'
+import { fineTotal, finesFor } from '../../lib/fines'
 import { cx } from '../../lib/cx'
 import type { Tone } from '../../lib/tones'
 import { PlateText, Segmented } from '../ui/primitives'
@@ -46,6 +47,7 @@ export function EventRow({
   const now = useNow()
   const cameras = useCameras()
   const status = eventStatus(event)
+  const fine = fineTotal(finesFor(event))
   return (
     <li className={cx('border-b border-line last:border-0', fresh && 'animate-flash')}>
       <button
@@ -67,7 +69,10 @@ export function EventRow({
           <span className="mt-1 flex items-center gap-2 text-[13.5px] text-fg-2">
             {event.vehicle?.plate ? <PlateText className="!text-[12px]">{event.vehicle.plate.masked}</PlateText> : null}
             {showCamera ? <span className="truncate">{cameraName(event.camera_id, cameras).replace('Demo Camera', 'Cam')}</span> : null}
-            <span className={cx('ml-auto shrink-0 text-[13px] font-[650]', STATUS_TEXT[status.tone])}>{status.label}</span>
+            <span className="ml-auto flex shrink-0 items-center gap-2 text-[13px] font-[650]">
+              {fine && event.review.status !== 'rejected' ? <span className="tabular text-asphalt">{fine}</span> : null}
+              <span className={STATUS_TEXT[status.tone]}>{status.label}</span>
+            </span>
           </span>
         </span>
       </button>

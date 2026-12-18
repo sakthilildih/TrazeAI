@@ -70,6 +70,8 @@ export interface Agent {
   wrongDistance: number
   laneCooldown: number
   counted: boolean
+  /** The camera has read its number plate. */
+  read: boolean
   state: 'moving' | 'crashing' | 'down' | 'standing'
   /** Moved by the page, not by the simulation (the rider on the front page). */
   guest?: boolean
@@ -179,6 +181,7 @@ export class Simulation {
   private scriptT0 = 0
   private script: { at: number; run: () => void; done: boolean }[] = []
   private listeners = new Set<(e: SimEvent) => void>()
+  private readers = new Set<(a: Agent) => void>()
   private muted = false
   private crashT0 = 0
   private crashEmitted = false
@@ -221,6 +224,12 @@ export class Simulation {
   on(fn: (e: SimEvent) => void): () => void {
     this.listeners.add(fn)
     return () => this.listeners.delete(fn)
+  }
+
+  /** Called when a vehicle is close to the camera and whole in the picture, so its plate can be read. */
+  onRead(fn: (a: Agent) => void): () => void {
+    this.readers.add(fn)
+    return () => this.readers.delete(fn)
   }
 
   get compliancePct(): number | null {
@@ -299,6 +308,7 @@ export class Simulation {
       wrongDistance: 0,
       laneCooldown: this.rng.range(0.5, 2),
       counted: false,
+      read: false,
       state: 'moving',
       ...init,
     }
@@ -683,6 +693,10 @@ export class Simulation {
     for (const a of this.agents) {
       if (a.kind === 'person' || a.guest) continue
       const inZone = a.y > 8.5 && a.y < 75
+      if (a.plate && !a.read && a.state === 'moving' && a.y > 16 && a.y < 23) {
+        a.read = true
+        this.readers.forEach((fn) => fn(a))
+      }
       // Speed: ground displacement, median-smoothed (PRD F3).
       if (a.y > 8 && a.y < 90 && a.state === 'moving') {
         a.speedSamples.push(a.speed * 3.6 + this.rng.normal(0, 0.9))

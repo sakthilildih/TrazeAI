@@ -16,7 +16,7 @@ export function defaultBoardPolicy(boardId: string, at = '1970-01-01T05:30:00+05
     min_confidence: SURE,
     display_seconds: 5,
     queue_limit: 3,
-    response_mode: 'board_only',
+    response_mode: 'board_sms_echallan',
     escalate_repeat_offenders: false,
     updated_at: at,
     updated_by: 'Default policy',
@@ -38,7 +38,7 @@ export const PHOTO_LABEL: Record<PhotoDisplay, string> = {
 export const RESPONSE_LABEL: Record<ResponseMode, string> = {
   board_only: 'Board warning only',
   board_sms: 'Board + SMS warning to the registered owner',
-  board_sms_echallan: 'Board + SMS + e-challan',
+  board_sms_echallan: 'Board + SMS + fine (e-challan)',
 }
 
 export const RESPONSE_ORDER: ResponseMode[] = ['board_only', 'board_sms', 'board_sms_echallan']

@@ -235,6 +235,12 @@
     box-shadow: 0 0 0 10px transparent;
   }
 }
+/* Dots that run along a cable in the wiring drawing. */
+@keyframes wire-flow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
 @keyframes blink {
   50% {
     opacity: 0.35;
@@ -259,6 +265,12 @@
 }
 .animate-pulse-ring {
   animation: pulse-ring 1600ms ease-out infinite;
+}
+.wire-flow {
+  animation: wire-flow 620ms linear infinite;
+}
+.wire-back {
+  animation-direction: reverse;
 }
 .animate-blink {
   animation: blink 1.6s steps(2, end) infinite;

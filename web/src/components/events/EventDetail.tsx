@@ -36,6 +36,7 @@ import { Button, ExperimentalBadge, Kbd, PlateText, ProvenanceBadge, StatusPill 
 import { Dialog } from '../ui/Dialog'
 import { EventIcon } from '../ui/EventIcon'
 import { EvidenceFrame } from './EvidenceFrame'
+import { FineBox } from './FineBox'
 import { DocumentStatusList } from './DocumentStatusList'
 
 const REVEAL_REASONS = [
@@ -159,7 +160,7 @@ const AUDIT_TEXT: Record<AuditAction, string> = {
   board_displayed: 'Shown on the LED board',
   board_retracted: 'Board display retracted',
   sms_warning: 'SMS warning (simulated)',
-  echallan: 'e-challan (simulated)',
+  echallan: 'Fine sent (simulated)',
 }
 
 export function AuditTrail({ entries }: { entries: AuditEntry[] }) {
@@ -431,6 +432,7 @@ export function EventDetail({
           <Facts rows={detailRows(event, camName)} />
         </section>
         <div className="space-y-5">
+          <FineBox event={event} />
           {event.documents ? (
             <section aria-label="Vehicle documents" className="hatch-sim rounded-[10px] border border-sim/40 p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
