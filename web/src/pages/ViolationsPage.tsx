@@ -1,71 +1,19 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Inbox } from 'lucide-react'
-import { REVIEWABLE_TYPES, type EventType, type ReviewStatus, type TrazeEvent } from '../api/types'
+import { REVIEWABLE_TYPES, type EventType, type ReviewStatus } from '../api/types'
 import { useEventsState } from '../store/events'
-import { cameraName, useCameras } from '../store/cameras'
-import { useNow } from '../lib/hooks'
-import { EVENT_LABEL, relTime } from '../lib/format'
-import { eventHeadline, eventStatus } from '../lib/eventText'
-import { cx } from '../lib/cx'
+import { useCameras } from '../store/cameras'
+import { EVENT_LABEL } from '../lib/format'
 import { EventDetail } from '../components/events/EventDetail'
-import { EventIcon } from '../components/ui/EventIcon'
-import { Kbd, PlateText, Segmented, SelectField, StatusPill } from '../components/ui/primitives'
+import { EventRow } from '../components/events/EventFeed'
+import { Kbd, Segmented, SelectField } from '../components/ui/primitives'
 
 type StatusFilter = 'pending' | 'approved' | 'rejected' | 'all'
-
-function QueueRow({
-  event,
-  selected,
-  onSelect,
-  now,
-  camName,
-}: {
-  event: TrazeEvent
-  selected: boolean
-  onSelect: () => void
-  now: number
-  camName: string
-}) {
-  const status = eventStatus(event)
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-current={selected ? 'true' : undefined}
-        data-event-id={event.id}
-        className={cx(
-          'relative flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left transition-colors',
-          selected ? 'bg-ink-3' : 'hover:bg-ink-2',
-        )}
-      >
-        {selected ? <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r bg-info" /> : null}
-        <EventIcon type={event.type} size="sm" />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[14.5px] font-semibold text-fg">{eventHeadline(event)}</span>
-            <span className="tabular shrink-0 text-[12.5px] text-fg-3">{relTime(event.ts, now)}</span>
-          </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-fg-2">
-            <span>{camName}</span>
-            {event.vehicle?.plate ? <PlateText className="!px-1 !py-0 text-[11.5px]">{event.vehicle.plate.masked}</PlateText> : null}
-          </span>
-          <span className="mt-1.5 flex items-center gap-2">
-            <StatusPill tone={status.tone} className="!py-0 text-[11.5px]">
-              {status.label}
-            </StatusPill>
-            <span className="tabular text-[12px] text-fg-3">confidence {event.confidence.toFixed(2)}</span>
-          </span>
-        </span>
-      </button>
-    </li>
-  )
-}
 
 export default function ViolationsPage() {
   const { events, status: loadStatus } = useEventsState()
   const cameras = useCameras()
-  const now = useNow()
+  const detail = useRef<HTMLElement>(null)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending')
   const [typeFilter, setTypeFilter] = useState<'all' | EventType>('all')
   const [cameraFilter, setCameraFilter] = useState<string>('all')
@@ -127,10 +75,11 @@ export default function ViolationsPage() {
   ]
 
   return (
-    <div className="flex h-[calc(100vh-96px)] min-h-[620px] flex-col gap-4">
+    <div className="flex flex-col lg:h-[calc(100vh-121px)] lg:min-h-[620px] gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Segmented<StatusFilter>
           label="Review status"
+          className="max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5"
           value={statusFilter}
           onChange={(v) => {
             setStatusFilter(v)
@@ -147,13 +96,13 @@ export default function ViolationsPage() {
         <SelectField label="Camera" hideLabel value={cameraFilter} onChange={setCameraFilter} options={camOptions} />
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-5 min-[1600px]:grid-cols-[400px_minmax(0,1fr)]">
-        <section aria-label="Review queue" className="panel flex min-h-0 flex-col">
+      <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[360px_minmax(0,1fr)] min-[1600px]:grid-cols-[400px_minmax(0,1fr)]">
+        <section aria-label="Review queue" className="panel flex min-h-0 min-w-0 flex-col max-lg:max-h-[46vh]">
           <p className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 text-[13px] text-fg-2">
             <span>
               {list.length} {statusFilter === 'all' ? 'violations' : statusFilter === 'pending' ? 'waiting for review' : statusFilter}, newest first
             </span>
-            <span className="flex shrink-0 items-center gap-1 text-fg-3">
+            <span className="flex shrink-0 items-center gap-1 text-fg-3 max-lg:hidden">
               <Kbd>J</Kbd>
               <Kbd>K</Kbd>
               <span className="ml-0.5">to move</span>
@@ -162,19 +111,22 @@ export default function ViolationsPage() {
           <ol className="min-h-0 flex-1 overflow-y-auto">
             {loadStatus === 'loading' && list.length === 0 ? <li className="px-4 py-6 text-[14px] text-fg-2">Loading the queue…</li> : null}
             {list.map((e, i) => (
-              <QueueRow
+              <EventRow
                 key={e.id}
                 event={e}
                 selected={e.id === current?.id}
-                onSelect={() => setSel({ id: e.id, index: i })}
-                now={now}
-                camName={cameraName(e.camera_id, cameras)}
+                showCamera
+                onOpen={() => {
+                  setSel({ id: e.id, index: i })
+                  // on a small screen the detail is below the list
+                  if (window.matchMedia('(max-width: 1023px)').matches) detail.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                }}
               />
             ))}
           </ol>
         </section>
 
-        <section aria-label="Selected violation" className="panel min-h-0 overflow-y-auto p-6">
+        <section ref={detail} aria-label="Selected violation" className="panel min-h-0 min-w-0 scroll-mt-24 p-4 sm:p-6 lg:overflow-y-auto">
           {current ? (
             <EventDetail key={current.id} event={current} showShortcuts />
           ) : (

@@ -80,7 +80,7 @@ export function RevealDialog({
         <div className="space-y-1.5">
           {REVEAL_REASONS.map((r) => (
             <label key={r} className="flex cursor-pointer items-center gap-3 rounded-md border border-line px-3 py-2.5 text-[14.5px] has-[:checked]:border-warning/60 has-[:checked]:bg-warning/8">
-              <input type="radio" name="reveal-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-[#f7b23b]" />
+              <input type="radio" name="reveal-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-asphalt" />
               {r}
             </label>
           ))}
@@ -122,7 +122,7 @@ export function RejectDialog({
         <div className="space-y-1.5">
           {REJECT_REASONS.map((r) => (
             <label key={r} className="flex cursor-pointer items-center gap-3 rounded-md border border-line px-3 py-2.5 text-[14.5px] has-[:checked]:border-info/60 has-[:checked]:bg-info/8">
-              <input type="radio" name="reject-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-[#5da9ff]" />
+              <input type="radio" name="reject-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-asphalt" />
               {r}
             </label>
           ))}
@@ -280,10 +280,13 @@ export function EventDetail({
   event,
   onDecided,
   showShortcuts,
+  inDialog,
 }: {
   event: TrazeEvent
   onDecided?: () => void
   showShortcuts?: boolean
+  /** Leaves room for the dialog's close button. */
+  inDialog?: boolean
 }) {
   const { revealed } = useEventsState()
   const cameras = useCameras()
@@ -324,8 +327,8 @@ export function EventDetail({
   }, [showShortcuts, isRevealed, publicSample, reviewable, pending, event.id, onDecided])
 
   return (
-    <article aria-labelledby={`ev-${event.id}`} className="space-y-5">
-      <header className="flex items-start gap-3.5">
+    <article aria-labelledby={`ev-${event.id}`} className="@container space-y-5">
+      <header className={cx('flex items-start gap-3.5 @max-lg:flex-wrap', inDialog && 'pr-12')}>
         <EventIcon type={event.type} size="lg" />
         <div className="min-w-0 flex-1">
           <h2 id={`ev-${event.id}`} className="font-display text-[24px] leading-tight font-[650]">
@@ -339,18 +342,20 @@ export function EventDetail({
             {event.type === 'document_expired' ? <ProvenanceBadge kind="simulated" size="sm" /> : null}
           </p>
         </div>
-        <StatusPill tone={status.tone}>{status.label}</StatusPill>
+        <div className="shrink-0 @max-lg:basis-full">
+          <StatusPill tone={status.tone}>{status.label}</StatusPill>
+        </div>
       </header>
 
       <EvidenceFrame event={event} revealed={isRevealed} plateText={reveal?.plate ?? null} cameraName={camName}>
-        <div className="absolute top-9 right-3">
+        <div className="absolute right-2 bottom-2">
           {isRevealed ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning px-2.5 py-1 text-[12.5px] font-bold text-ink-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-2.5 py-1 text-[12.5px] font-bold text-asphalt">
               <Eye aria-hidden className="size-3.5" />
               Revealed, blurs in <span className="tabular">{secondsLeft} s</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[12.5px] font-semibold text-fg">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[12.5px] font-semibold text-white">
               <EyeOff aria-hidden className="size-3.5" />
               Plate and faces blurred
             </span>
@@ -420,7 +425,7 @@ export function EventDetail({
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 @2xl:grid-cols-2">
         <section aria-label="Details" className="rounded-[10px] border border-line bg-ink-1 p-4">
           <h3 className="panel-title mb-3">Details</h3>
           <Facts rows={detailRows(event, camName)} />

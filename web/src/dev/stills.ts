@@ -7,14 +7,14 @@
  */
 import { blurHeads } from '../components/street/blur'
 import { boardFor, HeroDirector } from '../components/street/heroDirector'
+import { boardPhoto, CALM, fill, headsOf, moment, type Bike } from '../components/street/scenes'
 import type { LedContent } from '../components/led/matrix'
-import { BOARD, project, SIM_CAMERA, type CameraModel } from '../lib/scene'
+import { project, SIM_CAMERA, type CameraModel } from '../lib/scene'
 import { Cast, LEADS, LEAD_HELMETS, personOf } from '../scene3d/cast'
-import { hexToLinear, lookAt, place, type M4, type V3 } from '../scene3d/math'
-import { HEAD_Y, HEAD_Z } from '../scene3d/models'
+import { hexToLinear, type M4, type V3 } from '../scene3d/math'
 import { DAYLIGHT, POSTER, StreetRenderer, type Look } from '../scene3d/renderer'
 import { drawOverlay } from '../sim/render'
-import { Simulation, type Agent } from '../sim/simulation'
+import type { Simulation } from '../sim/simulation'
 
 /** Low sun, for the picture of the crash response. */
 const EVENING: Look = {
@@ -38,24 +38,6 @@ const gl = document.querySelector<HTMLCanvasElement>('#gl')!
 const r = new StreetRenderer(gl)
 const cast = new Cast()
 
-interface Bike {
-  x: number
-  y: number
-  helmets: boolean[]
-  speed?: number
-}
-
-/** A quiet moment on the street with one chosen bike in it. */
-function moment(bike: Bike, seed = 19, warmup = 26) {
-  const sim = new Simulation({ seed, warmup, entryY: -86, exitY: -86, closedLanes: [0], polite: true })
-  const rider = sim.addGuest(bike.x, bike.y)
-  const seats = ['rider', 'pillion1', 'pillion2'] as const
-  rider.riders = bike.helmets.map((helmet, i) => ({ seat: seats[i], helmet, helmetColor: '#fff', votesHelmet: helmet ? 12 : 0, votesNone: helmet ? 0 : 12, decided: helmet ? 'helmet' : 'no_helmet' }))
-  rider.flags = new Set(bike.helmets.length > 2 ? ['triple_riding'] : bike.helmets.includes(false) ? ['no_helmet'] : ['compliant'])
-  rider.measuredKmh = bike.speed ?? null
-  return { sim, rider }
-}
-
 const SIZE = { car: [4.2, 1.76, 1.5], three_wheeler: [2.7, 1.4, 1.75], bus: [11, 2.55, 3.2], two_wheeler: [1.9, 0.72, 1.05] } as const
 
 /** Clears the road near the camera and puts chosen traffic on it. */
@@ -75,19 +57,6 @@ function stage(sim: Simulation, others: { kind: keyof typeof SIZE; x: number; y:
     Object.assign(a, { id: w.id, x: w.x, y: w.y, heading: w.heading })
     if (!w.waiting && a.ped) a.ped.phase = 'crossing'
   }
-}
-
-function fill(sim: Simulation, rider: Agent | null, bike?: Bike): M4 | null {
-  cast.clear()
-  for (const a of sim.agents) if (!a.guest) cast.agent(a, 3)
-  cast.cricket(3)
-  if (!rider || !bike) return null
-  cast.contact(rider.x, rider.y, 0, 0.9, 2, 0.62)
-  cast.bike(rider.x, rider.y, 0, {
-    paint: ['#0b57c4', '#f7f8f9'],
-    seats: bike.helmets.map((h, i) => ({ person: LEADS[i], helmet: h ? 1 : 0, helmetColour: LEAD_HELMETS[i], on: 1 })),
-  })
-  return place(rider.x, rider.y, 0, 0)
 }
 
 function shoot(w: number, h: number, cam: CameraModel, focus: V3, reach: number, plateAt: M4 | null, look: Look = DAYLIGHT) {
@@ -123,25 +92,8 @@ function boxes(out: HTMLCanvasElement, sim: Simulation, cam: CameraModel, k: num
   g.restore()
 }
 
-const headsOf = (cam: CameraModel, x: number, y: number, n: number) => [0, 1, 2].slice(0, n).map((i) => project(cam, x, y + HEAD_Y[i], HEAD_Z[i]))
-
 function setBoard(m: LedContent) {
   r.setLed(m, 0, true)
-}
-const CALM: LedContent = { lines: ['HELMET ON', 'RIDE SAFE'], tone: 'green', kind: 'nudge' }
-
-/** The rider's photo from the camera on the board's pole. */
-function boardPhoto(size: number, helmets: boolean[], blurred = true, wide = 1) {
-  const bike = { x: -5.85, y: 13.1, helmets }
-  const { sim, rider } = moment(bike)
-  for (const a of sim.agents) if (!a.guest && Math.abs(a.y - 13) < 7 && a.x < 0) a.y += 60
-  const plateAt = fill(sim, rider, bike)
-  const n = helmets.length
-  const w = Math.round(size * wide)
-  const cam = lookAt([-8.2, BOARD.y - 1.2, 3.4], [-5.85, 13.1 - (n - 1) * 0.14, 1.16], (980 - n * 40) * (size / 184), w / 2, size / 2)
-  const out = shoot(w, size, cam, [-5.85, 13, 0], 8, plateAt)
-  if (blurred) blurHeads(out, headsOf(cam, -5.85, 13.1, n), cam.focal)
-  return out
 }
 
 const PILLION: Bike = { x: -4.9, y: 23.4, helmets: [true, false], speed: 34 }
@@ -161,7 +113,7 @@ function steps() {
     ],
     [{ x: -8.5, y: 17.6, heading: 1.5, id: 52, waiting: true }],
   )
-  return { ...m, plateAt: fill(m.sim, m.rider, PILLION) }
+  return { ...m, plateAt: fill(cast, m.sim, m.rider, PILLION) }
 }
 const wide = crop(W, H, 800, 600, 1.42)
 /** Closer on the bike; `down` is where it sits in the picture, from the top. */
@@ -197,7 +149,7 @@ const PICTURES: Record<string, () => HTMLCanvasElement> = {
     setBoard(boardFor({ helmet: true, people: 1, speed: 40 }))
     const bike = { x: -5.85, y: 13.1, helmets: [true] }
     const { sim, rider } = moment(bike)
-    const plateAt = fill(sim, rider, bike)
+    const plateAt = fill(cast, sim, rider, bike)
     const s = 1920 / 1440
     return shoot(1920, 1200, { x: -6.9, y: 6.6, z: 1.68, yawDeg: 0, pitchDeg: 0, focal: 1050 * s, cx: 1920 * 0.62, cy: 1200 * 0.645 }, [-2, 26, 0], 28, plateAt, POSTER)
   },
@@ -225,16 +177,16 @@ const PICTURES: Record<string, () => HTMLCanvasElement> = {
     return out
   },
   'step-board': () => {
-    setBoard({ ...boardFor({ helmet: false, people: 1, speed: 40 }), photo: boardPhoto(184, [true, false]) })
+    setBoard({ ...boardFor({ helmet: false, people: 1, speed: 40 }), photo: boardPhoto(r, cast, 184, [true, false]) })
     const bike = { x: -5.85, y: 13.1, helmets: [true, false] }
     const { sim, rider } = moment(bike)
     stage(sim, [{ kind: 'car', x: 2.5, y: 40, kmh: 37, id: 38 }], [{ x: -3.2, y: 18, heading: 1.57, id: 52 }])
-    const plateAt = fill(sim, rider, bike)
+    const plateAt = fill(cast, sim, rider, bike)
     return shoot(W, H, { x: -6.5, y: 4.8, z: 1.75, yawDeg: 0, pitchDeg: 0, focal: 1400, cx: W * 0.27, cy: H * 0.69 }, [-2, 22, 0], 26, plateAt)
   },
-  'board-photo': () => boardPhoto(192, [true, false]),
-  'evidence-blurred': () => boardPhoto(800, [false], true, 1.25),
-  'evidence-clear': () => boardPhoto(800, [false], false, 1.25),
+  'board-photo': () => boardPhoto(r, cast, 192, [true, false]),
+  'evidence-blurred': () => boardPhoto(r, cast, 800, [false], { wide: 1.25 }),
+  'evidence-clear': () => boardPhoto(r, cast, 800, [false], { wide: 1.25, blurred: false }),
   crash: () => {
     setBoard({ lines: ['ACCIDENT AHEAD', 'SLOW DOWN'], tone: 'amber', kind: 'hazard' })
     const { sim } = moment({ x: -5.85, y: 13.1, helmets: [true] }, 23, 30)

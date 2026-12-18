@@ -127,7 +127,7 @@ function scooter(b: MeshBuilder) {
 /* ------------------------------------------------------------------- people */
 
 /** Someone sitting on a two-wheeler, without the head. Seat 0 rides, the others hold on. */
-function seated(b: MeshBuilder, seat: 0 | 1 | 2, kurta: boolean) {
+function seated(b: MeshBuilder, seat: 0 | 1 | 2, kurta: boolean, phone = false) {
   const h = HIP_Y[seat]
   const lift = seat === 0 ? 0 : 0.03
   const lean = seat === 0 ? 0.1 : 0.06
@@ -177,14 +177,21 @@ function seated(b: MeshBuilder, seat: 0 | 1 | 2, kurta: boolean) {
   const sh: V3 = [0.185, h + lean * 0.65, Z(1.3)]
   const elbow: V3 = seat === 0 ? [0.29, h + 0.2, 1.1] : [0.27, h + 0.14, Z(1.08)]
   const hand: V3 = seat === 0 ? [0.3, 0.33, 1.075] : [0.17, h + 0.33, Z(1.03)]
-  const mid: V3 = [sh[0] + (elbow[0] - sh[0]) * 0.62, sh[1] + (elbow[1] - sh[1]) * 0.62, sh[2] + (elbow[2] - sh[2]) * 0.62]
-  b.both(() => {
+  const oneArm = (sh: V3, elbow: V3, hand: V3) => {
+    const mid: V3 = [sh[0] + (elbow[0] - sh[0]) * 0.62, sh[1] + (elbow[1] - sh[1]) * 0.62, sh[2] + (elbow[2] - sh[2]) * 0.62]
     b.tint(SLOT.shirt)
     b.tube([sh, mid], [0.062, 0.054], { seg: 10, sub: 3 })
     b.tint(SLOT.skin)
     b.tube([mid, elbow, hand], [0.042, 0.04, 0.03], { seg: 8, sub: 4 })
     b.ellipsoid(hand, [0.036, 0.045, 0.034], { nu: 10, nv: 8 })
-  })
+  }
+  if (phone) {
+    // the left hand holds a phone to the ear, the right one stays on the throttle
+    oneArm(sh, elbow, hand)
+    oneArm([-sh[0], sh[1], sh[2]], [-0.42, h + 0.16, 1.27], [-0.205, 0.15, 1.5])
+    b.paint('#15171c', GLOSS)
+    b.rbox(-0.172, 0.15, 1.545, 0.022, 0.085, 0.175, 0.008)
+  } else b.both(() => oneArm(sh, elbow, hand))
   b.tube([[0, h + lean * 0.82, Z(1.36)], [0, h + lean * 1.0, Z(1.46)]], 0.05, { seg: 10, sub: 1 })
 }
 
@@ -634,6 +641,7 @@ export function bush(b: MeshBuilder, x: number, y: number, rnd: () => number) {
 const BUILD = {
   scooter,
   rider: (b: MeshBuilder) => seated(b, 0, false),
+  riderPhone: (b: MeshBuilder) => seated(b, 0, false, true),
   pillion: (b: MeshBuilder) => seated(b, 1, false),
   pillionKurta: (b: MeshBuilder) => seated(b, 1, true),
   third: (b: MeshBuilder) => seated(b, 2, false),

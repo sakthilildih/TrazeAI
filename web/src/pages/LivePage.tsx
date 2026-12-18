@@ -9,7 +9,7 @@ import { confirmationGate, defaultBoardPolicy, plateForBoard } from '../lib/boar
 import { toIsoIst } from '../lib/format'
 import { useImage } from '../lib/image'
 import { useNow, useReducedMotion } from '../lib/hooks'
-import { onLedMessage } from '../store/events'
+import { getStoredEvent, onLedMessage } from '../store/events'
 import { useBoard } from '../store/board'
 import { useCameras } from '../store/cameras'
 import { pushToast } from '../store/toasts'
@@ -18,6 +18,7 @@ import { LedPanel } from '../components/led/LedMatrix'
 import type { LedContent } from '../components/led/matrix'
 import { BoardPolicyPanel } from '../components/led/BoardPolicyPanel'
 import { BoardLog } from '../components/led/BoardLog'
+import { rememberMoment, riderPicture } from '../components/events/picture'
 import { EventFeed } from '../components/events/EventFeed'
 import { Button, ProvenanceBadge, Segmented } from '../components/ui/primitives'
 import { OVERLAY_COLOURS } from '../sim/render'
@@ -163,6 +164,7 @@ export default function LivePage() {
     const off = sim.on((e: SimEvent) => {
       if (!demo) return
       const ev = demo.publishSimEvent(e, CAMERA_ID)
+      rememberMoment(ev.id, sim.agents, e.agentId, sim.t)
       boardEvent(ev, e.plate?.text ?? null)
     })
     return () => {
@@ -235,7 +237,12 @@ export default function LivePage() {
   const speedLimit = camera?.speed_limit_kmh ?? 40
   const footage = mode === 'footage'
   const photoPanel = policy.photo !== 'off'
-  const boardPhoto = useImage(ledMsg.photo?.url ?? null)
+  const snapshot = useImage(ledMsg.photo?.url ?? null)
+  const boardPhoto = useMemo(() => {
+    const photo = ledMsg.photo
+    const event = photo?.event_id ? getStoredEvent(photo.event_id) : undefined
+    return photo && event ? riderPicture(event, { size: 184, blurred: photo.faces === 'blurred' }) : snapshot
+  }, [ledMsg, snapshot])
   // one object per message: the board in the 3D picture wipes whenever it gets a new one
   const boardContent = useMemo<LedContent>(
     () => ({ lines: ledMsg.lines, tone: ledMsg.tone, kind: ledMsg.kind, photo: boardPhoto, panel: photoPanel, speedLimit }),

@@ -64,6 +64,22 @@ export interface SeatLook {
 export interface BikeLook {
   paint: [string, string]
   seats: SeatLook[]
+  /** The rider holds a phone to the ear. */
+  phone?: boolean
+}
+
+/** How a simulated two-wheeler and its riders look. Colours follow its id, so they are stable. */
+export function lookOf(a: Agent): BikeLook {
+  return {
+    paint: pick(SCOOTER, a.id, 2),
+    phone: a.phone,
+    seats: a.riders.map((r, i) => ({
+      person: personOf(a.id * 7 + i, i),
+      helmet: r.helmet ? 1 : 0,
+      helmetColour: pick(HELMET, a.id * 3 + i, 4),
+      on: 1,
+    })),
+  }
 }
 
 /** The three people of the front page, used again in the pictures further down. */
@@ -103,7 +119,7 @@ export class Cast {
       const t = personTint(s.person, s.helmetColour)
       const rise = (1 - s.on) * 0.5
       const body = rise > 0 ? mul(base, mul(translation((1 - s.on) * 0.25, 0, rise), scaling(s.on, s.on, s.on))) : base
-      const model: ModelName = seat === 0 ? 'rider' : seat === 2 ? 'third' : s.person.kurta ? 'pillionKurta' : 'pillion'
+      const model: ModelName = seat === 0 ? (look.phone ? 'riderPhone' : 'rider') : seat === 2 ? 'third' : s.person.kurta ? 'pillionKurta' : 'pillion'
       this.add(model, body, t)
       const up = (opts.lookUp ?? 0) * (seat === 0 ? 1 : 0.8)
       const turn = seat === 0 ? 0 : seat === 1 ? 0.16 : -0.14
@@ -190,15 +206,7 @@ export class Cast {
     this.contact(a.x, a.y, a.heading, a.W * 1.25, a.L * 1.06, a.state === 'down' ? 0.45 : 0.62)
     if (a.kind === 'two_wheeler') {
       const down = a.state === 'down'
-      return this.bike(a.x, a.y, a.heading, {
-        paint: pick(SCOOTER, id, 2),
-        seats: a.riders.map((r, i) => ({
-          person: personOf(id * 7 + i, i),
-          helmet: r.helmet ? 1 : 0,
-          helmetColour: pick(HELMET, id * 3 + i, 4),
-          on: 1,
-        })),
-      }, { tilt: down ? 1.32 : a.state === 'crashing' ? 0.5 : 0 })
+      return this.bike(a.x, a.y, a.heading, lookOf(a), { tilt: down ? 1.32 : a.state === 'crashing' ? 0.5 : 0 })
     }
     const base = place(a.x, a.y, 0, a.heading)
     if (a.kind === 'bicycle') {

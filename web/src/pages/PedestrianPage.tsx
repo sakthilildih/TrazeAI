@@ -423,7 +423,7 @@ export default function PedestrianPage() {
       ) : null}
 
       <Dialog open={!!open} onClose={() => setOpenId(null)} title={open ? eventHeadline(open) : 'Near-miss'} hideTitle width={940}>
-        {open ? <EventDetail event={open} /> : null}
+        {open ? <EventDetail event={open} inDialog /> : null}
       </Dialog>
     </div>
   )

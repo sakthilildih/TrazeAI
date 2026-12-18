@@ -134,7 +134,7 @@ export function EventFeed({ cameraId, className }: { cameraId: string; className
         ))}
       </ol>
       <Dialog open={!!open} onClose={() => setOpenId(null)} title={open ? eventHeadline(open) : 'Event'} hideTitle width={980}>
-        {open ? <EventDetail event={open} /> : null}
+        {open ? <EventDetail event={open} inDialog /> : null}
       </Dialog>
     </section>
   )
