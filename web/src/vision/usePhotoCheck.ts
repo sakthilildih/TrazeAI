@@ -9,6 +9,8 @@ type State =
   | { at: 'done'; url: string; result: PhotoResult }
   | { at: 'failed'; url: string | null; why: string }
 
+const MIN_MS = 3600
+
 export function usePhotoCheck() {
   const [state, setState] = useState<State>({ at: 'empty' })
   const run = useRef(0)
@@ -25,7 +27,11 @@ export function usePhotoCheck() {
       return set({ at: 'failed', url: null, why: 'This file is not a photo the browser can open. Use a JPG or PNG.' })
     }
     try {
-      set({ at: 'done', url, result: await checkPhoto(bitmap, (progress) => set({ at: 'working', url, progress })) })
+      const t0 = Date.now()
+      const result = await checkPhoto(bitmap, (progress) => set({ at: 'working', url, progress }))
+      // Let the steps show for a few seconds, so the answer does not pop up out of nowhere.
+      await new Promise((r) => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - t0))))
+      set({ at: 'done', url, result })
     } catch (e) {
       set({ at: 'failed', url, why: e instanceof Error ? e.message : 'The models could not run in this browser.' })
     }

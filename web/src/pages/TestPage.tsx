@@ -13,7 +13,7 @@ import { fineTotal, photoFines, rupees } from '../lib/fines'
 import { ledForEvent } from '../lib/led'
 import { SURE, violationsOf } from '../vision/rules'
 import { usePhotoCheck } from '../vision/usePhotoCheck'
-import type { PhotoViolation, SeenBike } from '../vision/types'
+import type { PhotoViolation, Progress, SeenBike } from '../vision/types'
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/`
 const GROUPS = [
@@ -153,7 +153,7 @@ export default function TestPage() {
               {state.at === 'working' ? (
                 <p role="status" className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/78 px-4 py-3 text-[15px] font-[620] text-white">
                   <Loader aria-hidden className="size-5 shrink-0 animate-spin" />
-                  {says(state.progress)}
+                  <Steps progress={state.progress} />
                 </p>
               ) : null}
             </div>
@@ -242,6 +242,17 @@ export default function TestPage() {
       </section>
     </div>
   )
+}
+
+const STEPS = ['Finding the two-wheeler…', 'Looking at each rider…', 'Checking helmets, phone and rider count…', 'Reading the number plate…', 'Working out the fine…']
+
+function Steps({ progress }: { progress: Progress | null }) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => Math.min(n + 1, STEPS.length - 1)), 700)
+    return () => clearInterval(t)
+  }, [])
+  return <>{progress?.step === 'models' ? says(progress) : STEPS[i]}</>
 }
 
 function SampleRow({ kind, current, onPick }: { kind: string; current: string | null; onPick: (name: string) => void }) {
