@@ -1,0 +1,224 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="112" alt="TRAZEAI logo">
+
+# TRAZEAI
+
+**One normal road camera. Nine safety features. The rider is told right there, on an LED board.**
+
+A rider passes without a helmet. An ordinary CCTV camera sees it, the LED board on the same road says so, and the case goes to an officer.
+No special number plate camera. No fine without a person.
+
+[![CI](https://github.com/sakthilildih/TrazeAI/actions/workflows/ci.yml/badge.svg)](https://github.com/sakthilildih/TrazeAI/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-62%20passing-157F3D)](#tests)
+![Own models](https://img.shields.io/badge/own%20AI%20models-5-FFC629)
+![Trained on](https://img.shields.io/badge/trained%20on-50%2C226%20pictures-20242B)
+![On-device AI](https://img.shields.io/badge/AI-on%20the%20device-22305E)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+[Demo video](submission/TRAZEAI-demo.mp4) · [Pitch deck](submission/TRAZEAI-pitch.pdf) · [Idea document](submission/TRAZEAI-idea.pdf) · [Run it in 2 minutes](#4-setup-and-run) · [Results](#6-results)
+
+<img src="docs/images/demo.gif" width="840" alt="Our models check two road photos: no helmet, three on a bike, number plate, fine and LED board">
+
+<sub>Real screen recording. The models run inside the browser.</sub>
+
+</div>
+
+| | |
+| --- | --- |
+| **Event** | CoERS IIT Madras Road Safety Hackathon 2027 |
+| **Theme** | 02: Protecting Two-Wheeler Riders and Pedestrians |
+| **Stage** | Working software. The roadside hardware is designed and priced, not yet built |
+
+**Contents:** [Problem](#1-theme-and-problem) · [Solution](#2-solution-overview) · [How it works](#3-how-it-works) · [Setup](#4-setup-and-run) · [Data and parts](#5-data-and-components) · [Results](#6-results) · [Links](#7-demo-and-pitch-links) · [Team](#8-team)
+
+## 1. Theme and problem
+
+**Theme 02: Protecting Two-Wheeler Riders and Pedestrians.**
+
+In 2025, 88,070 two-wheeler users died on India's roads, and 59,161 of them wore no helmet. Number plate (ANPR) cameras
+can help, but they cost a lot, each one covers a narrow strip of road, and the rider learns about the fine much later. The
+unsafe ride goes on.
+
+## 2. Solution overview
+
+TRAZEAI works with the video of an ordinary CCTV camera. It finds unsafe riding, shows a message on an LED board while the
+rider is still on that road, and sends the case to an officer. **Nothing becomes a fine without a person.**
+
+| Feature | What it does | State |
+| --- | --- | --- |
+| Helmet | Finds a rider or pillion with a bare head | Works, tested |
+| Three on a bike | Counts the people on a two-wheeler | Works, tested |
+| Wrong side | Learns the direction from the traffic, finds who goes against it | Works, tested |
+| Number plate | Finds the plate and reads it | Works from a near camera |
+| Phone | Finds a phone in the hand or at the ear | Experimental on the road |
+| Speed | Uses the lane lines as a ruler | Estimate, never a fine |
+| Crash | Finds a crash and calls the nearest ambulance by itself | Experimental, the call is simulated |
+| Insurance and FC | Checks the papers behind the number plate | Simulated, needs Vahan access |
+| LED board | Tells the rider what was wrong, thanks those who ride safely | Works on screen |
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/three.jpg" alt="Three on a bike"><br><b>Three on a bike</b></td>
+<td width="33%"><img src="docs/images/wrong.jpg" alt="Wrong side"><br><b>Wrong side</b></td>
+<td width="33%"><img src="docs/images/speed.jpg" alt="Speed"><br><b>Speed</b></td>
+</tr>
+<tr>
+<td><img src="docs/images/plate.jpg" alt="Number plate and papers"><br><b>Number plate and papers</b></td>
+<td><img src="docs/images/crash.jpg" alt="Crash and ambulance"><br><b>Crash, ambulance called (simulated)</b></td>
+<td><img src="docs/images/officer.jpg" alt="The officer decides"><br><b>The officer decides</b></td>
+</tr>
+</table>
+
+**Who uses it:** traffic police in the control room. **Who it protects:** riders, pillions, and the people walking on the same road.
+
+## 3. How it works
+
+```mermaid
+flowchart LR
+  A[CCTV video] --> B[10 pictures<br>a second] --> C[Find every vehicle<br>UVH-26] --> D[Follow each one]
+  D --> E[Cut out and<br>enlarge each bike]
+  E --> F1[Helmet model]
+  E --> F2[Rider count model]
+  E --> F3[Phone model]
+  E --> F4[Plate model + OCR]
+  D --> G1[Wrong side rule]
+  D --> G2[Speed from lane lines]
+  D --> G3[Crash model]
+  F1 & F2 & F3 & F4 & G1 & G2 & G3 --> V{Most of the last<br>pictures agree?}
+  V -->|yes| L[LED board tells the rider]
+  V -->|yes| O[Officer says yes or no]
+```
+
+One picture never decides. For example, a bare head must be seen in 8 of 10 pictures.
+
+- **Five models of our own** (helmet, rider count, phone, number plate, crash), trained on 50,226 pictures.
+- **Four ready-made models:** UVH-26 (vehicles), YOLO11m (people), PaddleOCR (letters), YuNet (faces, only to blur them).
+- `engine/` turns a road video into violations. `web/` is the control room; the same models also run inside the browser.
+- `training/` trains and tests the models. `rules/` follows vehicles. `video/` draws the demo video.
+
+Every model, limit and step is on the website page **Architecture**. The hardware and its wiring are on the page **Hardware**.
+
+## 4. Setup and run
+
+**The website with the models (about 2 minutes).** Needs [Node 22 or newer](https://nodejs.org) and a current Chrome.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:5173/app/test, click a sample photo, or upload your own. The models run on your computer and the
+photo never leaves it.
+
+| Page | Try this |
+| --- | --- |
+| `/app/test` | Click a photo: helmet, three on a bike, phone, number plate, fine, LED board |
+| `/app/live` | A real road video with what the engine found |
+| `/app/violations` | Wrong side clips, and the officer's queue: approve or reject |
+| `/app/crash` | Run the crash model, see the ambulance called by itself (simulated) |
+| `/app/documents` | From a road picture to the insurance (simulated Vahan) |
+| `/app/accuracy` | What our tests found, good and bad |
+
+**The engine on a road video.** Needs Python 3.12 and [ffmpeg](https://ffmpeg.org). It also needs the trained model files in `models/`,
+which are too big for this repository: [docs/TRAINING.md](docs/TRAINING.md) shows how to make them. The website above needs nothing more.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python engine/run.py mandalay
+```
+
+It takes about 2 minutes for 30 seconds of video on an Apple M5, and writes to `web/public/footage/mandalay`.
+More: [engine/README.md](engine/README.md), [docs/TRAINING.md](docs/TRAINING.md).
+
+### Tests
+
+62 unit tests check the rules, the tracking, the number plates, the fines, the LED board and the crash alarm. Some of them run
+the real models on the real sample photos. GitHub runs all of them after every push.
+
+```bash
+.venv/bin/python -m unittest discover -s tests   # 38 tests: engine and real models
+cd web && npm test                               # 24 tests: website
+```
+
+## 5. Data and components
+
+### Data
+
+| For | Dataset | Training pictures | Licence |
+| --- | --- | --- | --- |
+| Helmet | EdgeVision, India | 1,880 | CC BY 4.0 |
+| Rider count | HELMET, Myanmar, and road camera pictures from Tamil Nadu (used with permission, not public) | 17,227 | CC BY 4.0 for HELMET |
+| Phone | FPI-Det | 18,765 | MIT, as its README says |
+| Number plate | IURS, India | 7,550 | CC BY 4.0 |
+| Crash | Vehicles cut out of CCTV accident pictures (Kaggle) and normal traffic | 4,804 | Pictures belong to their authors, not included |
+| Wrong side, test only | CATTAC | 0 | Apache 2.0 |
+
+How the sets were split and cleaned: [docs/DATASETS.md](docs/DATASETS.md). Video credits: [engine/README.md](engine/README.md).
+Ultralytics YOLO11 and models trained from it are under AGPL-3.0, so this project uses the same [licence](LICENSE).
+
+<p align="center"><img src="docs/images/parts.jpg" width="720" alt="The four parts and their prices"></p>
+
+### Components for one road (planned, online prices, December 2026)
+
+| Part | Price |
+| --- | --- |
+| 4K network camera (one that is already on the pole works too) | ₹17,249 |
+| Small AI computer, RDK X3 4 GB | ₹6,216 |
+| Infrared night light | ₹1,500 |
+| LED board, about 4 × 2 ft | ₹18,871 |
+| **Total** | **₹43,836** |
+
+Pole, power supplies, network switch, 4G router and fitting are extra.
+
+## 6. Results
+
+All tests use pictures or videos that the model did not learn from.
+
+| Check | Test | Alerts that were right | Real cases found |
+| --- | --- | --- | --- |
+| Helmet, near camera | 253 Indian photos | 88% | 83% |
+| Helmet, near camera | 96 road camera pictures, Tamil Nadu, checked by hand | 66 of 66 | about 9 of 10 |
+| Helmet, far street camera | 36 clips, 353 motorbikes | **51 of 96** | **51 of 109** |
+| Three on a bike | 36 clips, 353 motorbikes | 10 of 14 | 10 of 19 |
+| Wrong side | 20 minutes, 448 riders | 18 of 18 | 18 of 26 |
+| Number plate (finding it) | 187 Indian photos | 94% | 97% |
+| Phone | 2,349 photos, not from road cameras | 91% | 86% |
+| Crash | 8 CCTV crashes, 2.5 minutes of normal traffic | 6 false alarms | 6 of 8 |
+
+### Where it fails
+
+- **Far cameras.** When heads are small, only half of the helmet alerts are right. The camera must be near the road. The board shows only the surest alerts.
+- **Crash is experimental.** It gives false alarms, and its limits were chosen on the same 8 crashes.
+- **Speed is an estimate.** It has not been compared with a speed gun, so it is only shown to the rider.
+- **Wrong side:** the limits were chosen on two of the four test videos. In the other two it found 6 of 6.
+- **Night and rain** have not been measured on real video.
+- **People who sit close together** hide each other, and small children are missed.
+
+### What is simulated
+
+The Vahan answer, the ambulance and police call, SMS messages and fines. The website marks each one as SIMULATED.
+
+## 7. Demo and pitch links
+
+- Video: [submission/TRAZEAI-demo.mp4](submission/TRAZEAI-demo.mp4), 1 minute 59 seconds
+- Pitch deck: [submission/TRAZEAI-pitch.pdf](submission/TRAZEAI-pitch.pdf)
+- Idea document: [submission/TRAZEAI-idea.pdf](submission/TRAZEAI-idea.pdf)
+
+## 8. Team
+
+**Sakthivel R**, working alone: idea, data, training, engine, website, hardware design and video.
+
+**Earlier work.** I was a member of the student team from Rajalakshmi Engineering College that built Kaaval AI with the
+Kanniyakumari District Police (June 2026). I have left that team. TRAZEAI is separate, new work and shares no code with
+Kaaval AI. Kaaval AI is mentioned only as proof that a camera with an LED board is used on real roads, and its numbers are
+never given as TRAZEAI's results. No police force has tested or endorsed TRAZEAI.
+
+## Sources
+
+- [Road Accidents in India 2025](https://morth.gov.in/backend/documents/uploaded/Road%20Accidents%20in%20India%202025.pdf), Ministry of Road Transport and Highways
+- [Deaths without a helmet in 2025](https://asianews.network/one-death-every-nine-minutes-indias-road-accidents-killed-nearly-60000-people-not-wearing-helmets-in-2025/), The Statesman, 14 December 2026
+- Chennai's 170 ANPR cameras for ₹3.74 crore, The News Minute, 31 August 2025
+- [Supreme Court judgment, 4 August 2026, 2026 INSC 793](https://api.sci.gov.in/supremecourt/2025/8827/8827_2025_8_1501_72912_Judgement_04-Aug-2026.pdf): number plate cameras and insurance, direction 23.1

@@ -1,5 +1,7 @@
 # TRAZEAI — Product Requirements Document
 
+> This is the first plan, written on 14 December 2026. Some parts changed while building. Where it differs from [README.md](README.md), the README is right.
+
 **Version:** 1.0 · **Date:** 14 Dec 2026 · **Owner:** Sakthivel R (solo entry)
 **Competition:** CoERS IIT Madras Road Safety Hackathon 2027 · **Primary theme:** 02 – Protecting Two-Wheeler Riders and Pedestrians (with a Theme 03 crash-response bridge)
 **Submission deadline:** 20 Dec 2026

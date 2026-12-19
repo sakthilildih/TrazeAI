@@ -1,5 +1,6 @@
 # Versions used on an Apple M5 with Python 3.12
 numpy==2.3.5
+onnxruntime==1.32.0
 opencv-contrib-python==4.10.0.84
 scipy==1.18.1
 torch==2.15.0
