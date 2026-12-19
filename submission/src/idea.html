@@ -16,7 +16,14 @@ small { font-size: 8.8pt; color: #4a515e; display: block; margin-top: 1.5mm; lin
 
 <section><h2>1. Theme</h2><p><b>Theme 02: Protecting Two-Wheeler Riders and Pedestrians.</b> TRAZEAI works on what kills riders most: no helmet, three on a bike, phone use, wrong side and speed. People who walk gain too, when fewer vehicles go too fast or on the wrong side.</p></section>
 
-<section><h2>2. Problem definition</h2><p>In 2025, 88,070 two-wheeler users died on India's roads, and two in three of them had no helmet. Number plate (ANPR) cameras can catch unsafe riding, but they are expensive and each one covers a narrow strip of road, so small cities get few of them. The fine also comes days later, so nothing changes at the moment that matters: while the person is still riding.</p></section>
+<section><h2>2. Problem definition</h2><p>In 2025, 88,070 two-wheeler users died on India's roads, and two in three of them had no helmet. Number plate (ANPR) cameras can catch unsafe riding, but they are expensive and each one covers a narrow strip of road, so small cities get few of them. The fine also comes days later, so nothing changes at the moment that matters: while the person is still riding.</p>
+<div style="break-inside:avoid"><h3>The maths: why today's way does not scale</h3>
+<p>One ANPR camera sees about 3 m of road. Chennai's tender was ₹3.74 crore for 170 cameras, so ₹2.2 lakh for each.</p>
+<table><tr><th style="width:26%"></th><th style="width:40%">Today: ANPR cameras</th><th>TRAZEAI: our proposal</th></tr>
+<tr><td>One road, 9 m wide</td><td>3 × ₹2.2 lakh = <b>₹6.6 lakh</b></td><td>1 set of parts = <b>₹43,836</b></td></tr>
+<tr><td>One junction, 4 roads</td><td>12 × ₹2.2 lakh = <b>₹26.4 lakh</b></td><td>4 sets = <b>₹1.75 lakh</b></td></tr>
+<tr><td>A city with 50 junctions</td><td>600 × ₹2.2 lakh = <b>₹13.2 crore</b></td><td>200 sets = <b>₹88 lakh</b></td></tr></table>
+<small>₹2.2 lakh is a whole project price. Ours is parts only: pole, power, network and fitting are extra. With the camera price alone, about ₹40,000, an ANPR junction needs 12 × ₹40,000 = ₹4.8 lakh, and TRAZEAI is still less than half. The city is an example.</small></div></section>
 
 <section><h2>3. Road users and place</h2>
 <div class="big"><div><b>88,070</b>two-wheeler users killed in 2025</div><div><b>59,161</b>of them wore no helmet</div><div><b>8,751</b>people killed by wrong-side driving in 2025</div></div>
@@ -59,8 +66,8 @@ small { font-size: 8.8pt; color: #4a515e; display: block; margin-top: 1.5mm; lin
 
 <section><h2>8. Feasibility</h2>
 <p><b>Who deploys it:</b> the district traffic police, with the road owner (city or highways department) for the pole and power. Officers use it in any browser. Electronic enforcement is allowed by Section 136A of the Motor Vehicles Act and Rule 167A.</p>
-<table><tr><th>Parts for one road, online prices, December 2026</th><th class="num">Price</th></tr><tr><td>4K network camera</td><td class="num">₹17,249</td></tr><tr><td>Small AI computer (RDK X3, 4 GB)</td><td class="num">₹6,216</td></tr><tr><td>Infrared night light</td><td class="num">₹1,500</td></tr><tr><td>LED board, about 4 × 2 ft</td><td class="num">₹18,871</td></tr><tr><td><b>Total</b></td><td class="num"><b>₹43,836</b></td></tr></table>
-<small>Pole, power supplies, network switch, 4G router and fitting are extra. For comparison: Chennai's tender for 170 ANPR cameras was ₹3.74 crore, about ₹2.2 lakh for each camera with the whole project included. A police officer quoted about ₹40,000 for an ANPR camera alone. The two prices do not cover the same things, so the fair point is this: an ANPR road of 9 m needs three cameras, TRAZEAI needs one.</small>
+<table style="break-inside:avoid"><tr><th>Parts for one road, online prices, December 2026</th><th class="num">Price</th></tr><tr><td>4K network camera</td><td class="num">₹17,249</td></tr><tr><td>Small AI computer (RDK X3, 4 GB)</td><td class="num">₹6,216</td></tr><tr><td>Infrared night light</td><td class="num">₹1,500</td></tr><tr><td>LED board, about 4 × 2 ft</td><td class="num">₹18,871</td></tr><tr><td><b>Total</b></td><td class="num"><b>₹43,836</b></td></tr></table>
+<small>Pole, power supplies, network switch, 4G router and fitting are extra. Section 2 compares this with ANPR cameras. Where a good CCTV camera is already there, the parts come to ₹26,587.</small>
 <p><b>What is ready:</b> the software works today. The models run in a browser, the engine runs on road video, and 62 automatic tests check the code. <b>What is not:</b> the roadside box is designed and priced, not built, and the models have not run on the small computer yet.</p>
 <p><b>What we need for a pilot:</b> permission for one junction, a pole with power, one day with a police speed gun, and test access to Vahan.</p></section>
 

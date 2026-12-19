@@ -40,6 +40,22 @@ In 2025, 88,070 two-wheeler users died on India's roads, and 59,161 of them wore
 can help, but they cost a lot, each one covers a narrow strip of road, and the rider learns about the fine much later. The
 unsafe ride goes on.
 
+### The maths: why today's way does not scale
+
+An ANPR camera sees about 3 metres of road. So a 9 metre road needs 3 cameras, and a junction of four roads needs 4 × 3 = 12.
+Chennai's tender was ₹3.74 crore for 170 cameras: **₹2.2 lakh for each camera**.
+
+| | Today: ANPR cameras | TRAZEAI: one normal camera and one LED board for each road |
+| --- | --- | --- |
+| One road, 9 m | 3 × ₹2.2 lakh = **₹6.6 lakh** | 1 set = **₹43,836** |
+| One junction, 4 roads | 12 × ₹2.2 lakh = **₹26.4 lakh** | 4 sets = **₹1.75 lakh** |
+| A city with 50 junctions | 600 × ₹2.2 lakh = **₹13.2 crore** | 200 sets = **₹88 lakh** |
+| When the rider knows | Days later | In seconds, on the same road |
+
+**Is this a fair comparison?** Not fully. ₹2.2 lakh is a whole project price, and ₹43,836 is our parts only (pole, power, network and fitting
+are extra). So we also checked with the camera price alone: at about ₹40,000 for one ANPR camera, a junction needs 12 × ₹40,000 = ₹4.8 lakh.
+TRAZEAI is still less than half, because it needs one camera where ANPR needs three. The city of 50 junctions is an example.
+
 ## 2. Solution overview
 
 TRAZEAI works with the video of an ordinary CCTV camera. It finds unsafe riding, shows a message on an LED board while the
@@ -56,6 +72,7 @@ rider is still on that road, and sends the case to an officer. **Nothing becomes
 | Crash | Finds a crash and calls the nearest ambulance by itself | Experimental, the call is simulated |
 | Insurance and FC | Checks the papers behind the number plate | Simulated, needs Vahan access |
 | LED board | Tells the rider what was wrong, thanks those who ride safely | Works on screen |
+
 
 <table>
 <tr>
