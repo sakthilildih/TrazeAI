@@ -1,6 +1,5 @@
 /**
  * TRAZEAI API contract, v1.
- * Keep in sync with docs/API_CONTRACT.md (the prose version of these types).
  * All times are ISO-8601 strings with offset (e.g. "2026-12-15T09:41:07+05:30").
  * All image coordinates are source-frame pixels; ground coordinates are metres.
  */

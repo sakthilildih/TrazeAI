@@ -16,7 +16,7 @@ No special number plate camera. No fine without a person.
 ![On-device AI](https://img.shields.io/badge/AI-on%20the%20device-22305E)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-[Demo video](submission/TRAZEAI-demo.mp4) · [Pitch deck](submission/TRAZEAI-pitch.pdf) · [Idea document](submission/TRAZEAI-idea.pdf) · [Run it in 2 minutes](#4-setup-and-run) · [Results](#6-results)
+[Demo video](submission/TRAZEAI-demo.mp4) · [Pitch deck](submission/TRAZEAI-pitch.pdf) · [Idea document](submission/TRAZEAI-idea.pdf) · [Run it with one file](#4-setup-and-run) · [Results](#6-results)
 
 <img src="docs/images/demo.gif" width="840" alt="My models check two road photos: no helmet, three on a bike, number plate, fine and LED board">
 
@@ -35,7 +35,7 @@ No special number plate camera. No fine without a person.
 | You score | Look here |
 | --- | --- |
 | Road safety impact | [Impact and how I measure it](#road-safety-impact) |
-| Proof of concept | [Run it in 2 minutes](#4-setup-and-run), [62 tests](#tests), [results and where it fails](#6-results) |
+| Proof of concept | [Run it with one file](#4-setup-and-run), [62 tests](#tests), [results and where it fails](#6-results) |
 | Novelty | [Nine things from one normal camera](#one-normal-camera-nine-things-it-can-do), told to the rider at once |
 | Technical soundness | [How it works, 9 models](#3-how-it-works) |
 | Problem and evidence | [The problem and the maths](#1-theme-and-problem), [sources](#sources) |
@@ -160,22 +160,38 @@ One picture never decides. For example, a bare head must be seen in 8 of 10 pict
 For the browser, my models are shrunk to 8 bit: 5 to 10 MB each. They run without any cloud.
 
 - `engine/` turns a road video into violations. `web/` is the control room; the same models also run inside the browser.
-- `training/` trains and tests the models. `rules/` follows vehicles. `video/` draws the demo video.
+- `models/` holds [the AI models](models/README.md). `training/` trains and tests them. `rules/` follows vehicles.
+- `start.bat` and `start.sh` set up and run everything.
 
 Every model, limit and step is on the website page **Architecture**. The hardware and its wiring are on the page **Hardware**.
 
 ## 4. Setup and run
 
-**The website with the models (about 2 minutes).** Needs [Node 22 or newer](https://nodejs.org) and a current Chrome.
+**One file does everything.** Nothing has to be installed first.
 
-```bash
-cd web
-npm install
-npm run dev
-```
+| 1. Download | 2. Start |
+| --- | --- |
+| **Windows:** green **Code** button, **Download ZIP**, then unpack it | Double-click **`start.bat`** |
+| **Mac or Linux:** the same, or `git clone https://github.com/sakthilildih/TrazeAI.git` | `bash start.sh` in the folder |
 
-Open http://localhost:5173/app/test, click a sample photo, or upload your own. The models run on your computer and the
-photo never leaves it.
+If Windows shows a blue warning, click **More info**, then **Run anyway**.
+
+What the file does by itself:
+
+1. **Looks at the computer:** system, processor, and an NVIDIA card or an Apple chip.
+2. **Makes its own Python 3.12 environment** (`.venv`) inside this folder, and brings its own Node.js and ffmpeg. The system stays as it was.
+3. **Opens the website** in the browser. You can already test pictures: the models run in the browser and no photo leaves the computer.
+4. **Gets the AI engine ready:** the right PyTorch for that computer, and the three ready-made models, checked file by file.
+
+It needs the internet and about 8 GB of free space. The website comes first; the engine is a big download. The second start takes seconds. To stop, close the window.
+
+| Command | What it does |
+| --- | --- |
+| `start.bat` or `bash start.sh` | Sets up everything and opens the website |
+| `start.bat engine` or `bash start.sh engine` | Also runs the engine on the sample road video and shows the result |
+| `start.bat check` or `bash start.sh check` | Sets up everything and runs all 62 tests |
+
+**Then try these pages:**
 
 | Page | Try this |
 | --- | --- |
@@ -186,18 +202,30 @@ photo never leaves it.
 | `/app/documents` | From a road picture to the insurance (simulated Vahan) |
 | `/app/accuracy` | What my tests found, good and bad |
 
-**The engine on a road video.** Needs Python 3.12 and [ffmpeg](https://ffmpeg.org). It runs on
-an NVIDIA card, an Apple chip or a plain processor, and chooses by itself. My five trained models are in [models/trained](models/trained). The script
-gets the three ready-made ones (about 100 MB) and checks them. The sample road video is in the repository.
+<details>
+<summary><b>By hand, without the start file</b></summary>
+
+Website: needs [Node 22 or newer](https://nodejs.org).
+
+```bash
+cd web
+npm ci
+npm run dev          # http://localhost:5173
+```
+
+Engine: needs Python 3.12 and [ffmpeg](https://ffmpeg.org).
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-scripts/get_models.sh
+.venv/bin/python scripts/get_models.py
 .venv/bin/python engine/run.py mandalay
 ```
 
-It takes about 2 minutes for 30 seconds of video on an Apple M5, and writes to `web/public/footage/mandalay`.
+On Windows write `.venv\Scripts\python` instead of `.venv/bin/python`.
+</details>
+
+The engine takes 2 to 3 minutes for 30 seconds of video on an Apple M5, and writes to `web/public/footage/mandalay`.
 More: [engine/README.md](engine/README.md), [docs/TRAINING.md](docs/TRAINING.md).
 
 ### Tests

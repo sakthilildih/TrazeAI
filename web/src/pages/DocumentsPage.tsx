@@ -196,9 +196,9 @@ export default function DocumentsPage() {
           <h2 id="why-h" className="panel-title">
             Why it matters
           </h2>
-          <p className="numeral mt-3 text-[64px] leading-none text-violation">22%</p>
+          <p className="numeral mt-3 text-[64px] leading-none text-violation">About 22%</p>
           <p className="mt-2 text-[16px] leading-snug">
-            or so of road accidents involve a vehicle without insurance. When one of them hits somebody, no insurer pays.
+            of road accidents involve a vehicle without insurance. When one of them hits somebody, no insurer pays.
           </p>
           <p className="mt-1.5 text-[13px] text-fg-2">Supreme Court of India, 4 August 2026, 2026 INSC 793.</p>
           <h3 className="mt-6 text-[15px] font-[680]">Who needs an FC?</h3>

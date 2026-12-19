@@ -2,7 +2,7 @@ import { ApiError, type LiveStream, type TrazeApi } from './client'
 import type { StreamMessage, StreamStatus } from './types'
 
 /**
- * REST + WebSocket client for the TRAZEAI server (FastAPI). Endpoints: docs/API_CONTRACT.md.
+ * REST + WebSocket client for the TRAZEAI server (FastAPI).
  * Auth: if the server issues a bearer token, store it in sessionStorage["trazeai.token"].
  */
 export function createHttpApi(baseUrl: string, wsBase: string): TrazeApi {

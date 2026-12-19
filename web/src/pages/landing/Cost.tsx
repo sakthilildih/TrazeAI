@@ -35,7 +35,7 @@ export function Cost() {
           </div>
         </div>
         <div className="mt-14 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-[clamp(16px,1.35vw,20px)]">
+          <table className="w-full text-left text-[clamp(16px,1.35vw,20px)]">
             <thead>
               <tr className="border-b-[3px] border-asphalt">
                 <th className="py-3 pr-4 font-[700]">Place</th>
@@ -48,10 +48,10 @@ export function Cost() {
                 <tr key={place} className="border-b border-line-strong">
                   <th scope="row" className="py-3.5 pr-4 font-[560]">{place}</th>
                   <td className="py-3.5 pr-4">
-                    {n} = <b className="font-[740]">{price}</b>
+                    <span className="max-sm:block">{n} =</span> <b className="font-[740] whitespace-nowrap">{price}</b>
                   </td>
                   <td className="py-3.5">
-                    {sets} = <b className="font-[740]">{mine}</b>
+                    <span className="max-sm:block">{sets} =</span> <b className="font-[740] whitespace-nowrap">{mine}</b>
                   </td>
                 </tr>
               ))}
