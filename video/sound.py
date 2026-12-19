@@ -56,7 +56,7 @@ for i, t in enumerate(np.arange(at('idea'), p - .3, .25)): bell(t, [C, G, C*2, E
 for t in np.arange(at('idea'), p - .3, .5): boom(t, .1, 60)
 for n in ('idea', 'helmet', 'three', 'phone', 'wrong', 'speed', 'plate', 'crash'): whoosh(at(n) - .25, .6, .09)
 q = [l[0] for l in S['real']['lines']]; boom(q[0], .5, 55); boom(q[1], .4, 60); whoosh(q[2] - .4, .6, .1)
-for t, n in ((q[2], C*4), (q[2] + 1.15, E*4)): tick(t + .05, 700, .13); bell(t + .12, n, .08, 1.2)
+for t, n in ((q[2], C*4), (q[2] + 1.6, E*4)): tick(t + .05, 700, .13); bell(t + .12, n, .08, 1.2)
 boom(q[3], .45, 60); bell(q[3] + .3, G*4, .07)
 a, z = S['parts']['lines'][0][0], S['parts']['lines'][1][0]
 for i, o in enumerate((37.2, 38.25, 39.5, 40.4)): t = a + (o - 37.2) / 3.95 * (z - a); whoosh(t - .25, .5, .09); bell(t + .15, [C, D, E, G][i]*4, .055, 1.2)

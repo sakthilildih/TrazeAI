@@ -337,22 +337,30 @@ function s2(t: number) {
 }
 
 /* ---------------------------------------- not only an idea: it already works */
-/** The news photo of the real roundabout, with the normal camera on its pole and the LED board across the road. */
+/** Our animated street: one normal camera sees the whole road, and the LED board tells the rider. */
 function works(r: number) {
-  const { from: f, to: e, lines: l } = at0('real'), show = io(span(r, l[2][0] - 0.35, l[2][0] + 0.35)), z = 1 + 0.035 * span(r, f, e), y0 = -2
-  stage.clear([0.03, 0.034, 0.042]); g.save(); g.imageSmoothingQuality = 'high'; g.translate(960, 540); g.scale(z, z); g.translate(-960, -540); g.drawImage(img['clip-12'], 24, 293, 996, 562, 0, y0, W, 1084); g.restore()
-  shade(lerp(0.74, 0.3, show), '#07080a')
-  const P = (x: number, y: number): [number, number] => [960 + (x * W - 960) * z, 540 + (y0 + y * 1084 - 540) * z], a = 1 - show
+  const { from: f, to: e, lines: l } = at0('real'), c0 = l[2][0], c1 = c0 + 1.35, A = io(span(r, c0 - 0.7, c0 + 0.25)), B = io(span(r, c1 - 0.35, c1 + 0.55)), q = span(r, f, e)
+  const from = mix3(mix3([4 - 2 * q, -66 + 10 * q, 17], [-4.6, -23.5, 5.2], A), [0.6, -36, 3.6], B), to = mix3(mix3([-4, -8, 2.5], [-9.6, -11, 4.6], A), [-5.6, -15, 3.5], B)
+  begin(r, DAY, from, to, 1250); shot.reach = 60; shot.focus = [-4, -20, 0]
+  const ry = lerp(-58, -20.5, 1 - Math.pow(1 - span(r, f, c1 + 0.2), 1.5)), bad = r > c1 + 0.2
+  traffic(r, { c: [0, -20, 0], r: 85, gap: 34, hold: (x, y, d) => d === 1 && x < 0 && y > -80 && y < 12 })
+  for (const [id, x, y, hs] of [[41, -8.2, ry - 2.6, [1]], [77, -2.2, ry + 5, [1, 1]], [52, -5.2, ry, [0]]] as const) bikeOf(id, x, y, 0, hs as any)
+  // what the one camera sees: the whole width of the road
+  const see = smooth(span(r, c0 + 0.1, c0 + 0.5)) * (1 - 0.45 * B), ap = KIT.cam, b: V3[] = [[-9.5, -40, 0.05], [-0.7, -40, 0.05], [-0.7, -17, 0.05], [-9.5, -17, 0.05]]
+  if (see > 0) { for (let i = 0; i < 4; i++) shot.faces.push({ p: [ap, b[i], b[(i + 1) % 4]], c: [[1, 0.78, 0.15, 0.4 * see], [1, 0.78, 0.15, 0.05 * see], [1, 0.78, 0.15, 0.05 * see]] }); shot.faces.push({ p: b, c: b.map(() => [1, 0.78, 0.15, 0.2 * see]) as any }) }
+  const m = bad ? LED.none : LED.idle; board(m, 1); shot.lamps.push(boardLight(m[1], 0.5))
+  show(); vignette(0.4)
+  const a = 1 - io(span(r, c0 - 0.5, c0)); shade(0.62 * a, '#07080a')
   rise('Not only an idea.', W / 2, 470, r - l[0][0], { s: 150, w: 840, st: 100, al: 'center', a }); rise('Already working on the road, in Kanyakumari.', W / 2, 590, r - l[1][0], { s: 66, w: 740, al: 'center', a, c: GOLD })
-  const thing = (x0: number, y0: number, x1: number, y1: number, t: number, big: string, small: string, tx: number, ty: number, side: 1 | -1) => {
-    const k = back(span(r, t, t + 0.45)), [a0, b0] = P(x0, y0), [a1, b1] = P(x1, y1); if (k <= 0) return
-    const o = (1 - clamp(k)) * 60; g.save(); g.globalAlpha = clamp(k); g.beginPath(); g.roundRect(a0 - o, b0 - o, a1 - a0 + o * 2, b1 - b0 + o * 2, 12); g.save(); g.clip(); const q = img['clip-12']; g.translate(960, 540); g.scale(z, z); g.translate(-960, -540); g.drawImage(q, 24, 293, 996, 562, 0, -2, W, 1084); g.restore(); g.strokeStyle = GOLD; g.lineWidth = 8; g.beginPath(); g.roundRect(a0 - o, b0 - o, a1 - a0 + o * 2, b1 - b0 + o * 2, 12); g.stroke(); g.restore()
-    const c = span(r, t + 0.1, t + 0.4); font(78, 840); const w = g.measureText(big).width + 68; panel(side > 0 ? tx - 34 : tx - w + 34, ty - 108, w, 178, 18, col('#14171c', 0.9 * c)); text(big, tx, ty - 22, { s: 78, w: 840, al: side > 0 ? 'left' : 'right', a: c, c: GOLD }); text(small, tx, ty + 38, { s: 38, w: 640, al: side > 0 ? 'left' : 'right', a: c })
+  // two big labels, each with a line to the real thing in the picture
+  const label = (p3: V3, big: string, small: string, x: number, y: number, t: number) => {
+    const k = out(span(r, t, t + 0.4)), P = at(p3); if (k <= 0) return
+    font(78, 840); const w = g.measureText(big).width + 68; if (P) { g.strokeStyle = col(GOLD, k); g.lineWidth = 6; g.beginPath(); g.moveTo(P.u, P.v); g.lineTo(lerp(P.u, x + w / 2, k), lerp(P.v, y + 89, k)); g.stroke(); g.fillStyle = col(GOLD, k); g.beginPath(); g.arc(P.u, P.v, 11, 0, 7); g.fill() }
+    panel(x, y, w, 178, 18, col('#14171c', 0.95 * k)); text(big, x + 34, y + 86, { s: 78, w: 840, a: k, c: GOLD }); text(small, x + 36, y + 146, { s: 38, w: 640, a: k })
   }
-  thing(0.065, 0.012, 0.145, 0.135, l[2][0], '1 normal camera', 'sees the rider', 370, 150, 1)
-  thing(0.695, 0.675, 0.835, 0.86, l[2][0] + 1.15, '1 LED board', 'tells the rider', 1300, 770, -1)
-  const t = smooth(span(r, l[3][0] - 0.1, l[3][0] + 0.3)); if (t > 0) { panel(690, 300 + (1 - t) * 40, 1170, 220, 18, col('#14171c', 0.94 * t)); text(String(Math.round(10 * out(span(r, l[3][0], l[3][0] + 0.7)))), 740, 468 + (1 - t) * 40, { s: 190, w: 840, a: t, c: GOLD }); text('places in the district', 1000, 412 + (1 - t) * 40, { s: 70, w: 780, a: t }); text('News On AIR, 31 July 2026', 1003, 470 + (1 - t) * 40, { s: 36, w: 580, a: t, c: '#d6dae0' }) }
-  g.fillStyle = col('#07080a', 0.8); g.fillRect(0, 1006, W, 74); source('Kaaval AI, with Kanyakumari District Police: earlier student team project. Photo: news report, Nagercoil, 14 June 2026.', 1)
+  label(KIT.cam, '1 normal camera', 'sees the whole road', 70, 70, c0 + 0.05); label([FACE[0] + 2.3, FACE[1], FACE[2] + 1.05], '1 LED board', 'tells the rider', 1290, 70, c1 + 0.3)
+  const t = smooth(span(r, l[3][0] - 0.1, l[3][0] + 0.3)); if (t > 0) { const y = 785 + (1 - t) * 40; panel(375, y, 1170, 210, 18, col('#14171c', 0.95 * t)); text(String(Math.round(10 * out(span(r, l[3][0], l[3][0] + 0.7)))), 425, y + 168, { s: 190, w: 840, a: t, c: GOLD }); text('places in the district', 700, y + 106, { s: 70, w: 780, a: t }); text('News On AIR, 31 July 2026', 703, y + 164, { s: 36, w: 580, a: t, c: '#d6dae0' }) }
+  g.fillStyle = col('#07080a', 0.8); g.fillRect(0, 1006, W, 74); source('Animation. The system on the road is Kaaval AI, an earlier student team project with Kanyakumari District Police.', 1)
   shade(1 - smooth(span(r, f, f + 0.45)), '#07080a'); shade(smooth(span(r, e - 0.35, e)), '#07080a')
 }
 
@@ -412,7 +420,10 @@ function s8(t: number) {
     const b = span(t, 41.3 + i * 0.05, 41.5 + i * 0.05) * (1 - span(t, 43.35, 43.6)), q = at([p.x, 0, 0])!
     if (b > 0) { text(['Camera', 'AI computer', 'Night light', 'LED board'][i], q.u, q.v + 100, { s: 36, w: 680, al: 'center', a: b }); text('₹' + p.price.toLocaleString('en-IN'), q.u, q.v + 148, { s: 36, w: 760, al: 'center', a: b, c: GOLD }) }
   })
-  const c = span(t, 41.2, 41.4) * (1 - span(t, 43.35, 43.6)); text(`About ₹${Math.round(44 * out(span(t, 41.2, 41.6)))},000 for one road`, W / 2, 190, { s: 92, w: 820, al: 'center', a: c })
+  const c = span(t, 41.2, 41.4) * (1 - span(t, 43.35, 43.6)); text(`About ₹${Math.round(44 * out(span(t, 41.2, 41.6)))},000 for one road`, W / 2, 300, { s: 92, w: 820, al: 'center', a: c })
+  // what is new, on top for the whole scene
+  const nv = smooth(span(t, 37.35, 37.8)) * (1 - span(t, 43.35, 43.6)), ny = 46 - (1 - nv) * 60
+  if (nv > 0) { panel(110, ny, 1700, 112, 20, col('#14171c', 0.92 * nv), col(GOLD, nv)); panel(128, ny + 18, 330, 76, 12, col(GOLD, nv)); text('Our novelty', 293, ny + 70, { s: 46, w: 820, al: 'center', a: nv, c: INK }); text('One normal camera does nine checks, and tells the rider right there.', 490, ny + 69, { s: 37, w: 720, a: nv }) }
   source('Online prices, December 2026. Parts only: pole, power, internet and fitting are extra.', within(t, 37.5, 43.6))
   shade(1 - span(t, 37.2, 37.5), '#0c0e12'); shade(span(t, 43.4, 43.62), '#04060a')
 }
