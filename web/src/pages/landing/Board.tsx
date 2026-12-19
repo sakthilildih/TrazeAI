@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import boardPhoto from '../../assets/stills/board-photo.webp'
 import { Cite } from '../../components/content/ProjectContent'
 import { LedPanel } from '../../components/led/LedMatrix'
 import type { LedContent } from '../../components/led/matrix'
@@ -7,6 +6,8 @@ import { RoadSign } from '../../components/signs/RoadSign'
 import { Choice, Plate } from '../../components/ui/Plate'
 import { useImage } from '../../lib/image'
 import { Lead, Section, Title, Wide } from './Section'
+
+const boardPhoto = `${import.meta.env.BASE_URL}footage/mandalay/132-no_helmet-board.jpg`
 
 type PlateMode = 'partial' | 'full' | 'hidden'
 type PhotoMode = 'blurred' | 'off'

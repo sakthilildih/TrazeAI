@@ -1,10 +1,11 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import stepCamera from '../../assets/stills/step-camera.webp'
-import stepCheck from '../../assets/stills/step-check.webp'
 import { HARDWARE_STEPS, PARTS, WIRE_KIND, type PartId, type WireId, type WireKind } from '../../content/hardware'
 import { cx } from '../../lib/cx'
 import { LedMatrix } from '../led/LedMatrix'
 import type { LedContent } from '../led/matrix'
+
+const stepCamera = `${import.meta.env.BASE_URL}real/step-camera.webp`
+const stepCheck = `${import.meta.env.BASE_URL}real/step-check.webp`
 
 const W = 1240
 const H = 724

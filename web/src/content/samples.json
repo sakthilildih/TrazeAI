@@ -1,0 +1,462 @@
+[
+ {
+  "name": "three-2",
+  "kind": "triple_riding",
+  "plate": "TN 00 BR 5114",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.82,
+    "count": 2
+   },
+   {
+    "type": "triple_riding",
+    "sure": 0.99,
+    "count": 3
+   }
+  ],
+  "heads": 2,
+  "box": [
+   0.2709,
+   0.0154,
+   0.7203,
+   0.994
+  ]
+ },
+ {
+  "name": "three-3",
+  "kind": "triple_riding",
+  "plate": "TN 00 CT 6487",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.74,
+    "count": 3
+   },
+   {
+    "type": "triple_riding",
+    "sure": 0.7,
+    "count": 3
+   }
+  ],
+  "heads": 3,
+  "box": [
+   0.2742,
+   0,
+   0.7026,
+   0.9939
+  ]
+ },
+ {
+  "name": "three-4",
+  "kind": "triple_riding",
+  "plate": "TN 00 DV 7860",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.84,
+    "count": 3
+   },
+   {
+    "type": "triple_riding",
+    "sure": 0.7,
+    "count": 3
+   }
+  ],
+  "heads": 3,
+  "box": [
+   0.2466,
+   0,
+   0.7038,
+   0.993
+  ]
+ },
+ {
+  "name": "three-5",
+  "kind": "triple_riding",
+  "plate": "TN 00 EX 9233",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.77,
+    "count": 1
+   },
+   {
+    "type": "triple_riding",
+    "sure": 0.99,
+    "count": 3
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2889,
+   0,
+   0.6575,
+   0.9825
+  ]
+ },
+ {
+  "name": "three-6",
+  "kind": "triple_riding",
+  "plate": "TN 00 FZ 1606",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.81,
+    "count": 2
+   },
+   {
+    "type": "triple_riding",
+    "sure": 0.96,
+    "count": 3
+   }
+  ],
+  "heads": 3,
+  "box": [
+   0.2992,
+   0.1059,
+   0.6523,
+   0.9872
+  ]
+ },
+ {
+  "name": "three-7",
+  "kind": "triple_riding",
+  "plate": "TN 00 GH 2979",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.84,
+    "count": 3
+   },
+   {
+    "type": "triple_riding",
+    "sure": 0.7,
+    "count": 3
+   },
+   {
+    "type": "phone_use",
+    "sure": 0.71,
+    "count": 1
+   }
+  ],
+  "heads": 3,
+  "box": [
+   0.2854,
+   0.0321,
+   0.6584,
+   0.992
+  ]
+ },
+ {
+  "name": "phone-1",
+  "kind": "phone_use",
+  "plate": "TN 00 HN 4352",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.84,
+    "count": 1
+   },
+   {
+    "type": "phone_use",
+    "sure": 0.81,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2717,
+   0,
+   0.6761,
+   0.9875
+  ]
+ },
+ {
+  "name": "phone-2",
+  "kind": "phone_use",
+  "plate": "TN 00 JM 5725",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.84,
+    "count": 1
+   },
+   {
+    "type": "phone_use",
+    "sure": 0.76,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.3053,
+   0,
+   0.6662,
+   0.9847
+  ]
+ },
+ {
+  "name": "phone-4",
+  "kind": "phone_use",
+  "plate": null,
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.81,
+    "count": 1
+   },
+   {
+    "type": "phone_use",
+    "sure": 0.74,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2798,
+   0.0409,
+   0.7421,
+   1
+  ]
+ },
+ {
+  "name": "phone-5",
+  "kind": "phone_use",
+  "plate": null,
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.83,
+    "count": 1
+   },
+   {
+    "type": "phone_use",
+    "sure": 0.75,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.1756,
+   0.0312,
+   0.8308,
+   1
+  ]
+ },
+ {
+  "name": "phone-6",
+  "kind": "phone_use",
+  "plate": "TN 00 NX 2217",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.8,
+    "count": 1
+   },
+   {
+    "type": "phone_use",
+    "sure": 0.69,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.3215,
+   0,
+   0.6629,
+   0.9265
+  ]
+ },
+ {
+  "name": "no-helmet-1",
+  "kind": "no_helmet",
+  "plate": "TN 00 PZ 3590",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.84,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2815,
+   0.022,
+   0.6805,
+   0.9878
+  ]
+ },
+ {
+  "name": "no-helmet-2",
+  "kind": "no_helmet",
+  "plate": "TN 00 RH 4963",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.79,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.3322,
+   0.0339,
+   0.6691,
+   0.9921
+  ]
+ },
+ {
+  "name": "no-helmet-3",
+  "kind": "no_helmet",
+  "plate": "TN 00 SN 6336",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.83,
+    "count": 2
+   }
+  ],
+  "heads": 2,
+  "box": [
+   0.2784,
+   0.0572,
+   0.6994,
+   1
+  ]
+ },
+ {
+  "name": "no-helmet-4",
+  "kind": "no_helmet",
+  "plate": "TN 00 TM 7709",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.85,
+    "count": 2
+   }
+  ],
+  "heads": 2,
+  "box": [
+   0.2664,
+   0.0311,
+   0.7277,
+   0.9894
+  ]
+ },
+ {
+  "name": "no-helmet-5",
+  "kind": "no_helmet",
+  "plate": "TN 00 VR 9082",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.86,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.3115,
+   0,
+   0.6928,
+   0.9932
+  ]
+ },
+ {
+  "name": "no-helmet-6",
+  "kind": "no_helmet",
+  "plate": "TN 00 WT 1455",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.83,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2974,
+   0,
+   0.6866,
+   0.9931
+  ]
+ },
+ {
+  "name": "no-helmet-7",
+  "kind": "no_helmet",
+  "plate": "TN 00 XV 2828",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.86,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2911,
+   0,
+   0.6516,
+   0.9933
+  ]
+ },
+ {
+  "name": "no-helmet-8",
+  "kind": "no_helmet",
+  "plate": "TN 00 YX 4201",
+  "found": [
+   {
+    "type": "no_helmet",
+    "sure": 0.83,
+    "count": 1
+   }
+  ],
+  "heads": 1,
+  "box": [
+   0.2954,
+   0,
+   0.7107,
+   0.9937
+  ]
+ },
+ {
+  "name": "ok-1",
+  "kind": "ok",
+  "plate": "TN 00 ZZ 5574",
+  "found": [],
+  "heads": 1,
+  "box": [
+   0.2618,
+   0,
+   0.7431,
+   0.989
+  ]
+ },
+ {
+  "name": "ok-2",
+  "kind": "ok",
+  "plate": "TN 00 AH 6947",
+  "found": [],
+  "heads": 1,
+  "box": [
+   0.3128,
+   0.0524,
+   0.6752,
+   1
+  ]
+ },
+ {
+  "name": "ok-3",
+  "kind": "ok",
+  "plate": "TN 00 BN 8320",
+  "found": [],
+  "heads": 1,
+  "box": [
+   0.2986,
+   0,
+   0.6686,
+   0.9938
+  ]
+ }
+]

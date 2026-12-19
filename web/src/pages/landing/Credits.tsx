@@ -6,9 +6,9 @@ export function Credits() {
     <>
       <Section id="credits">
         <Wide>
-          <Title id="credits-h">Built only on public data.</Title>
+          <Title id="credits-h">Where the data comes from.</Title>
           <Lead className="mb-10 text-fg-2">
-            All training and testing uses openly available datasets, credited here with their licences. The project records no new footage and uses no police data. How often each check was right, good and bad, is on the Accuracy page in the control room.
+            Public datasets, credited here with their licences, and close road camera pictures from Tamil Nadu, used with permission. On this site their faces are blurred and their number plates are invented. How often each check was right, good and bad, is on the Accuracy page in the control room.
           </Lead>
           <DataCredits />
         </Wide>

@@ -31,6 +31,7 @@ import {
   fmtTime,
 } from '../../lib/format'
 import { eventHeadline, eventStatus } from '../../lib/eventText'
+import { CLOSE_CAMERA } from '../../lib/clips'
 import { cx } from '../../lib/cx'
 import { Button, ExperimentalBadge, Kbd, PlateText, ProvenanceBadge, StatusPill } from '../ui/primitives'
 import { Dialog } from '../ui/Dialog'
@@ -236,6 +237,7 @@ function detailRows(e: TrazeEvent, camName: string): [string, ReactNode][] {
       break
     case 'wrong_side':
       rows.push(
+        ['Learned from', `${e.details.learned_from ?? 0} other vehicles`],
         ['Distance against traffic', `${e.details.distance_m.toFixed(1)} m`],
         ['Heading error', `${e.details.heading_error_deg}°`],
       )
@@ -353,7 +355,7 @@ export function EventDetail({
         </div>
       </header>
 
-      <EvidenceFrame event={event} revealed={isRevealed} plateText={reveal?.plate ?? null} cameraName={camName}>
+      <EvidenceFrame event={event} cameraName={camName}>
         <div className="absolute right-2 bottom-2">
           {isRevealed ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-2.5 py-1 text-[12.5px] font-bold text-asphalt">
@@ -363,7 +365,7 @@ export function EventDetail({
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[12.5px] font-semibold text-white">
               <EyeOff aria-hidden className="size-3.5" />
-              Plate and faces blurred
+              {event.camera_id === CLOSE_CAMERA ? 'Faces blurred' : 'Plate and faces blurred'}
             </span>
           )}
         </div>
@@ -373,7 +375,7 @@ export function EventDetail({
         {publicSample ? (
           <span className="inline-flex items-center gap-2 text-[13.5px] text-fg-2">
             <EyeOff aria-hidden className="size-4" />
-            Faces and plates masked: public sample footage. Reveal is off for this camera.
+            {event.camera_id === CLOSE_CAMERA ? 'Faces are blurred and the number plate is an invented one. Nothing to reveal.' : 'Faces and plates are blurred in the video itself. Nothing to reveal.'}
           </span>
         ) : event.vehicle?.plate || reviewable ? (
           isRevealed ? (

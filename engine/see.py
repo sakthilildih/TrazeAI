@@ -33,7 +33,7 @@ class Eyes:
     def __init__(self, device="mps"):
         from ultralytics import YOLO
         files = dict(vehicles="uvh26/UVH-26-MV-YOLOv11-S.pt", people="yolo/yolo11m.pt", heads="trained/helmet.pt",
-                     phones="trained/phone.pt", plates="trained/plate.pt")
+                     phones="trained/phone.pt", plates="trained/plate.pt", riders="trained/riders_far.pt")
         self.model = {k: YOLO(str(ROOT / "models" / f)) for k, f in files.items()}
         self.device = device
 
@@ -59,6 +59,21 @@ class Eyes:
                 d[:, [1, 3]] = (d[:, [1, 3]] - y) / k
                 out.append(d)
         return out
+
+
+    def three(self, im, boxes):
+        """How sure the rider model is, for each bike, that three or more people are on it. Its classes: one, three, two."""
+        cuts = []
+        for x1, y1, x2, y2 in boxes:
+            w, h = 0.08 * (x2 - x1), 0.08 * (y2 - y1)
+            cut = im[int(max(y1 - h, 0)):int(y2 + h), int(max(x1 - w, 0)):int(x2 + w)]
+            k = 224 / max(cut.shape[:2])
+            cut = cv2.resize(cut, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR)[:224, :224]
+            q = np.full((224, 224, 3), 114, np.uint8)
+            y, x = (224 - cut.shape[0]) // 2, (224 - cut.shape[1]) // 2
+            q[y:y + cut.shape[0], x:x + cut.shape[1]] = cut
+            cuts.append(q)
+        return [float(r.probs.data[1]) for r in self.model["riders"].predict(cuts, imgsz=224, device=self.device, verbose=False)] if cuts else []
 
 
 class Steady:
@@ -205,7 +220,8 @@ def look_at(path, eyes, steady_at=None, walkers=True, riders=True, say=print):
             cuts.append((x, y, im[y:int(b[3] + 0.1 * h), x:int(b[2] + 0.1 * h)]))
         close, crops = {}, [c for *_, c in cuts]
         greys = [cv2.cvtColor(cv2.cvtColor(c, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR) for c in crops]
-        for j, (x, y, _), hd, hg, ph, pe in zip(near, cuts, eyes.closeups("heads", crops, 640, 0.15, [BARE, HELMET]),
+        threes = eyes.three(im, v[near, :4])
+        for j, p3, (x, y, _), hd, hg, ph, pe in zip(near, threes, cuts, eyes.closeups("heads", crops, 640, 0.15, [BARE, HELMET]),
                                                 eyes.closeups("heads", greys, 640, 0.15, [BARE, HELMET]),
                                                 eyes.closeups("phones", crops, 480, 0.15),
                                                 eyes.closeups("people", crops, 416, 0.3, [PERSON])):
@@ -213,7 +229,7 @@ def look_at(path, eyes, steady_at=None, walkers=True, riders=True, say=print):
                 q[:, [0, 2]] += x
                 q[:, [1, 3]] += y
             heads = heads_on(v[j], hd, hg)
-            close[int(j)] = dict(heads=heads, people=people_on(v[j], pe),
+            close[int(j)] = dict(heads=heads, three=p3, people=people_on(v[j], pe),
                                  phone=phone_at_head(ph[ph[:, 5] == 0], np.concatenate([ph[ph[:, 5] == 1, :4], heads[:, :4]])))
         if walkers:  # is it a bicycle? Plain YOLO knows them better than the Indian vehicle model
             for j in np.where(np.isin(v[:, 5], (BIKE, BICYCLE)))[0]:

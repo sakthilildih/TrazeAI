@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { Check, Minus } from 'lucide-react'
-import crash from '../../assets/stills/crash.webp'
 import { Section, Title } from './Section'
 
 const CHAIN = [
@@ -37,16 +36,16 @@ export function Crash() {
         <div className="relative self-start lg:sticky lg:top-16">
           <div className="relative aspect-[1400/1296] w-full lg:aspect-auto lg:h-[calc(100svh-64px)] lg:max-h-[900px] lg:min-h-[560px]">
             <img
-              src={crash}
-              alt="Evening view from the camera pole. A scooter lies on the road, four people have stopped to help the rider, and the LED board reads “Accident ahead, slow down”."
+              src={`${import.meta.env.BASE_URL}footage/crash/down.jpg`}
+              alt="Real CCTV picture of a crash. The rider lies on the road next to a car."
               width={1400}
               height={1296}
               loading="lazy"
               decoding="async"
-              className="absolute inset-0 size-full object-cover object-[22%_50%]"
+              className="absolute inset-0 size-full object-cover object-center"
             />
           </div>
-          <p className="absolute bottom-3 left-5 rounded-[6px] bg-asphalt/85 px-3 py-1.5 text-[13px] text-white sm:left-8 lg:left-12">Drawn scene, not real footage</p>
+          <p className="absolute bottom-3 left-5 rounded-[6px] bg-asphalt/85 px-3 py-1.5 text-[13px] text-white sm:left-8 lg:left-12">Real CCTV picture, people and plates blurred. Kaggle, Accident Detection From CCTV Footage</p>
         </div>
         <div className="px-5 pt-14 sm:px-8 lg:max-w-[660px] lg:pt-[clamp(72px,7vw,112px)] lg:pr-12 lg:pl-14">
           <Title id="crash-h" className="!text-[clamp(30px,3.3vw,48px)]">
@@ -84,7 +83,7 @@ export function Crash() {
           </div>
           <p className="mt-8 text-[16px] leading-[1.5] text-white/85">
             Real links to 108, 112 and the police need government access, so they are simulated and labelled.{' '}
-            <Link to="/app/live" className="font-[680] text-marigold underline decoration-2 underline-offset-4 hover:no-underline">
+            <Link to="/app/crash" className="font-[680] text-marigold underline decoration-2 underline-offset-4 hover:no-underline">
               Stage a crash in the control room
             </Link>
           </p>

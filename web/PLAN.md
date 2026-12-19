@@ -1,5 +1,7 @@
 # Finish the website: plan
 
+> Old plan, kept for the record. On 19 December 2026 the drawn street was removed: the site now shows only real videos and pictures.
+
 Seven steps. Each one is a separate, short session on **Opus 5.5, low effort**. All design decisions are made
 below, so a step is mostly careful editing, not thinking.
 

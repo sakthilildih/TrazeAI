@@ -18,7 +18,7 @@ import onnxruntime as ort
 MODELS = Path(__file__).resolve().parent.parent / "web/public/vision"
 BIKE, BARE, HELMET = 0, 1, 2  # classes of the helmet model
 SIZE = dict(helmet=640, plate=640, phone=480, riders=224)
-BIKE_SURE, HEAD_SURE, BARE_SURE, PHONE_SURE, PLATE_SURE, THREE_SURE = 0.4, 0.35, 0.5, 0.5, 0.4, 0.6
+BIKE_SURE, HEAD_SURE, BARE_SURE, PHONE_SURE, PLATE_SURE, THREE_SURE = 0.4, 0.35, 0.5, 0.5, 0.4, 0.7
 READ_SURE = 0.8  # a number below this is shown as "not sure", and nothing is looked up with it
 
 LETTERS, DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789"
@@ -236,7 +236,7 @@ def violations(bike):
     if bare:
         out.append(("no_helmet", max(h["bare"] for h in bare), f"{len(bare)} without a helmet"))
     if bike["three"] >= THREE_SURE or len(bike["heads"]) >= 3:
-        out.append(("triple_riding", max(bike["three"], 0.6), "3 or more people"))
+        out.append(("triple_riding", max(bike["three"], THREE_SURE), "3 or more people"))
     if bike["phone"] is not None:
         out.append(("phone_use", float(bike["phone"][4]), "phone in use"))
     return out

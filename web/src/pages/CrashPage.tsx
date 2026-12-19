@@ -137,7 +137,7 @@ function ActiveCrash({ crash }: { crash: CrashEvent }) {
   const pictures = crash.evidence.moments ? (
     <CrashPictures moments={crash.evidence.moments} credit={crash.evidence.credit} />
   ) : (
-    <EvidenceFrame event={crash} revealed={false} plateText={null} cameraName={camName} />
+    <EvidenceFrame event={crash} cameraName={camName} />
   )
 
   return (
@@ -276,12 +276,6 @@ export default function CrashPage() {
           </p>
           {IS_MOCK && demo ? (
             <div className="mt-2 flex flex-wrap justify-center gap-3">
-              <Link
-                to="/app/live?source=simulation"
-                className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-ink-1 px-4 text-[15px] font-[680] hover:bg-ink-2"
-              >
-                Watch one happen on the live page
-              </Link>
               <Button
                 icon={TriangleAlert}
                 className="[&>svg]:text-violation"

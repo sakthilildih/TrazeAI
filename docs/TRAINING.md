@@ -30,6 +30,16 @@ Other commands:
 .venv/bin/python training/train.py helmet --again --epochs 150
 ```
 
+Rider count (one, two, three or more people on a bike):
+
+```
+.venv/bin/python training/riders.py          # cuts the bikes out of the HELMET videos
+.venv/bin/python training/train.py riders    # copy riders.pt to riders_far.pt, it is used on video
+.venv/bin/python training/riders.py close    # adds close road camera pictures (not public, see docs/DATASETS.md)
+.venv/bin/python training/train.py riders_close   # copy riders_close.pt to riders.pt, it is used on photos
+.venv/bin/python training/to_web.py riders 224    # the copy for the browser
+```
+
 ## Choices
 
 - **Separate models.** Each dataset labels only its own objects. Mixed together, an unlabelled plate would teach the model that it is background.

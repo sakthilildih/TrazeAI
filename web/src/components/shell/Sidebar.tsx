@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router'
-import { ArrowLeft, Cpu, FileCheck2, ListChecks, MonitorPlay, Siren, Target, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Cpu, FileCheck2, ImageUp, ListChecks, MonitorPlay, Siren, Target, X, type LucideIcon } from 'lucide-react'
 import { cx } from '../../lib/cx'
 import { Logo } from './Logo'
 
@@ -20,6 +20,7 @@ interface NavItem {
 const NAV: NavItem[][] = [
   [
     { to: '/app/live', label: 'Live', icon: MonitorPlay },
+    { to: '/app/test', label: 'Test a picture', icon: ImageUp },
     { to: '/app/violations', label: 'Violations', icon: ListChecks, badge: 'pending' },
     { to: '/app/crash', label: 'Crash alerts', icon: Siren, badge: 'crash' },
   ],

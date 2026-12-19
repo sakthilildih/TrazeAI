@@ -2,6 +2,7 @@
 data/
 models/
 samples/
+!web/public/samples/
 logs/
 runs/
 .venv/
@@ -23,4 +24,6 @@ dist/
 engine/cache/
 web/public/footage/mumbai/*.mp4
 web/public/footage/crash/
+web/public/footage/street-test/
+engine/register.json
 __pycache__/

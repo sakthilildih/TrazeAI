@@ -44,9 +44,10 @@ The API, the event types, the privacy rules and the detections file format are i
 | Route | Page |
 | --- | --- |
 | `/` | Project page: the problem (cited figures only), what it does, how it works, the LED board, crash response, privacy, cost, data credits, prior-work disclosure. |
-| `/app/live` | A real road video with what the engine found in it, or the simulated junction. Under it the LED board with its photo panel, the board policy, the display log with retraction, and live counters. |
+| `/app/live` | A real road video with what the engine found in it. Under it the LED board with its photo panel, the board policy, the display log with retraction, and live counters. |
 | `/board/led-01` | The LED board alone, for a second window or a monitor. It follows the Live page open in the same browser. |
-| `/app/violations` | Review queue: evidence (blurred), track votes, documents, audit trail; approve, reject with a reason, reveal for 60 s with a logged reason. |
+| `/app/violations` | Real pictures of every violation, each one can be tested. Second tab: the review queue, where an officer approves or rejects. |
+| `/app/test` | Upload a photo. Our own models run in the browser (ONNX Runtime Web, MIT) and show the violations, the number plate, the papers (simulated) and the fine. Samples: `public/samples`, made by `training/samples.py`. Models: `public/vision`, made by `training/to_web.py`. |
 | `/app/crash` | Crash alert with real pictures. One click calls the nearest ambulance (simulated) and sends it the location; the map shows it drive along real roads to the crash and on to the trauma centre. Also who pays the hospital, signals and audit trail. |
 | `/app/crash/:id/report` | Printable crash report (print or save as PDF). |
 | `/app/documents` | Insurance and FC: type a plate, see insurance, fitness certificate and pollution certificate. Simulated Vahan with made-up records. |
@@ -100,6 +101,6 @@ src/
   content/      project page copy, cited sources, datasets
   lib/          formatting, homography, scene camera model, LED controller, board policy, hooks
   pages/        one file per route
-  sim/          the simulated junction (traffic, overlays, privacy masking)
+  vision/       runs our models on one photo, in a web worker
   store/        event, camera, board and toast stores
 ```

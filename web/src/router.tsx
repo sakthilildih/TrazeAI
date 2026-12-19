@@ -31,7 +31,12 @@ export const router = createBrowserRouter([
       {
         path: 'violations',
         lazy: page(() => import('./pages/ViolationsPage')),
-        handle: h('Violations', 'Review queue: nothing becomes a fine without a person approving it'),
+        handle: h('Violations', 'Real pictures of every violation. Click one to test it'),
+      },
+      {
+        path: 'test',
+        lazy: page(() => import('./pages/TestPage')),
+        handle: h('Test a picture', 'Upload a photo, and our own models say what is wrong in it'),
       },
       {
         path: 'crash',

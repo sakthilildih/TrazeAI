@@ -12,14 +12,13 @@ from see import NEAR, middle, move, share
 WINDOW, AGREE = 10, 0.75
 BARE_SURE = 0.60  # how sure the helmet model must be that a head is bare
 PEOPLE_SURE = 0.30  # the same for a person, or a head, when counting people on a bike
-PEOPLE_WINDOW, PEOPLE_AGREE = 8, 0.6
-THIRD_SURE = 0.25  # how sure both models together must be of the third person, over 1.5 seconds
+THREE_SURE = 0.35  # how sure the rider model and the two counts together must be of a third person, over 1.5 seconds
 
 SURE = 0.65  # alerts below this go to an officer, but not on the picture of the live view and not on the LED board
 # How often such alerts were right on all 84 clips: (least score, share that was right), the surest first.
 # This share is the "confidence" of an event. The LED board only shows the surest ones.
 HELMET_RIGHT = ((0.78, 0.70), (0.0, 0.47))
-TRIPLE_RIGHT = ((0.30, 0.85), (0.0, 0.33))
+TRIPLE_RIGHT = ((0.40, 0.86), (0.0, 0.57))
 
 PHONE_SURE = 0.30
 CELLS = (32, 18)  # the picture is cut into this many parts to learn the direction of the traffic
@@ -137,15 +136,20 @@ def no_helmet(bike):
                 details=dict(seat=("rider", "pillion1", "pillion2")[min(seat, 2)], helmet_state="no_helmet", riders_on_vehicle=max(len(h), count(best))))
 
 
-def triple_riding(bike):
-    v, score = vote([count(s) >= 3 for s in bike], PEOPLE_WINDOW, PEOPLE_AGREE), longest_look([third(s) for s in bike])
-    if not v or score < THIRD_SURE:
+def triple_riding(bike, n=15):
+    """Half of the score is the rider model, which looks at the whole bike. The other half is the third person
+    that plain YOLO and the helmet model count."""
+    if len(bike) < WINDOW:
         return None
-    i, n, yes = v
-    part = [s for s in bike[i - n + 1:i + 1] if count(s) >= 3]
-    best = max(part, key=lambda s: third(s) * (s["box"][3] - s["box"][1]))
-    return dict(t=bike[i]["t"], best=best, votes=(n, yes), confidence=how_often_right(TRIPLE_RIGHT, score),
-                details=dict(riders=int(np.median([count(s) for s in part])), min_frames=n))
+    score = (longest_look([s["three"] for s in bike], n) + longest_look([third(s) for s in bike], n)) / 2
+    if score < THREE_SURE:
+        return None
+    sure = np.array([(s["three"] + third(s)) / 2 for s in bike])
+    first = max(range(max(1, len(bike) - n + 1)), key=lambda i: sure[i:i + n].mean())
+    part = bike[first:first + n]
+    best = max(part, key=lambda s: (s["three"] + third(s)) * (s["box"][3] - s["box"][1]))
+    return dict(t=part[-1]["t"], best=best, votes=(len(part), int((sure[first:first + n] >= THREE_SURE).sum())), confidence=how_often_right(TRIPLE_RIGHT, score),
+                details=dict(riders=max(3, int(np.median([count(s) for s in part]))), min_frames=len(part)))
 
 
 def phone_use(bike):

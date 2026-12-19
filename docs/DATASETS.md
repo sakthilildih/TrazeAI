@@ -47,6 +47,12 @@ Detection sets are in YOLO format: `images/{train,val,test}`, `labels/{train,val
 - **phone**: published split, minus 35 training images that look like a val or test image.
 - **accident**: redone by source video. The published split has frames of the same video in train and test.
 
+## Close road camera pictures
+
+Pictures of riders from road cameras in Tamil Nadu, used with permission. They are used for two things: to teach the model
+that counts the people on a bike, and as the samples on the website. The pictures themselves are not public. The samples have
+blurred faces and invented `TN 00` number plates (`training/samples.py`). Days used for training were never used for testing.
+
 ## Left out
 
 - **Mapua**: its boxes cover the whole rider, not the head, some riders have no box, and noise was added to the images.

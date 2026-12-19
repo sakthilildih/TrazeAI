@@ -25,8 +25,12 @@ export const CLIPS: Clip[] = [
 
 export const clipUrl = (clip: Clip, file: string) => `${import.meta.env.BASE_URL}footage/${clip.key}/${file}`
 
+/** The sample pictures (public/samples) as one more camera: it looks from near, so plates can be read. */
+export const CLOSE_CAMERA = 'clip-close'
+export const CLOSE_CREDIT = 'Tamil Nadu, used with permission. The number plate is invented to protect the rider'
+
 /** The clips as cameras, so their events can be filtered and reviewed like any other. */
-export const CLIP_CAMERAS: Camera[] = CLIPS.map((c) => ({
+export const CLIP_CAMERAS: Camera[] = [...CLIPS, { cameraId: CLOSE_CAMERA, name: 'Close camera', own: false }].map((c) => ({
   id: c.cameraId,
   name: c.name,
   lat: 0,

@@ -15,18 +15,22 @@ import type {
   EventType,
   Plate,
   ReviewStatus,
-  Seat,
-  Severity,
   TrazeEvent,
   VehicleClass,
 } from '../types'
 import { REVIEWABLE_TYPES } from '../types'
 import type { Camera } from '../types'
-import type { SimEvent, SimPlate } from '../../sim/simulation'
+import { CLOSE_CAMERA } from '../../lib/clips'
 import { createRng, hashString, type Rng } from '../../lib/rng'
 import { toIsoIst } from '../../lib/format'
 import { DEMO_VEHICLES, ENGINE_ACTOR } from './data'
 import { roadPoint } from './roads'
+
+export interface DemoPlate {
+  district: string
+  text: string
+  masked: string
+}
 
 let seq = 0
 export function newId(prefix: string): string {
@@ -36,13 +40,13 @@ export function newId(prefix: string): string {
 
 export const DISTRICTS = ['01', '02', '04', '05', '06', '07', '09', '10', '11', '12', '13', '14', '22']
 
-export function makePlate(rng: Rng, district?: string): SimPlate {
+export function makePlate(rng: Rng, district?: string): DemoPlate {
   const d = district ?? rng.pick(DISTRICTS)
   const n = String(rng.int(1, 9999)).padStart(4, '0')
   return { district: d, masked: `TN ${d} •• ••••`, text: `TN ${d} DM ${n}` }
 }
 
-function plateRef(rng: Rng, p: SimPlate): Plate {
+function plateRef(rng: Rng, p: DemoPlate): Plate {
   return {
     masked: p.masked,
     read_confidence: Math.round(rng.range(0.81, 0.97) * 100) / 100,
@@ -131,7 +135,7 @@ interface Common {
   confidence: number
   track_id: number | null
   vehicleCls: VehicleClass | null
-  plate: SimPlate | null
+  plate: DemoPlate | null
   votes: { frames: number; agreeing: number } | null
   status: ReviewStatus
   rng: Rng
@@ -182,7 +186,7 @@ export function crashEvent(opts: {
   alertMs: number
   score: number
   signals?: CrashSignal[]
-  vehicles: { track_id: number; cls: VehicleClass; plate: SimPlate | null }[]
+  vehicles: { track_id: number; cls: VehicleClass; plate: DemoPlate | null }[]
   status?: CrashEvent['details']['alert']['status']
   rng: Rng
 }): CrashEvent {
@@ -291,201 +295,46 @@ export function documentEvent(o: {
   }
 }
 
-/** Converts a simulation event (Live page, Demo Camera 01) into a contract event. */
-export function eventFromSim(e: SimEvent, camera: Camera, nowMs: number): { event: TrazeEvent; plateText: string | null } {
-  const rng = createRng(hashString(`${e.agentId}-${e.type}-${e.simTime}`))
-  const id = newId('evt')
-  const ts = toIsoIst(nowMs)
-  const common: Common = {
-    id,
-    camera_id: camera.id,
-    ts,
-    confidence: e.confidence,
-    track_id: e.agentId,
-    vehicleCls: e.vehicleCls,
-    plate: e.plate,
-    votes: e.votes ?? null,
-    status: defaultStatus(e.type),
-    rng,
-  }
-  const plateText = e.plate?.text ?? null
-  switch (e.type) {
-    case 'no_helmet':
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'no_helmet',
-          details: { seat: e.seat ?? 'rider', helmet_state: 'no_helmet', riders_on_vehicle: e.ridersOnVehicle ?? 1 },
-        },
-      }
-    case 'triple_riding':
-      return {
-        plateText,
-        event: { ...base(common), type: 'triple_riding', details: { riders: e.ridersOnVehicle ?? 3, min_frames: 10 } },
-      }
-    case 'overspeed': {
-      const kmh = e.speedKmh ?? 50
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'overspeed',
-          details: { speed_kmh: kmh, limit_kmh: e.limitKmh ?? camera.speed_limit_kmh, led_message: `YOUR SPEED ${kmh} — SLOW DOWN` },
-        },
-      }
-    }
-    case 'wrong_side':
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'wrong_side',
-          details: { distance_m: e.distanceM ?? 15, zone_id: 'zone-dir-left', heading_error_deg: e.headingErrorDeg ?? 178 },
-        },
-      }
-    case 'phone_use':
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'phone_use',
-          details: {
-            experimental: true,
-            cues: { phone_near_head_or_hand: true, pose_hand_at_ear: true, pose_head_tilt: rng.chance(0.5) },
-          },
-        },
-      }
-    case 'near_miss':
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'near_miss',
-          details: {
-            pet_s: e.petS ?? 1.2,
-            min_ttc_s: e.ttcS ?? 1.0,
-            severity: e.severity ?? 'moderate',
-            vehicle_cls: e.vehicleCls ?? 'car',
-            crossing_zone_id: 'zone-crossing-1',
-            speed_kmh: e.speedKmh ?? 25,
-          },
-        },
-      }
-    case 'fail_to_yield':
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'fail_to_yield',
-          details: {
-            crossing_zone_id: 'zone-crossing-1',
-            pedestrian_state: e.pedestrianState ?? 'crossing',
-            speed_kmh: e.speedKmh ?? 25,
-            slowed: e.slowed ?? false,
-          },
-        },
-      }
-    case 'crash': {
-      const onset = nowMs - Math.max(0.5, e.simTime - (e.crash?.onset ?? e.simTime - 2)) * 1000
-      return {
-        plateText,
-        event: crashEvent({
-          id,
-          camera,
-          onsetMs: onset,
-          alertMs: nowMs + 350,
-          score: e.crash?.score ?? e.confidence,
-          signals: e.crash?.signals,
-          vehicles: (e.crash?.involved ?? []).map((v) => ({ track_id: v.id, cls: v.cls, plate: v.plate })),
-          rng,
-        }),
-      }
-    }
-    case 'document_expired':
-    default: {
-      const check = e.plate ? simulatedVahan(e.plate.text, e.vehicleCls ?? 'two_wheeler') : null
-      return {
-        plateText,
-        event: {
-          ...base(common),
-          type: 'document_expired',
-          details: { simulated: true, expired: check?.documents.filter((d) => d.status === 'expired').map((d) => d.kind) ?? [] },
-        },
-      }
-    }
-  }
+export interface Sample {
+  name: string
+  kind: string
+  plate: string | null
+  found: { type: 'no_helmet' | 'triple_riding' | 'phone_use'; sure: number; count: number }[]
+  heads: number
+  box: [number, number, number, number] | null
 }
 
-/* ---------------------------------------------------- random events */
-
-const TYPE_WEIGHTS: (readonly [EventType, number])[] = [
-  ['no_helmet', 34],
-  ['overspeed', 18],
-  ['triple_riding', 6],
-  ['wrong_side', 7],
-  ['phone_use', 4],
-  ['document_expired', 6],
-]
-
-const SEATS: (readonly [Seat, number])[] = [
-  ['rider', 60],
-  ['pillion1', 34],
-  ['pillion2', 6],
-]
-
-/** A plausible random event for the mock stream and the 24 h history. */
-export function randomEvent(
-  rng: Rng,
-  camera: Camera,
-  atMs: number,
-  forcedType?: EventType,
-): { event: TrazeEvent; plateText: string | null } {
-  const type = forcedType ?? rng.weighted(TYPE_WEIGHTS)
-  const cls: VehicleClass =
-    type === 'no_helmet' || type === 'triple_riding' || type === 'phone_use' || type === 'wrong_side'
-      ? 'two_wheeler'
-      : rng.weighted<VehicleClass>([
-          ['two_wheeler', 40],
-          ['car', 32],
-          ['three_wheeler', 14],
-          ['bus', 7],
-          ['truck', 7],
-        ])
-  let plate = makePlate(rng)
-  if (type === 'document_expired') {
-    // a document_expired event must carry at least one expired (simulated) document
-    for (let i = 0; i < 40; i++) {
-      if (simulatedVahan(plate.text, cls).documents.some((d) => d.status === 'expired')) break
-      plate = makePlate(rng)
-    }
-  }
-  const frames = rng.int(10, 18)
-  const sim: SimEvent = {
-    type,
-    simTime: atMs / 1000,
-    agentId: rng.int(100, 9999),
-    vehicleCls: cls,
-    plate,
-    confidence: rng.range(0.72, 0.97),
-    votes: type === 'overspeed' || type === 'near_miss' || type === 'fail_to_yield' ? undefined : { frames, agreeing: frames - rng.int(0, 3) },
-    seat: rng.weighted(SEATS),
-    ridersOnVehicle: type === 'triple_riding' ? 3 : rng.int(1, 2),
-    speedKmh:
-      type === 'overspeed' ? Math.round(camera.speed_limit_kmh + rng.range(9, 24)) : Math.round(rng.range(18, 42)),
-    limitKmh: camera.speed_limit_kmh,
-    distanceM: Math.round(rng.range(15, 40) * 10) / 10,
-    headingErrorDeg: Math.round(rng.range(168, 180)),
-    severity: rng.weighted<Severity>([
-      ['serious', 25],
-      ['moderate', 75],
-    ]),
-    pedestrianState: rng.chance(0.7) ? 'crossing' : 'waiting',
-    slowed: rng.chance(0.15),
-  }
-  if (type === 'near_miss') {
-    sim.petS = Math.round((sim.severity === 'serious' ? rng.range(0.3, 0.99) : rng.range(1.0, 1.99)) * 100) / 100
-    sim.ttcS = Math.round(Math.max(0.2, sim.petS * rng.range(0.65, 0.95)) * 100) / 100
-  }
-  return eventFromSim(sim, camera, atMs)
+/** One violation in a picture of the close camera. The models found it when training/samples.py made the picture. */
+export function eventFromSample(s: Sample, v: Sample['found'][number], folder: string, credit: string, nowMs: number): TrazeEvent {
+  const id = `evt_${s.name}-${v.type}`
+  const ts = toIsoIst(nowMs)
+  return {
+    id,
+    camera_id: CLOSE_CAMERA,
+    ts,
+    confidence: v.sure,
+    track_id: null,
+    vehicle: { cls: 'two_wheeler', plate: s.plate ? { masked: maskPlate(s.plate), text: s.plate, read_confidence: 0.95, frames_voted: 1 } : null },
+    evidence: {
+      snapshot_url: `${folder}${s.name}-wide.webp`,
+      close_up_url: `${folder}${s.name}.jpg`,
+      board_url: null,
+      subject_box: s.box ?? undefined,
+      credit,
+      clip_url: null,
+      plate_crop_url: s.plate ? `${folder}${s.name}-plate.webp` : null,
+      blurred: true,
+    },
+    review: { status: 'pending' },
+    votes: null,
+    documents: s.plate ? simulatedVahan(s.plate, 'two_wheeler', nowMs) : null,
+    audit: [createdAudit(id, ts)],
+    type: v.type,
+    details:
+      v.type === 'no_helmet'
+        ? { seat: 'rider', helmet_state: 'no_helmet', riders_on_vehicle: s.heads }
+        : v.type === 'triple_riding'
+          ? { riders: Math.max(3, s.heads), min_frames: 1 }
+          : { experimental: true, cues: { phone_near_head_or_hand: true, pose_hand_at_ear: false, pose_head_tilt: false } },
+  } as TrazeEvent
 }

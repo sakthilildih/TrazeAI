@@ -40,6 +40,9 @@ export function finesFor(e: TrazeEvent): Fine[] {
   return f ? [f] : []
 }
 
+/** The same for what one photo shows. */
+export const photoFines = (types: EventType[]): Fine[] => types.flatMap((t) => BY_TYPE[t] ?? [])
+
 export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 /** "₹2,000", or "₹2,000+" when the law leaves room for more. */

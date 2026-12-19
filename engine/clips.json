@@ -26,14 +26,17 @@
     "video_in_git": true,
     "speed_limit_kmh": 40,
     "cuts": [10.0, 20.0],
-    "one_way": [
-      {
-        "from": 0.0,
-        "to": 10.0,
-        "label": "Right-hand lanes, away from the camera",
-        "area": [[700, 690], [1212, 826], [1920, 1024], [1920, 640], [1100, 540], [700, 540]],
-        "arrow": [[1700, 900], [800, 620]]
-      }
-    ]
+    "cover": {"122": [0.62, 0.58, 0.88, 0.73], "128": [0.45, 0.62, 0.82, 0.77]}
+  },
+  "street-test": {
+    "video": "data/raw/my_videos/street.mp4",
+    "title": "Our street test",
+    "place": "Our own test video",
+    "credit": "Filmed by us. Everyone in it agreed",
+    "page": "",
+    "licence": "Own video",
+    "video_in_git": false,
+    "own": true,
+    "speed_limit_kmh": 40
   }
 }

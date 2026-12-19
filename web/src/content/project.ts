@@ -130,6 +130,7 @@ export interface Dataset {
 /** PRD section 5, verbatim facts. */
 export const DATASETS: Dataset[] = [
   { need: 'Indian vehicles on CCTV', name: 'UVH-26 (IISc AIM; images from Bengaluru Safe City cameras)', gives: 'Pretrained detectors for 14 Indian vehicle classes', licence: 'Data CC BY 4.0; RT-DETR models Apache 2.0; YOLO11 models AGPL-3.0' },
+  { need: 'Close pictures of riders', name: 'Road camera pictures from Tamil Nadu, used with permission', gives: 'Teaching the model that counts people on a bike, and the pictures to test on this site', licence: 'Not public. Only the samples on this site are shared' },
   { need: 'Helmet per rider seat, rider count (test)', name: 'HELMET (Myanmar, OSF)', gives: '910 CCTV clips, 10,006 motorcycles, helmet use per seat', licence: 'CC BY 4.0' },
   { need: 'Helmet (training)', name: 'EdgeVision (Mendeley)', gives: '2,392 images: Helmet, NoHelmet, BikeWithRider', licence: 'CC BY 4.0' },
   { need: 'Wrong-side riding (test)', name: 'CATTAC wrong-way-cycling (Hugging Face)', gives: 'Labelled wrong-way cyclist video', licence: 'Apache 2.0' },

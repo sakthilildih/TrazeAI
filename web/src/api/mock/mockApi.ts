@@ -8,7 +8,6 @@ import type {
   AuditEntry,
   BoardDisplay,
   BoardPolicy,
-  Camera,
   ClipEvent,
   ClipPlate,
   CrashEvent,
@@ -23,65 +22,47 @@ import type {
   TrazeEvent,
 } from '../types'
 import { OSRM_URL } from '../config'
-import { createRng, type Rng } from '../../lib/rng'
+import { createRng } from '../../lib/rng'
 import { osrmRoute } from '../../lib/geo'
 import { DISPATCH_LABEL, toIsoIst } from '../../lib/format'
 import { defaultBoardPolicy, RESPONSE_ORDER } from '../../lib/boardPolicy'
 import { fineTotal, FINED_PAPERS, finesFor } from '../../lib/fines'
-import type { Agent, SimEvent } from '../../sim/simulation'
-import { CLIP_CAMERAS, CLIPS, CRASH_CREDIT, clipUrl, loadClip, loadCrashPictures } from '../../lib/clips'
-import { CAM01_TODAY_BASELINE, DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
-import { checkFromPapers, crashEvent, documentEvent, exampleVehicle, eventFromClip, eventFromSim, makePlate, newId, randomEvent, simulatedVahan } from './factory'
+import samples from '../../content/samples.json'
+import { CLIP_CAMERAS, CLIPS, CLOSE_CREDIT, CRASH_CREDIT, clipUrl, loadClip, loadCrashPictures } from '../../lib/clips'
+import { DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
+import { checkFromPapers, crashEvent, documentEvent, exampleVehicle, eventFromClip, eventFromSample, makePlate, newId, simulatedVahan, type Sample } from './factory'
 import { ambulancesNear, hospitalsNear } from './roads'
 import { ACCURACY } from '../../content/accuracy'
-import { generateHistory } from './generators'
 
 const clone = <T,>(v: T): T => structuredClone(v)
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const latency = () => delay(90 + Math.random() * 160)
 
-/** A plate from the simulation, or one from our own test video. */
-export type PlateRead = { agent: Agent; cameraId: string } | { plate: ClipPlate; cameraId: string; folder: string }
+/** A plate in our own test video. */
+export interface PlateRead {
+  plate: ClipPlate
+  cameraId: string
+  folder: string
+}
 
 export interface MockDemoControls {
-  /** Stores a simulation event as a real-looking contract event and broadcasts it. */
-  publishSimEvent(e: SimEvent, cameraId: string): TrazeEvent
   /** A violation in a real clip is on screen right now. It is in the queue already; this puts it on top again. */
   publishClipEvent(e: ClipEvent): TrazeEvent | null
   /** The camera read a number plate: its papers are checked, and an expired one becomes a case for an officer. */
   publishPlateRead(read: PlateRead): { check: DocumentCheck; event: TrazeEvent | null }
-  /** While a simulation drives a camera, the random stream leaves that camera alone. 'all' stops it. */
-  setSimulationCamera(cameraId: string | null): void
-  /** Creates a crash alert directly (used when the Live simulation is not on screen). */
+  /** Creates a crash alert directly from three real pictures. */
   stageCrash(cameraId: string): CrashEvent
   pushLed(msg: LedMessage): void
   /** Writes a board display (or a held-back message) to the board log and the event's audit trail. */
   logBoardDisplay(entry: Omit<BoardDisplay, 'id' | 'demo'>): BoardDisplay
-  baseline: { riders: number; helmeted: number }
 }
 
 class MockStream implements LiveStream {
   private handlers = new Set<(m: StreamMessage) => void>()
-  private timer: number | null = null
-  private rng: Rng = createRng(Date.now() & 0xffff)
-  simulationCamera: string | null = null
-  private cameras: () => Camera[]
-  private onEvent: (e: TrazeEvent, plateText: string | null) => void
-
-  constructor(cameras: () => Camera[], onEvent: (e: TrazeEvent, plateText: string | null) => void) {
-    this.cameras = cameras
-    this.onEvent = onEvent
-  }
-
   subscribe(h: (m: StreamMessage) => void) {
     this.handlers.add(h)
-    if (this.timer === null) this.schedule()
     return () => {
       this.handlers.delete(h)
-      if (this.handlers.size === 0 && this.timer !== null) {
-        window.clearTimeout(this.timer)
-        this.timer = null
-      }
     }
   }
   onStatus() {
@@ -90,23 +71,9 @@ class MockStream implements LiveStream {
   status(): StreamStatus {
     return 'mock'
   }
-  close() {
-    if (this.timer !== null) window.clearTimeout(this.timer)
-    this.timer = null
-  }
+  close() {}
   emit(m: StreamMessage) {
     this.handlers.forEach((h) => h(m))
-  }
-  private schedule() {
-    this.timer = window.setTimeout(() => {
-      const cams = this.simulationCamera === 'all' ? [] : this.cameras().filter((c) => c.status === 'online' && c.id !== this.simulationCamera)
-      if (cams.length) {
-        const cam = this.rng.pick(cams)
-        const { event, plateText } = randomEvent(this.rng, cam, Date.now())
-        this.onEvent(event, plateText)
-      }
-      this.schedule()
-    }, this.rng.range(5200, 11000))
   }
 }
 
@@ -114,10 +81,9 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
   const loadedAt = Date.now()
   const demoCams = demoCameras()
   const cameras = [...demoCams, ...structuredClone(CLIP_CAMERAS)]
-  const history = generateHistory(loadedAt, demoCams)
-  const events = new Map<string, TrazeEvent>(history.events.map((e) => [e.id, e]))
-  const plateTexts = history.plateTexts
-  const audit: AuditEntry[] = history.events.flatMap((e) => e.audit)
+  const events = new Map<string, TrazeEvent>()
+  const plateTexts = new Map<string, string>()
+  const audit: AuditEntry[] = []
   let led: LedMessage | null = null
   const policies = new Map<string, BoardPolicy>()
   for (const c of cameras) if (c.led_board_id) policies.set(c.led_board_id, defaultBoardPolicy(c.led_board_id, toIsoIst(loadedAt)))
@@ -163,13 +129,11 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     }),
   )
 
-  const stream = new MockStream(
-    () => demoCams,
-    (e, plateText) => {
-      store(e, plateText)
-      stream.emit({ kind: 'event.created', data: clone(e) })
-    },
-  )
+  // The same for the pictures of the close camera.
+  const folder = `${import.meta.env.BASE_URL}samples/`
+  ;(samples as Sample[]).forEach((q, i) => q.found.forEach((v) => store(eventFromSample(q, v, folder, CLOSE_CREDIT, loadedAt - (i + 1) * 97000), q.plate)))
+
+  const stream = new MockStream()
   const updated = (e: TrazeEvent) => stream.emit({ kind: 'event.updated', data: clone(e) })
 
   async function nearest(at: LatLon, limit = 3): Promise<NearestHospital[]> {
@@ -476,13 +440,6 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     },
     stream: () => stream,
     demo: {
-      baseline: CAM01_TODAY_BASELINE,
-      publishSimEvent(e, cameraId) {
-        const { event, plateText } = eventFromSim(e, camera(cameraId), Date.now())
-        store(event, plateText)
-        stream.emit({ kind: 'event.created', data: clone(event) })
-        return clone(event)
-      },
       publishClipEvent(e) {
         const event = events.get(e.id)
         if (!event) return null
@@ -492,38 +449,30 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       },
       publishPlateRead(read) {
         const now = Date.now()
-        const clip = 'plate' in read ? read.plate : null
-        const agent = 'agent' in read ? read.agent : null
-        const text = clip?.text ?? agent?.plate?.text ?? ''
-        const check = clip ? checkFromPapers(clip, now) : simulatedVahan(text, agent!.kind as DocumentCheck['vehicle_cls'], now)
+        const { plate: clip, folder } = read
+        const check = checkFromPapers(clip, now)
         const expired = check.documents.filter((d) => d.status === 'expired' && FINED_PAPERS.includes(d.kind)).map((d) => d.kind)
         if (!expired.length) return { check, event: null }
-        const id = clip?.id ?? newId('evt')
+        const id = clip.id
         const known = events.get(id)
         if (known) {
           stream.emit({ kind: 'event.created', data: clone(known) })
           return { check, event: clone(known) }
         }
-        const folder = 'folder' in read ? read.folder : ''
         const event = documentEvent({
           id,
           cameraId: read.cameraId,
           check,
           expired,
-          trackId: clip?.track_id ?? agent!.id,
-          confidence: clip?.confidence ?? agent!.conf,
-          votes: clip?.votes ?? { frames: 12, agreeing: 11 },
-          evidence: clip
-            ? { snapshot_url: folder + clip.picture, close_up_url: folder + clip.close_up, board_url: null, subject_box: clip.box, clip_url: null, plate_crop_url: folder + clip.plate_picture, blurred: true }
-            : undefined,
+          trackId: clip.track_id,
+          confidence: clip.confidence,
+          votes: clip.votes,
+          evidence: { snapshot_url: folder + clip.picture, close_up_url: folder + clip.close_up, board_url: null, subject_box: clip.box, clip_url: null, plate_crop_url: folder + clip.plate_picture, blurred: true },
           nowMs: now,
         })
-        store(event, text)
+        store(event, clip.text)
         stream.emit({ kind: 'event.created', data: clone(event) })
         return { check, event: clone(event) }
-      },
-      setSimulationCamera(cameraId) {
-        stream.simulationCamera = cameraId
       },
       stageCrash(cameraId) {
         const cam = camera(cameraId)

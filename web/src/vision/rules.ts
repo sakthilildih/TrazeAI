@@ -1,7 +1,7 @@
 /** The same rules as engine/photo.py: from what the models saw to a violation and a clean number. */
 import type { Box, PhotoViolation, SeenBike } from './types'
 
-export const SURE = { bike: 0.4, head: 0.35, bare: 0.5, phone: 0.5, plate: 0.4, three: 0.6, read: 0.8 }
+export const SURE = { bike: 0.4, head: 0.35, bare: 0.5, phone: 0.5, plate: 0.4, three: 0.7, read: 0.8 }
 
 /** x1, y1, x2, y2, how sure, class, and for heads: which look (0 colour, 1 black and white) */
 export type Row = number[]

@@ -16,10 +16,13 @@ import time
 import cv2
 import numpy as np
 
+import photo
+import plates
 import rules as R
 from see import HELMET, ROOT, Eyes, faces, follow, look_at
 
 OUT, KEEP = ROOT / "web/public/footage", ROOT / "engine/cache"
+PLATES = photo.Models()
 RULES = ("no_helmet", "triple_riding", "wrong_side", "phone_use", "overspeed")
 
 
@@ -169,6 +172,27 @@ def evidence(im, e, name, folder):
     return [round(float(v), 4) for v in ((b[0] - x) / w, (b[1] - y) / t, (b[2] - x) / w, (b[3] - y) / t)]
 
 
+def no_plates(im, box, also=None):
+    """The evidence pictures are enlarged, so the plates near this bike are looked for once more: around the whole bike,
+    and closer in five parts of the picture where the wheels are. "also" is a plate that the model misses, seen by a person,
+    as parts of the box of the bike."""
+    (x1, y1, x2, y2), h = box, box[3] - box[1]
+    found = []
+    for a, b, c, d in [(x1 - 0.6 * h, y1 - 0.2 * h, x2 + 0.6 * h, y2 + 0.4 * h)] + [
+            (cx - 0.3 * h, y1 + 0.4 * h, cx + 0.3 * h, y2 + 0.05 * h) for cx in np.linspace(x1 - 0.3 * h, x2 + 0.3 * h, 5)]:
+        a, b = int(max(a, 0)), int(max(b, 0))
+        part = im[b:int(d), a:int(c)]
+        if min(part.shape[:2]) < 20:
+            continue
+        for look in (part, photo.grey(part)):
+            found += [(p[:4] + np.array([a, b, a, b]), "plate") for p in photo.find(PLATES, "plate", look, 0.08)
+                      if p[2] - p[0] < 0.45 * h and p[3] - p[1] < 0.3 * h]
+    if also:
+        size = np.array([x2 - x1, h, x2 - x1, h])
+        found.append((np.array([x1, y1, x1, y1]) + np.array(also) * size, "plate"))
+    return blur(im.copy(), found)
+
+
 def frames(seen, names, events, kmh):
     """The overlay, ten times a second: every road user, and the votes while a decision is being made."""
     out, done = {}, {}
@@ -224,18 +248,26 @@ def main(key, again):
     info = cv2.VideoCapture(str(ROOT / clip["video"]))
     W, H, rate, total = (info.get(k) for k in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT, cv2.CAP_PROP_FPS, cv2.CAP_PROP_FRAME_COUNT))
     W, H = int(W), int(H)
+    reader, held = plates.Plates(PLATES) if clip.get("own") else None, {}
     todo, rows, pipe, i = sorted(events, key=lambda e: e["best"]["t"]), [], ffmpeg(folder / "video.mp4", W, H, rate), 0
     while True:
         ok, im = info.read()
         if not ok:
             break
         t = i / rate
+        now = {}
+        if reader and i % max(1, round(rate / 6)) == 0:
+            now = {k: b for k, s in seen.items() if names[k] not in ("person", "bicycle") and (b := at(s, t)[0]) is not None}
+            reader.look(im, t, now)
         im = blur(im, private(everyone, names, found, t))
         pipe.stdin.write(im.tobytes())
+        for k in now:  # the picture of the moment when the plate was seen best
+            if reader.seen[k] and reader.seen[k][-1]["t"] == t and reader.seen[k][-1]["crop"].shape[0] >= max(r["crop"].shape[0] for r in reader.seen[k]):
+                held[k] = im.copy()
         while todo and todo[0]["best"]["t"] <= t + 1e-6:
             e = todo.pop(0)
             e["name"] = f"{e['track_id']}-{e['type']}"
-            e["where"] = evidence(im, e, e["name"], folder)
+            e["where"] = evidence(no_plates(im, e["best"]["box"], clip.get("cover", {}).get(str(e["track_id"]))), e, e["name"], folder)
         i += 1
     pipe.stdin.close()
     if pipe.wait():
@@ -244,10 +276,19 @@ def main(key, again):
         rows.append(dict(id=f"{key}-{e['name']}", type=e["type"], t=round(e["t"], 2), track_id=e["track_id"], cls=e["cls"],
                          confidence=round(float(e["confidence"]), 2), votes=dict(frames=e["votes"][0], agreeing=e["votes"][1]),
                          details=e["details"], picture=f"{e['name']}.jpg", close_up=f"{e['name']}-near.jpg", board=f"{e['name']}-board.jpg", box=e["where"]))
+    numbers = []
+    for k, p in (reader.found() if reader else {}).items():
+        name = f"{k}-plate"
+        where = evidence(held[k], dict(best=dict(box=p["box"])), name, folder)
+        plates.save(p["crop"], folder / f"{name}-number.jpg")
+        numbers.append(dict(id=f"{key}-{name}", t=round(p["t"], 2), track_id=k, cls=names[k], text=p["text"], confidence=p["sure"],
+                            votes=dict(frames=p["votes"][0], agreeing=p["votes"][1]), picture=f"{name}.jpg", close_up=f"{name}-near.jpg",
+                            board=f"{name}-board.jpg", plate_picture=f"{name}-number.jpg", box=where, papers=p["papers"]))
+        print(f"  {p['t']:5.1f} s  plate {p['text']}  #{k}  {p['votes'][1]} of {p['votes'][0]} pictures agree")
     data = dict(schema="trazeai.detections/v1", camera_id=f"clip-{key}", simulated=False, made_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                 source=dict(name=clip["title"], width=W, height=H, fps=round(rate, 2), duration_s=round(total / rate, 2), masked=True,
                             place=clip["place"], credit=clip["credit"], page=clip["page"], licence=clip["licence"], speed_limit_kmh=clip["speed_limit_kmh"]),
-                events=rows, frames=frames(seen, names, events, kmh))
+                events=rows, **(dict(plates=sorted(numbers, key=lambda p: p["t"])) if reader else {}), frames=frames(seen, names, events, kmh))
     (folder / "detections.json").write_text(json.dumps(data, separators=(",", ":")))
     print(f"{key}: {len(seen)} road users, {len(rows)} events, {time.time() - t0:.0f} s")
     for e in rows:

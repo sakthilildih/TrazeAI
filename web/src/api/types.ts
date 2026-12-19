@@ -144,7 +144,10 @@ export interface OverspeedDetails {
 }
 export interface WrongSideDetails {
   distance_m: number
+  /** 'learned' when the direction came from the traffic itself. */
   zone_id: string
+  /** How many other vehicles showed the direction. */
+  learned_from?: number
   heading_error_deg: number
 }
 /** Experimental: always sent to human review. */
@@ -434,8 +437,8 @@ export interface CrashReport {
 export interface AccuracyRow {
   id: string
   name: string
-  /** tested: counted on labelled video. by_eye: looked at by hand. not_ready: tested and too weak. */
-  status: 'tested' | 'by_eye' | 'not_ready'
+  /** tested: counted on labelled video. estimate: measured, but not compared with a reference. not_ready: tested and too weak. */
+  status: 'tested' | 'estimate' | 'not_ready'
   tested_on: string
   /** Alerts that were right, out of all alerts. */
   right?: [number, number]

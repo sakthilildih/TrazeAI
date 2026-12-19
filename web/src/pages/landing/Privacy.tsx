@@ -1,7 +1,4 @@
 import { useEffect, useState } from 'react'
-import blurred from '../../assets/stills/evidence-blurred.webp'
-import clear from '../../assets/stills/evidence-clear.webp'
-import { PlateText } from '../../components/ui/primitives'
 import { LEGAL_BASIS } from '../../content/project'
 import { cx } from '../../lib/cx'
 import { Lead, Section, Title, Wide } from './Section'
@@ -16,13 +13,16 @@ const RULES: [string, string][] = [
   ['No face recognition, ever', 'Nobody is identified by their face, nobody is followed from camera to camera, and evidence is deleted after a set period.'],
 ]
 
+const blurred = `${import.meta.env.BASE_URL}real/evidence-blurred.webp`
+const clear = `${import.meta.env.BASE_URL}real/evidence-clear.webp`
+
 interface LogLine {
   id: number
   time: string
   text: string
 }
 
-/** Lets a visitor reveal a drawn rider the way a reviewer would: with a reason, for a short time, on the record. */
+/** Lets a visitor reveal a number plate (an invented one) the way a reviewer would: with a reason, for a short time, on the record. */
 function RevealDemo() {
   const [reason, setReason] = useState(REASONS[0])
   const [left, setLeft] = useState(0)
@@ -44,21 +44,20 @@ function RevealDemo() {
   return (
     <div className="overflow-hidden rounded-[14px] border-[2.5px] border-asphalt bg-white">
       <div className="relative bg-asphalt">
-        <img src={blurred} alt={open ? '' : 'Drawn evidence picture of a rider without a helmet. The face is blurred.'} width={1000} height={800} loading="lazy" className="block aspect-[5/4] w-full object-cover" />
+        <img src={blurred} alt={open ? '' : 'A rider without a helmet, from behind. The number plate is blurred.'} width={1000} height={800} loading="lazy" className="block aspect-[5/4] w-full object-cover" />
         <img
           src={clear}
-          alt={open ? 'The same picture with the face visible.' : ''}
+          alt={open ? 'The same picture with the number plate visible.' : ''}
           width={1000}
           height={800}
           loading="lazy"
           className={cx('absolute inset-0 size-full object-cover transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')}
         />
-        <PlateText className="absolute bottom-4 left-4 !text-[17px]">{open ? 'TN 74 XX 0000' : 'TN 74 •• ••••'}</PlateText>
         {open ? <p className="absolute right-4 bottom-4 rounded-[6px] bg-marigold px-2.5 py-1 text-[15px] font-[700] text-asphalt">Blurs again in {left} s</p> : null}
       </div>
       <div className="p-5">
         <fieldset disabled={open} className="space-y-1.5 disabled:opacity-55">
-          <legend className="mb-2 text-[16px] font-[740] text-asphalt">Why do you need to see this rider?</legend>
+          <legend className="mb-2 text-[16px] font-[740] text-asphalt">Why do you need to see this number?</legend>
           {REASONS.map((r) => (
             <label key={r} className="flex min-h-8 cursor-pointer items-center gap-2.5 text-[15.5px] text-fg">
               <input type="radio" name="demo-reason" checked={reason === r} onChange={() => setReason(r)} className="size-[18px] accent-asphalt" />
@@ -112,7 +111,7 @@ export function Privacy() {
               ))}
             </dl>
             <p className="mt-12 max-w-[70ch] text-[14.5px] leading-[1.55] text-fg-2">
-              <span className="font-[680] text-asphalt">Legal basis.</span> {LEGAL_BASIS.slice(0, 3).join('; ')}. Not giving way at a crossing falls under {LEGAL_BASIS[3]}.
+              <span className="font-[680] text-asphalt">Legal basis.</span> {LEGAL_BASIS.join('; ')}.
             </p>
           </div>
           <RevealDemo />

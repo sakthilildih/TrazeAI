@@ -119,7 +119,7 @@ Every event has the same envelope:
 | `no_helmet` | `seat` (`rider`, `pillion1`, `pillion2`), `helmet_state` (`no_helmet`, `improper`), `riders_on_vehicle` | pending |
 | `triple_riding` | `riders`, `min_frames` | pending |
 | `overspeed` | `speed_kmh`, `limit_kmh`, `led_message` | not_required (feedback on the board, not a fine) |
-| `wrong_side` | `distance_m`, `zone_id`, `heading_error_deg` | pending |
+| `wrong_side` | `distance_m`, `zone_id` (`learned`: the direction came from the traffic), `learned_from` (vehicles), `heading_error_deg` | pending |
 | `phone_use` | `experimental: true`, `cues` (three booleans) | pending, always |
 | `near_miss` | `pet_s`, `min_ttc_s`, `severity`, `vehicle_cls`, `crossing_zone_id`, `speed_kmh` | not_required (for engineers) |
 | `fail_to_yield` | `crossing_zone_id`, `pedestrian_state`, `speed_kmh`, `slowed` | not_required (for engineers) |

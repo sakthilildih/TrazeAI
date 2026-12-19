@@ -46,7 +46,7 @@ MODELS = {
     # Counts the people on one cut-out motorbike. training/riders.py makes the pictures.
     "riders": dict(epochs=14, imgsz=224, batch=96, scale=0.25, patience=6, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
     # The same model goes on learning, now also with pictures taken from near ("training/riders.py close" makes them).
-    "riders_close": dict(epochs=10, imgsz=224, batch=96, scale=0.25, patience=5, model=str(TRAINED / "riders.pt"),
+    "riders_close": dict(epochs=10, imgsz=224, batch=96, scale=0.25, patience=5, model=str(TRAINED / "riders_far.pt"),
                          optimizer="AdamW", lr0=0.0006, warmup_epochs=1),
 }
 ALL = ("helmet", "plate", "phone", "accident")

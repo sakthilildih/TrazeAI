@@ -17,16 +17,28 @@
   },
   "triple_riding": {
     "right": [
-      2,
-      4
+      10,
+      14
     ],
     "caught": [
-      2,
+      10,
       19
     ],
     "board_right": [
-      1,
-      1
+      6,
+      7
+    ]
+  },
+  "wrong_side": {
+    "minutes": 20,
+    "riders": 448,
+    "right": [
+      18,
+      18
+    ],
+    "caught": [
+      18,
+      26
     ]
   }
 }
