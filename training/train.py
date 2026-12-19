@@ -45,9 +45,12 @@ MODELS = {
     "accident": dict(epochs=60, imgsz=416, batch=16, scale=0.3, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
     # Counts the people on one cut-out motorbike. training/riders.py makes the pictures.
     "riders": dict(epochs=14, imgsz=224, batch=96, scale=0.25, patience=6, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
+    # The same model goes on learning, now also with pictures taken from near ("training/riders.py close" makes them).
+    "riders_close": dict(epochs=10, imgsz=224, batch=96, scale=0.25, patience=5, model=str(TRAINED / "riders.pt"),
+                         optimizer="AdamW", lr0=0.0006, warmup_epochs=1),
 }
 ALL = ("helmet", "plate", "phone", "accident")
-WHOLE_PHOTO = {"accident": "accident", "riders": "three"}  # and the class that matters
+WHOLE_PHOTO = {"accident": "accident", "riders": "three", "riders_close": "three"}  # and the class that matters
 
 # Ultralytics allows half precision (bf16) only on NVIDIA cards. Apple GPUs can do it too, and train faster with it.
 engine.autocast = lambda on, device="mps": torch.autocast(device, dtype=torch.bfloat16, enabled=bool(on))
