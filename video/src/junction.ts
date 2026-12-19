@@ -3,10 +3,10 @@
  * is 9 m wide each way (three 3 m lanes). Vehicles keep left. Metres, z up.
  */
 import { createRng, type Rng } from '../../web/src/lib/rng.ts'
-import { EMISSIVE, GLOSS, MATTE, MeshBuilder, type MeshData } from '../../web/src/scene3d/mesh.ts'
-import { bush, palm, shadeTree } from '../../web/src/scene3d/models.ts'
+import { EMISSIVE, GLOSS, MATTE, MeshBuilder, type MeshData } from './scene3d/mesh.ts'
+import { bush, palm, shadeTree } from './scene3d/models.ts'
 // @ts-ignore private helpers opened by build.mjs
-import { house, streetLight, teaStall, busStop, cctvHousing } from '../../web/src/scene3d/world.ts'
+import { house, streetLight, teaStall, busStop, cctvHousing } from './scene3d/world.ts'
 
 export const HALF = 75
 export const IN = 0.6

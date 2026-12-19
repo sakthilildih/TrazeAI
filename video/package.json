@@ -7,7 +7,7 @@
     "build": "node build.mjs",
     "voice": "node voice.mjs",
     "sound": "../.venv/bin/python sound.py",
-    "render": "node build.mjs && hyperframes render . -f 60 -q delivery --browser-gpu -o renders/full.mp4"
+    "render": "node build.mjs && node render.mjs prep && node render.mjs film 60"
   },
   "keywords": [],
   "author": "",

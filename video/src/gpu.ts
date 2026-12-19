@@ -1,10 +1,10 @@
 /** Draws the junction. Same shaders as the website, plus lamps at night, glow, dots and a newsprint look. */
 import { LED_COLS, LED_ROWS, ledKey, paintLed, type LedContent } from '../../web/src/components/led/matrix'
-import { ATLAS, CELLS, paintAtlas } from '../../web/src/scene3d/atlas.ts'
-import { cross, identity, lightMatrix, mul, norm, sub, translation, viewProjection, type M4, type V3 } from '../../web/src/scene3d/math.ts'
-import { STRIDE, type MeshData } from '../../web/src/scene3d/mesh.ts'
-import { model } from '../../web/src/scene3d/models.ts'
-import { BLOB_FS, BLOB_VS, DECAL_FS, DECAL_VS, LED_FS, LED_VS, MAIN_FS, MAIN_VS, SHADOW_FS, SHADOW_VS, SKY_FS, SKY_VS } from '../../web/src/scene3d/shaders.ts'
+import { ATLAS, CELLS, paintAtlas } from './scene3d/atlas.ts'
+import { cross, identity, lightMatrix, mul, norm, sub, translation, viewProjection, type M4, type V3 } from './scene3d/math.ts'
+import { STRIDE, type MeshData } from './scene3d/mesh.ts'
+import { model } from './scene3d/models.ts'
+import { BLOB_FS, BLOB_VS, DECAL_FS, DECAL_VS, LED_FS, LED_VS, MAIN_FS, MAIN_VS, SHADOW_FS, SHADOW_VS, SKY_FS, SKY_VS } from './scene3d/shaders.ts'
 import { buildTile, isProp, prop } from './junction.ts'
 
 export interface Look { skyTop: V3; skyLow: V3; fogK: number; sunCol: V3; ambUp: V3; ambDn: V3; refl: V3; sun: V3; night: number; gray: number }
