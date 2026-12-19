@@ -64,7 +64,7 @@ def node():
         import nodejs_wheel
     home = Path(nodejs_wheel.__file__).parent
     exe = home / ("node.exe" if WINDOWS else "bin/node")
-    npm = home / ("node_modules" if WINDOWS else "lib/node_modules") / "npm/bin/npm-cli.js"
+    npm = next(p for p in (home / "lib/node_modules/npm/bin/npm-cli.js", home / "node_modules/npm/bin/npm-cli.js") if p.exists())
     os.environ["PATH"] = f"{exe.parent}{os.pathsep}{os.environ['PATH']}"
     return exe, npm
 
@@ -130,6 +130,7 @@ def main(mode):
         sys.exit(__doc__)
     os.environ.setdefault("UV", str(ROOT / ".tools" / ("uv.exe" if WINDOWS else "uv")))
     os.environ.setdefault("PYTHONUTF8", "1")
+    os.environ.setdefault("UV_LINK_MODE", "copy")
     say("1/4", "Looking at this computer")
     system()
     say("2/4", "Getting the website ready (about 1 minute the first time)")
