@@ -97,12 +97,6 @@ export default function AccuracyPage() {
           <p className="px-6 py-8 text-[15px] text-fg-2">Loading…</p>
         )}
       </section>
-      <section aria-labelledby="gaps-h" className="panel p-5 sm:p-6">
-        <h2 id="gaps-h" className="panel-title">
-          What is missing
-        </h2>
-        <p className="mt-2 max-w-[86ch] text-[15px] leading-relaxed text-fg-2">{DATA_GAPS}</p>
-      </section>
     </div>
   )
 }
