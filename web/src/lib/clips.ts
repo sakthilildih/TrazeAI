@@ -4,7 +4,7 @@
  * one set of pictures per violation.
  */
 import { useEffect, useState } from 'react'
-import type { Camera, DetectionsFile, EvidenceMoment } from '../api/types'
+import type { Camera, DetectionsFile } from '../api/types'
 
 export interface Clip {
   key: string
@@ -27,7 +27,7 @@ export const clipUrl = (clip: Clip, file: string) => `${import.meta.env.BASE_URL
 
 /** The sample pictures (public/samples) as one more camera: it looks from near, so plates can be read. */
 export const CLOSE_CAMERA = 'clip-close'
-export const CLOSE_CREDIT = 'Tamil Nadu, used with permission. The number plate is invented to protect the rider'
+export const CLOSE_CREDIT = 'Tamil Nadu, used with permission. Faces are blurred'
 
 /** The clips as cameras, so their events can be filtered and reviewed like any other. */
 export const CLIP_CAMERAS: Camera[] = [...CLIPS, { cameraId: CLOSE_CAMERA, name: 'Close camera', own: false }].map((c) => ({
@@ -89,22 +89,4 @@ export function useClip(clip: Clip | undefined): ClipState {
     }
   }, [clip])
   return clip && state?.key === clip.key ? state.value : { status: 'loading' }
-}
-
-/**
- * Three real CCTV pictures of a crash for the staged alert, made by engine/crash.py. They belong to their
- * authors and are not in the repository; without them the alert shows a drawing.
- */
-export const CRASH_CREDIT = 'Kaggle, Accident Detection From CCTV Footage, Charan Kumar'
-const CRASH_PICTURES: EvidenceMoment[] = [
-  { url: 'before.jpg', label: 'Before' },
-  { url: 'hit.jpg', label: 'The hit', box: [0.175, 0.47, 0.535, 0.985], mark: 'Car hits two-wheeler' },
-  { url: 'down.jpg', label: 'Rider on the road', box: [0.505, 0.635, 0.665, 0.845], mark: 'Person down' },
-].map((m) => ({ ...m, url: `${import.meta.env.BASE_URL}footage/crash/${m.url}` }) as EvidenceMoment)
-
-export async function loadCrashPictures(): Promise<EvidenceMoment[] | null> {
-  const there = await Promise.all(
-    CRASH_PICTURES.map((m) => fetch(m.url, { method: 'HEAD' }).then((r) => r.ok && !!r.headers.get('content-type')?.startsWith('image/'), () => false)),
-  )
-  return there.every(Boolean) ? CRASH_PICTURES : null
 }

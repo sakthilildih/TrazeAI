@@ -193,15 +193,13 @@ export async function acknowledgeCrash(id: string, say = true): Promise<CrashEve
   }
 }
 
-/** The officer says it is a crash: that is logged, and 108 gets the message. */
-export async function confirmCrash(id: string) {
-  if (await acknowledgeCrash(id, false)) await dispatchCrash(id, ['108'])
-}
+/** Every second counts after a crash: TRAZEAI calls the nearest ambulance and the police by itself. */
+export const callForHelp = (id: string) => dispatchCrash(id, ['108', 'police'])
 
 export async function closeFalseAlarm(id: string) {
   try {
     upsert(await api.closeFalseAlarm(id))
-    pushToast({ tone: 'info', title: 'Marked as a false alarm', body: 'Nobody was called.' })
+    pushToast({ tone: 'info', title: 'Marked as a false alarm', body: 'The ambulance was called back (simulated).' })
   } catch (err) {
     pushToast({ tone: 'violation', title: 'Could not close the alert', body: String(err) })
   }

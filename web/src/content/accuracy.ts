@@ -1,7 +1,7 @@
 /**
  * What our own tests found. Full tables, also for cameras far from the road: engine/README.md.
  * The street and wrong side numbers are written by training/test_rules.py and training/test_one_way.py.
- * Model tests: training/train.py. Crash: docs/ACCIDENT.md.
+ * Model tests: training/train.py. Crash: training/crash.py.
  */
 import type { AccuracyRow } from '../api/types'
 import test from './test-results.json'
@@ -64,7 +64,8 @@ export const ACCURACY: AccuracyRow[] = [
     id: 'crash',
     name: 'Crash',
     status: 'not_ready',
-    tested_on: '90 crash pictures and 13 crash videos that it had not seen',
-    says: 'It found only 2 of the 90 pictures, so we do not use it. The crash in this demo is staged to show what happens after one.',
+    tested_on: `${test.crash.caught[1]} CCTV crashes it had not seen, and ${test.crash.minutes} minutes of normal traffic`,
+    caught: pair(test.crash.caught),
+    says: `It finds most crashes, but it also gave ${test.crash.false} false alarms in the ${test.crash.minutes} minutes of normal traffic. The alarm limits were chosen on the same crashes, so new ones may be harder. Experimental. The ambulance call in this demo is simulated.`,
   },
 ]

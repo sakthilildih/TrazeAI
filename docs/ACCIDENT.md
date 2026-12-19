@@ -1,4 +1,21 @@
-# Accident rules (proof of concept)
+# Finding crashes
+
+## The crash model, 19 December 2026 (this is what the website runs)
+
+`training/crash.py` trains a YOLO11s classifier on vehicles cut out of the picture, twice their size, at 224 px. Five pictures
+a second are checked. The alarm goes off when the mean of 3 scores at one place is 0.70 or more and at least 0.35 above the
+pictures before it.
+
+| Test | Result |
+| --- | --- |
+| Crashes not used for training | 6 of 8 found, 2 of them with an alarm just before the crash |
+| Normal traffic, 2.5 minutes | 6 false alarms |
+
+The limits were chosen on these same 8 crashes, so new ones may be harder. It is experimental and not ready for real roads.
+On the website a crash calls the nearest ambulance by itself, and an officer can call it back. No real service is contacted.
+The scenes are made by `training/crash_scenes.py`.
+
+## The older rules without a model (proof of concept)
 
 YOLO finds the vehicles, the tracker follows them, and an alert needs two signs:
 

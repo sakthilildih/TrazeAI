@@ -1,20 +1,19 @@
 /** Give a photo, and our own models say what is wrong in it. They run in this browser: the photo is sent nowhere. */
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Bike, CircleCheck, CircleX, ImageUp, Loader, Lock, ScanLine } from 'lucide-react'
-import { api } from '../api'
 import { IndianPlate } from '../components/events/PlateCheck'
+import { Boxes, PlateCut, says } from '../components/vision/PhotoParts'
+import { VahanAnswer } from '../components/vision/VahanAnswer'
 import { LedPanel } from '../components/led/LedMatrix'
 import { Button, ProvenanceBadge } from '../components/ui/primitives'
 import samples from '../content/samples.json'
 import { cx } from '../lib/cx'
-import { docLabel, docSays } from '../lib/documents'
 import { fineTotal, photoFines, rupees } from '../lib/fines'
-import { useAsync } from '../lib/hooks'
 import { ledForEvent } from '../lib/led'
-import { checkPhoto, openPhoto } from '../vision/client'
 import { SURE, violationsOf } from '../vision/rules'
-import type { Box, PhotoResult, PhotoViolation, Progress, SeenBike, SeenPlate } from '../vision/types'
+import { usePhotoCheck } from '../vision/usePhotoCheck'
+import type { PhotoViolation, SeenBike } from '../vision/types'
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/`
 const GROUPS = [
@@ -28,65 +27,6 @@ const SAYS: Record<PhotoViolation['type'], (n: number) => string> = {
   no_helmet: (n) => (n > 1 ? `${n} people without a helmet` : 'No helmet'),
   triple_riding: () => 'Three on a two-wheeler',
   phone_use: () => 'Phone while riding',
-}
-
-type State =
-  | { at: 'empty' }
-  | { at: 'working'; url: string; progress: Progress | null }
-  | { at: 'done'; url: string; result: PhotoResult }
-  | { at: 'failed'; url: string | null; why: string }
-
-function Boxes({ result }: { result: PhotoResult }) {
-  const { width, height } = result
-  const line = Math.max(width, height) / 260
-  const rect = ([x1, y1, x2, y2]: Box, colour: string, key: string, label?: string) => (
-    <g key={key}>
-      <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} rx={line} fill="none" stroke={colour} strokeWidth={line} />
-      {label ? (
-        <>
-          <rect x={x1} y={Math.max(0, y1 - line * 8)} width={label.length * line * 4.1 + line * 4} height={line * 8} rx={line} fill={colour} />
-          <text x={x1 + line * 2} y={Math.max(0, y1 - line * 8) + line * 6} fontSize={line * 6.4} fontWeight={700} fill="#fff">
-            {label}
-          </text>
-        </>
-      ) : null}
-    </g>
-  )
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} aria-hidden className="absolute inset-0 size-full">
-      {result.bikes.flatMap((b, i) => [
-        rect(b.box, violationsOf(b).length ? '#d9303a' : '#12a065', `b${i}`),
-        ...b.heads.map((h, j) => (h.helmet || h.bare >= SURE.bare ? rect(h.box, h.helmet ? '#12a065' : '#d9303a', `h${i}-${j}`, h.helmet ? 'Helmet' : 'No helmet') : null)),
-        b.phone ? rect(b.phone.box, '#d9303a', `p${i}`, 'Phone') : null,
-        b.plate ? rect(b.plate.box, '#0b57c4', `n${i}`) : null,
-      ])}
-      {result.plates.map((p, i) => rect(p.box, '#0b57c4', `o${i}`))}
-    </svg>
-  )
-}
-
-function Papers({ plate }: { plate: SeenPlate }) {
-  const demo = plate.text.startsWith('TN 00 ')
-  const check = useAsync(`test-${plate.text}`, () => (demo ? api.lookupDocuments(plate.text) : Promise.resolve(null)))
-  if (!demo) return <p className="mt-3 text-[14px] leading-snug text-fg-2">Insurance and FC: not asked. Only Vahan knows a real number, and this demo has no access to it.</p>
-  const c = !check.loading && !check.error ? check.data : null
-  if (!c) return null
-  return (
-    <div className="mt-3 rounded-[8px] bg-ink-2 p-3">
-      <div className="flex items-center justify-between gap-3">
-        <h4 className="text-[14.5px] font-[680]">Its papers</h4>
-        <ProvenanceBadge kind="simulated" size="sm" title="From a made-up register, not from the real Vahan service." />
-      </div>
-      <ul className="mt-1.5 grid gap-x-5 gap-y-1 text-[14px] sm:grid-cols-2">
-        {c.documents.map((d) => (
-          <li key={d.kind} className="flex justify-between gap-3">
-            <span>{docLabel(d.kind, c.vehicle_cls)}</span>
-            <span className={cx('font-[680]', d.status === 'expired' ? 'text-violation' : d.status === 'valid' ? 'text-safe' : 'text-warning')}>{docSays(d, c.checked_at).head}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 function BikeCard({ bike, url, width, n }: { bike: SeenBike; url: string; width: number; n: number | null }) {
@@ -124,7 +64,7 @@ function BikeCard({ bike, url, width, n }: { bike: SeenBike; url: string; width:
               <PlateCut url={url} plate={plate} width={width} />
               {readable ? <IndianPlate text={plate.text} /> : <span className="text-[14.5px] text-fg-2">Found, but not clear enough to read.</span>}
             </div>
-            {readable ? <Papers plate={plate} /> : null}
+            {readable ? <VahanAnswer plate={plate.text} /> : null}
           </>
         ) : (
           <p className="mt-1.5 text-[14.5px] text-fg-2">No plate seen in this photo.</p>
@@ -156,52 +96,12 @@ function BikeCard({ bike, url, width, n }: { bike: SeenBike; url: string; width:
   )
 }
 
-/** The plate cut out of the photo, as the models got it. */
-function PlateCut({ url, plate, width }: { url: string; plate: SeenPlate; width: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const img = new Image()
-    img.onload = () => {
-      const c = ref.current
-      if (!c) return
-      const [x1, y1, x2, y2] = plate.box.map((v) => (v * img.naturalWidth) / width)
-      c.height = 92
-      c.width = Math.round((92 * (x2 - x1)) / (y2 - y1))
-      c.getContext('2d')?.drawImage(img, x1, y1, x2 - x1, y2 - y1, 0, 0, c.width, c.height)
-    }
-    img.src = url
-  }, [url, plate, width])
-  return <canvas ref={ref} role="img" aria-label="The plate cut out of the photo" className="h-[46px] rounded-[6px] border border-line" />
-}
-
-const says = (p: Progress | null) =>
-  !p ? 'Opening the photo…' : p.step === 'models' ? `Loading our models, once only: ${Math.round((100 * p.loaded) / p.total)}%` : p.step === 'riders' ? 'Looking at the riders…' : 'Reading the number plate…'
-
 export default function TestPage() {
   const [params, setParams] = useSearchParams()
   const sample = params.get('sample')
-  const [state, setState] = useState<State>({ at: 'empty' })
+  const { state, check } = usePhotoCheck()
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const run = useRef(0)
-
-  const check = useCallback(async (file: Blob) => {
-    const mine = ++run.current
-    const url = URL.createObjectURL(file)
-    const set = (s: State) => mine === run.current && setState(s)
-    set({ at: 'working', url, progress: null })
-    let bitmap: ImageBitmap
-    try {
-      bitmap = await openPhoto(file)
-    } catch {
-      return set({ at: 'failed', url: null, why: 'This file is not a photo the browser can open. Use a JPG or PNG.' })
-    }
-    try {
-      set({ at: 'done', url, result: await checkPhoto(bitmap, (progress) => set({ at: 'working', url, progress })) })
-    } catch (e) {
-      set({ at: 'failed', url, why: e instanceof Error ? e.message : 'The models could not run in this browser.' })
-    }
-  }, [])
 
   useEffect(() => {
     if (!sample || !samples.some((s) => s.name === sample)) return
@@ -329,7 +229,7 @@ export default function TestPage() {
           Upload photos like these
         </h2>
         <p className="mt-1 max-w-[80ch] text-[15px] leading-snug text-fg-2">
-          Our models learned from this kind: one bike, from near, in daylight. Click one to test it now. Real road camera pictures from Tamil Nadu, used with permission. The number plates are invented to protect the riders.
+          Our models learned from this kind: one bike, from near, in daylight. Click one to test it now. Real road camera pictures from Tamil Nadu, used with permission. The number plates are the real ones, and faces are blurred.
         </p>
         <div className="mt-4 space-y-5">
           {GROUPS.map((g) => (

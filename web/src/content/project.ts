@@ -99,7 +99,7 @@ export const MODULES: Module[] = [
     code: 'F7',
     sign: 'crash',
     name: 'Crash alert and ambulance',
-    body: 'An officer confirms the crash with one click. The nearest ambulance is called and gets the location.',
+    body: 'The model finds the crash. TRAZEAI calls the nearest ambulance by itself and sends the location.',
     outcome: 'experimental',
     why: { text: 'Crashes are getting deadlier: 36.3 deaths per 100 crashes in 2024, up from 21.6 in 2005.', cite: 1 },
   },

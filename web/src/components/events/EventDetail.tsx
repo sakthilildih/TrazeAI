@@ -375,7 +375,7 @@ export function EventDetail({
         {publicSample ? (
           <span className="inline-flex items-center gap-2 text-[13.5px] text-fg-2">
             <EyeOff aria-hidden className="size-4" />
-            {event.camera_id === CLOSE_CAMERA ? 'Faces are blurred and the number plate is an invented one. Nothing to reveal.' : 'Faces and plates are blurred in the video itself. Nothing to reveal.'}
+            {event.camera_id === CLOSE_CAMERA ? 'Faces are blurred. The number plate is the real one, as the camera saw it.' : 'Faces and plates are blurred in the video itself. Nothing to reveal.'}
           </span>
         ) : event.vehicle?.plate || reviewable ? (
           isRevealed ? (
@@ -449,7 +449,7 @@ export function EventDetail({
           ) : publicSample && event.vehicle ? (
             <section aria-label="Vehicle documents" className="rounded-[10px] border border-line bg-ink-1 p-4">
               <h3 className="panel-title mb-2">Vehicle documents</h3>
-              <p className="text-[14px] text-fg-2">Not checked. The plate is too small to read in this video, and TRAZEAI does not guess a plate.</p>
+              <p className="text-[14px] text-fg-2">{event.camera_id === CLOSE_CAMERA ? 'Not asked. Only the government\'s Vahan service knows the papers of a real number.' : 'Not checked. The plate is too small to read in this video, and TRAZEAI does not guess a plate.'}</p>
             </section>
           ) : null}
           <section aria-label="Audit trail" className="rounded-[10px] border border-line bg-ink-1 p-4">

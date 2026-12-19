@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Check, Circle, TriangleAlert } from 'lucide-react'
+import { Check, Circle } from 'lucide-react'
 import { api, demo, IS_MOCK } from '../api'
 import type { CrashEvent, NearestHospital } from '../api/types'
-import { useEventsState } from '../store/events'
+import { callForHelp, useEventsState } from '../store/events'
 import { isInstalled } from '../lib/clips'
 import { cameraName, useCameras } from '../store/cameras'
 import { useAsync, useNow } from '../lib/hooks'
@@ -14,6 +14,7 @@ import { driveTimes, useDrive } from '../lib/drive'
 import { AmbulanceDrive } from '../components/crash/AmbulanceDrive'
 import { CrashDecision } from '../components/crash/CrashDecision'
 import { CrashMap } from '../components/crash/CrashMap'
+import { CrashModel } from '../components/crash/CrashModel'
 import { CrashPictures } from '../components/crash/CrashPictures'
 import { WhoPays } from '../components/crash/WhoPays'
 import { AuditTrail } from '../components/events/EventDetail'
@@ -35,10 +36,10 @@ function Timeline({ crash }: { crash: CrashEvent }) {
   const steps: { label: string; at?: string | number; note?: string; done: boolean }[] = [
     { label: 'Camera sees a crash', at: d.detected_at, done: true },
     { label: 'Alert on this screen', at: d.alerted_at, note: `${secondsBetween(d.detected_at, d.alerted_at).toFixed(1)} s later`, done: true },
+    { label: 'TRAZEAI calls the ambulance', at: call?.called_at, note: call ? 'By itself, police too' : undefined, done: !!call },
     ...(crash.review.status === 'rejected'
-      ? [{ label: 'Officer says no', at: crash.review.at, note: 'False alarm, nobody called', done: true }]
+      ? [{ label: 'Officer: false alarm', at: crash.review.at, note: call ? 'Ambulance called back' : 'Nobody called', done: true }]
       : [
-          { label: 'Officer says yes', at: d.alert.acknowledged_at, note: d.alert.acknowledged_by, done: !!d.alert.acknowledged_at },
           {
             label: 'Ambulance takes the call',
             at: drive && drive.phase !== 'calling' ? times!.accepted : undefined,
@@ -150,13 +151,13 @@ function ActiveCrash({ crash }: { crash: CrashEvent }) {
               Possible crash at {camName}
             </h2>
             <p className="mt-0.5 text-[15px] text-fg-2">
-              {fmtDateTime(d.detected_at)}, {relTime(d.detected_at, now)}. {d.persons_down} {d.persons_down === 1 ? 'person' : 'people'} down.
+              {fmtDateTime(d.detected_at)}, {relTime(d.detected_at, now)}. {d.persons_down ? `People down: ${d.persons_down}.` : 'Found by our crash model.'}
             </p>
           </div>
           <StatusPill tone={status.tone}>{status.label}</StatusPill>
         </div>
         <div className="grid gap-6 p-5 sm:px-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-          {d.ambulance ? <AmbulanceDrive crash={crash} call={d.ambulance} hospitals={hosp.data ?? []} /> : pictures}
+          {d.ambulance && crash.review.status !== 'rejected' ? <AmbulanceDrive crash={crash} call={d.ambulance} hospitals={hosp.data ?? []} /> : pictures}
           <CrashDecision crash={crash} place={camName} ambulance={ambulances.data?.[0]} />
         </div>
         <div className="border-t border-line px-5 py-5 sm:px-6">
@@ -214,7 +215,7 @@ function ActiveCrash({ crash }: { crash: CrashEvent }) {
             Why TRAZEAI raised this alert
           </h2>
           <p className="mt-0.5 text-[13.5px] text-fg-2">
-            No single sign is enough. Together they give a score of <span className="tabular font-[660] text-fg">{d.score.toFixed(2)}</span>.
+            The score at this place jumped to <span className="tabular font-[660] text-fg">{Math.round(d.score * 100)}%</span>. Cars that only stand close together do not jump.
           </p>
           <ul className="mt-4 space-y-2.5">
             {d.signals.map((s) => (
@@ -253,6 +254,17 @@ export default function CrashPage() {
 
   return (
     <div className="space-y-6">
+      {IS_MOCK && demo ? (
+        <CrashModel
+          alerted={!!selected?.details.ambulance}
+          onFound={(f) => {
+            const { id } = demo!.reportCrash('cam-03', f)
+            setParams({ id }, { replace: true })
+            void callForHelp(id)
+            window.setTimeout(() => document.getElementById('crash-h')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 1800)
+          }}
+        />
+      ) : null}
       {open.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Open alerts">
           <span className="text-[13.5px] text-fg-2">{open.length} open alerts:</span>
@@ -271,23 +283,9 @@ export default function CrashPage() {
           <RoadSign name="crash" className="size-20" />
           <h2 className="font-display text-[26px] font-[700]">{status === 'loading' ? 'Loading alerts…' : 'No open crash alerts'}</h2>
           <p className="max-w-[56ch] text-[15px] text-fg-2">
-            When a camera sees a crash, the alert opens here and as a banner on every page. An officer says yes or no. A yes calls the nearest ambulance and
-            sends it the location.
+            When a camera sees a crash, the alert opens here and as a banner on every page. TRAZEAI calls the nearest ambulance by itself and sends it the
+            location. An officer can call it back if it was a false alarm.
           </p>
-          {IS_MOCK && demo ? (
-            <div className="mt-2 flex flex-wrap justify-center gap-3">
-              <Button
-                icon={TriangleAlert}
-                className="[&>svg]:text-violation"
-                onClick={() => {
-                  const ev = demo!.stageCrash('cam-03')
-                  setParams({ id: ev.id })
-                }}
-              >
-                Stage a crash (demo)
-              </Button>
-            </div>
-          ) : null}
         </section>
       )}
 

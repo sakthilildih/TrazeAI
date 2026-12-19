@@ -48,8 +48,9 @@ The API, the event types, the privacy rules and the detections file format are i
 | `/board/led-01` | The LED board alone, for a second window or a monitor. It follows the Live page open in the same browser. |
 | `/app/violations` | Real pictures of every violation, each one can be tested. Second tab: the review queue, where an officer approves or rejects. |
 | `/app/test` | Upload a photo. Our own models run in the browser (ONNX Runtime Web, MIT) and show the violations, the number plate, the papers (simulated) and the fine. Samples: `public/samples`, made by `training/samples.py`. Models: `public/vision`, made by `training/to_web.py`. |
-| `/app/crash` | Crash alert with real pictures. One click calls the nearest ambulance (simulated) and sends it the location; the map shows it drive along real roads to the crash and on to the trauma centre. Also who pays the hospital, signals and audit trail. |
+| `/app/crash` | Our crash model runs on real pictures in the browser. When it finds a crash, TRAZEAI calls the nearest ambulance by itself (simulated) and sends it the location; the map shows it drive along real roads to the crash and on to the trauma centre. Also who pays the hospital, signals and audit trail. |
 | `/app/crash/:id/report` | Printable crash report (print or save as PDF). |
+| `/app/architecture` | Technical flow diagram: the 9 models, the rules with their limits, and the steps of each check. |
 | `/app/documents` | Insurance and FC: type a plate, see insurance, fitness certificate and pollution certificate. Simulated Vahan with made-up records. |
 | `/app/accuracy` | What our own tests found, good and bad. The helmet and triple riding numbers come from `training/test_rules.py`. |
 

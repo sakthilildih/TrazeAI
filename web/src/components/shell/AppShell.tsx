@@ -74,7 +74,7 @@ function CrashBanner({ crash }: { crash: CrashEvent }) {
     <div role="alert" className="on-dark no-print flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-violation px-4 py-3 text-white sm:px-5 lg:px-7">
       <RoadSign name="crash" className="size-10" />
       <p className="min-w-0 flex-1 text-[16px] leading-snug max-sm:basis-[60%]">
-        <span className="font-[760]">Possible crash at {cameraName(crash.camera_id, cameras)}.</span> <span>Alert raised {relTime(crash.details.alerted_at, now)}. Waiting for an operator to acknowledge it.</span>
+        <span className="font-[760]">Possible crash at {cameraName(crash.camera_id, cameras)}.</span> <span>Alert raised {relTime(crash.details.alerted_at, now)}. Calling the nearest ambulance.</span>
       </p>
       <button
         type="button"

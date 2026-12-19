@@ -43,6 +43,10 @@ MODELS = {
     "triple_riding": dict(epochs=40, imgsz=640, batch=8),  # optional: only if counting heads is not good enough
     # Says accident / no_accident for the whole photo. It starts from the same YOLO11s, so nothing new is downloaded.
     "accident": dict(epochs=60, imgsz=416, batch=16, scale=0.3, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
+    # Says crash / normal for one vehicle that was cut out and enlarged. training/crash.py makes the pictures. The model for
+    # the whole photo never learned it: the crash is only a small part of the picture.
+    "crash": dict(epochs=14, imgsz=224, batch=64, scale=0.6, erasing=0.0, auto_augment=None, dropout=0.2, patience=5,
+                  optimizer="AdamW", lr0=0.0005, warmup_epochs=1, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
     # Counts the people on one cut-out motorbike. training/riders.py makes the pictures.
     "riders": dict(epochs=14, imgsz=224, batch=96, scale=0.25, patience=6, model="yolo11s-cls.yaml", pretrained=str(YOLO11S)),
     # The same model goes on learning, now also with pictures taken from near ("training/riders.py close" makes them).
@@ -50,7 +54,7 @@ MODELS = {
                          optimizer="AdamW", lr0=0.0006, warmup_epochs=1),
 }
 ALL = ("helmet", "plate", "phone", "accident")
-WHOLE_PHOTO = {"accident": "accident", "riders": "three", "riders_close": "three"}  # and the class that matters
+WHOLE_PHOTO = {"accident": "accident", "crash": "crash", "riders": "three", "riders_close": "three"}  # and the class that matters
 
 # Ultralytics allows half precision (bf16) only on NVIDIA cards. Apple GPUs can do it too, and train faster with it.
 engine.autocast = lambda on, device="mps": torch.autocast(device, dtype=torch.bfloat16, enabled=bool(on))

@@ -94,7 +94,6 @@ Every other plate and every face is blurred. The video, the register and the res
 | `photo.py` | Checks one photo with the same models as the page "Test a picture" |
 | `plates.py` | Reads the plates in your own video, several pictures must agree |
 | `run.py` | Puts it together and writes the files |
-| `crash.py` | Cuts and blurs three real crash pictures for the staged crash alert. They belong to their authors, so they are not in git: unpack the [Kaggle dataset](https://www.kaggle.com/datasets/ckay16/accident-detection-from-cctv-footage) into `data/raw/kaggle_cctv_accident/extracted` and run it. Without them the site shows only the text. |
 | `demo/mandalay.mp4` | Sample video: three clips of the HELMET dataset, joined |
 | `cache/` | What the models saw, so that rules can be changed quickly. Not in git. |
 

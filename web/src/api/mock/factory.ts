@@ -327,7 +327,7 @@ export function eventFromSample(s: Sample, v: Sample['found'][number], folder: s
     },
     review: { status: 'pending' },
     votes: null,
-    documents: s.plate ? simulatedVahan(s.plate, 'two_wheeler', nowMs) : null,
+    documents: null, // the number is real: no made-up papers for it
     audit: [createdAudit(id, ts)],
     type: v.type,
     details:

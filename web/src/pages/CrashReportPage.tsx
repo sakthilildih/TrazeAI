@@ -86,9 +86,9 @@ function Report({ r }: { r: CrashReport }) {
             {fmtTime(d.alerted_at)} ({latency.toFixed(1)} s)
           </Fact>
           <Fact label="Crash score">{d.score.toFixed(2)}</Fact>
-          <Fact label="Persons down">{d.persons_down}</Fact>
-          <Fact label="Acknowledged">
-            {d.alert.acknowledged_at ? `${fmtTime(d.alert.acknowledged_at)} by ${d.alert.acknowledged_by}` : 'Not yet'}
+          <Fact label="Persons down">{d.persons_down || 'Not known'}</Fact>
+          <Fact label="Ambulance called">
+            {d.ambulance ? `${fmtTime(d.ambulance.called_at)}, by TRAZEAI (simulated)` : 'Not yet'}
           </Fact>
           <Fact label="Event id">
             <span className="font-mono text-[13px]">{e.id}</span>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Ambulance, Check, FileText, MapPin, Volume2, X } from 'lucide-react'
+import { Ambulance, Check, FileText, MapPin, PhoneCall, Volume2, X } from 'lucide-react'
 import type { CrashEvent, NearestAmbulance } from '../../api/types'
 import { VEHICLE_LABEL, fmtTime } from '../../lib/format'
-import { closeFalseAlarm, confirmCrash, dispatchCrash } from '../../store/events'
+import { callForHelp, closeFalseAlarm } from '../../store/events'
 import { Button, ProvenanceBadge } from '../ui/primitives'
 
 const vehicleList = (crash: CrashEvent) => crash.details.vehicles.map((v) => VEHICLE_LABEL[v.cls].toLowerCase()).join(' and ')
@@ -35,7 +35,7 @@ function HearTheCall({ text }: { text: string }) {
   )
 }
 
-/** One question to one officer. A yes calls the nearest ambulance and sends it the place. */
+/** TRAZEAI has called the nearest ambulance by itself. The officer sees what was sent, and can call it back. */
 export function CrashDecision({ crash, place, ambulance }: { crash: CrashEvent; place: string; ambulance?: NearestAmbulance }) {
   const [busy, setBusy] = useState(false)
   const d = crash.details
@@ -50,7 +50,7 @@ export function CrashDecision({ crash, place, ambulance }: { crash: CrashEvent; 
       <div className="space-y-3">
         <p className="text-[20px] leading-snug font-[680]">Marked as a false alarm</p>
         <p className="text-[15px] text-fg-2">
-          By {crash.review.by} at {crash.review.at ? fmtTime(crash.review.at) : ''}. Nobody was called.
+          By {crash.review.by} at {crash.review.at ? fmtTime(crash.review.at) : ''}. {call ? 'The ambulance was called back.' : 'Nobody was called.'}
         </p>
       </div>
     )
@@ -58,25 +58,21 @@ export function CrashDecision({ crash, place, ambulance }: { crash: CrashEvent; 
   if (!call)
     return (
       <div className="space-y-4">
-        <p className="text-[24px] leading-snug font-[700]">Is this a crash?</p>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="danger" size="lg" icon={Ambulance} disabled={busy} onClick={() => run(confirmCrash(crash.id))}>
-            {busy ? 'Calling…' : 'Yes, call the ambulance'}
-          </Button>
-          <Button size="lg" icon={X} disabled={busy} onClick={() => run(closeFalseAlarm(crash.id))}>
-            No, false alarm
-          </Button>
-        </div>
+        <p role="status" className="flex items-center gap-3 text-[24px] leading-snug font-[700]">
+          <PhoneCall aria-hidden className="size-7 animate-pulse text-violation" /> Calling the nearest ambulance…
+        </p>
         {ambulance ? (
           <p className="flex items-start gap-2.5 rounded-[8px] bg-ink-2 px-3.5 py-3 text-[15px] leading-snug">
             <Ambulance aria-hidden className="mt-0.5 size-5 shrink-0 text-violation" />
             <span>
               Nearest: <strong className="font-[680]">{ambulance.name}</strong>, {ambulance.route.distance_km.toFixed(1)} km away, about{' '}
-              {ambulance.route.duration_min} min by road. One click calls it and sends the location.
+              {ambulance.route.duration_min} min by road.
             </span>
           </p>
         ) : null}
-        <p className="text-[14px] leading-snug text-fg-2">An officer always decides. TRAZEAI never calls anyone by itself.</p>
+        <Button icon={Ambulance} disabled={busy} onClick={() => run(callForHelp(crash.id))}>
+          Call again
+        </Button>
       </div>
     )
 
@@ -84,23 +80,27 @@ export function CrashDecision({ crash, place, ambulance }: { crash: CrashEvent; 
   const rows: [string, string][] = [
     ['Place', place],
     ['Time', fmtTime(d.detected_at)],
-    ['People down', String(d.persons_down)],
+    ['People hurt', d.persons_down ? String(d.persons_down) : 'not known yet'],
     ['Vehicles', vehicleList(crash) || 'not known'],
     ['Take to', `${call.hospital.name}, ${call.to_hospital.duration_min} min`],
   ]
-  const spoken = `This is an automatic call from TRAZEAI. A road crash is confirmed at ${place}. ${
-    d.persons_down === 1 ? 'One person is' : `${d.persons_down} people are`
-  } down. Vehicles: ${vehicleList(crash)}. The location is on your phone. The nearest trauma centre is ${call.hospital.name}.`
+  const spoken = `This is an automatic call from TRAZEAI. A camera has found a road crash at ${place}. ${
+    d.persons_down ? `People down: ${d.persons_down}.` : 'How many people are hurt is not known yet.'
+  } Vehicles: ${vehicleList(crash)}. The location is on your phone. The nearest trauma centre is ${call.hospital.name}.`
 
   return (
     <div className="space-y-4">
+      <p className="flex items-start gap-2.5 rounded-[8px] bg-safe/9 px-3.5 py-3 text-[15.5px] leading-snug font-[640]">
+        <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-safe" strokeWidth={3} />
+        TRAZEAI called the ambulance and told the police by itself, {Math.max(1, Math.round((Date.parse(call.called_at) - Date.parse(d.detected_at)) / 1000))} s after the crash was found.
+      </p>
       <div className="hatch-sim rounded-[10px] border border-sim/45 p-3">
         <div className="flex items-center justify-between gap-3 px-1 pb-2.5">
           <p className="text-[15px] font-[680]">What {call.name} gets</p>
           <ProvenanceBadge kind="simulated" size="sm" title="No real 108, 112 or police connection exists. Nothing is sent." />
         </div>
         <div className="rounded-[8px] bg-ink-1 p-3.5">
-          <p className="text-[16px] font-[680]">Road crash, confirmed by an officer</p>
+          <p className="text-[16px] font-[680]">Road crash, found by a camera</p>
           <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[14.5px]">
             {rows.map(([k, v]) => (
               <div key={k} className="contents">
@@ -128,15 +128,9 @@ export function CrashDecision({ crash, place, ambulance }: { crash: CrashEvent; 
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <HearTheCall text={spoken} />
-        {d.dispatch.some((x) => x.target === 'police') ? (
-          <span className="inline-flex items-center gap-1.5 text-[14px] font-[620] text-safe">
-            <Check aria-hidden className="size-4" strokeWidth={2.6} /> Police told
-          </span>
-        ) : (
-          <Button disabled={busy} onClick={() => run(dispatchCrash(crash.id, ['police']))}>
-            Tell the police
-          </Button>
-        )}
+        <Button icon={X} disabled={busy} onClick={() => run(closeFalseAlarm(crash.id))}>
+          False alarm, call it back
+        </Button>
         <Link
           to={`/app/crash/${crash.id}/report`}
           className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-ink-1 px-4 text-[15px] font-[680] hover:bg-ink-2"

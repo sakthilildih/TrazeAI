@@ -150,7 +150,7 @@ level. In every demo build these steps are simulated: the audit note says nothin
 - `detected_at`, `alerted_at` (target: alert within 5 s of detection), `location`, `persons_down`.
 - `vehicles`: `{track_id, cls, plate, documents}` for each vehicle involved.
 - `alert`: `{status, acknowledged_at?, acknowledged_by?, report_generated_at?}`; `status` moves
-  `new` → `acknowledged` → `dispatched` → `closed`.
+  `new` → `dispatched` → `closed`. TRAZEAI calls the ambulance by itself; an officer can close a false alarm.
 - `dispatch`: `{target, channel, at, simulated: true, status}` records. No real 108, 112 or police integration
   exists; every record is simulated.
 

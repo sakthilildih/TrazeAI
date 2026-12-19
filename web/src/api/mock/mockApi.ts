@@ -28,7 +28,7 @@ import { DISPATCH_LABEL, toIsoIst } from '../../lib/format'
 import { defaultBoardPolicy, RESPONSE_ORDER } from '../../lib/boardPolicy'
 import { fineTotal, FINED_PAPERS, finesFor } from '../../lib/fines'
 import samples from '../../content/samples.json'
-import { CLIP_CAMERAS, CLIPS, CLOSE_CREDIT, CRASH_CREDIT, clipUrl, loadClip, loadCrashPictures } from '../../lib/clips'
+import { CLIP_CAMERAS, CLIPS, CLOSE_CREDIT, clipUrl, loadClip } from '../../lib/clips'
 import { DEMO_OPERATOR, DEMO_REVIEWER, demoCameras } from './data'
 import { checkFromPapers, crashEvent, documentEvent, exampleVehicle, eventFromClip, eventFromSample, makePlate, newId, simulatedVahan, type Sample } from './factory'
 import { ambulancesNear, hospitalsNear } from './roads'
@@ -50,8 +50,8 @@ export interface MockDemoControls {
   publishClipEvent(e: ClipEvent): TrazeEvent | null
   /** The camera read a number plate: its papers are checked, and an expired one becomes a case for an officer. */
   publishPlateRead(read: PlateRead): { check: DocumentCheck; event: TrazeEvent | null }
-  /** Creates a crash alert directly from three real pictures. */
-  stageCrash(cameraId: string): CrashEvent
+  /** The crash model found a crash in real pictures: this makes the alert. The place is one of the demo cameras. */
+  reportCrash(cameraId: string, found: { moments: EvidenceMoment[]; score: number; before: number; credit: string }): CrashEvent
   pushLed(msg: LedMessage): void
   /** Writes a board display (or a held-back message) to the board log and the event's audit trail. */
   logBoardDisplay(entry: Omit<BoardDisplay, 'id' | 'demo'>): BoardDisplay
@@ -115,9 +115,6 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
     audit.push(...e.audit)
   }
 
-  let crashPictures: EvidenceMoment[] | null = null
-  void loadCrashPictures().then((m) => (crashPictures = m))
-
   // What the engine found in the real clips is in the queue from the start, at the time the engine found it.
   const clipsFiled = Promise.all(
     CLIPS.map(async (clip) => {
@@ -131,7 +128,7 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
 
   // The same for the pictures of the close camera.
   const folder = `${import.meta.env.BASE_URL}samples/`
-  ;(samples as Sample[]).forEach((q, i) => q.found.forEach((v) => store(eventFromSample(q, v, folder, CLOSE_CREDIT, loadedAt - (i + 1) * 97000), q.plate)))
+  ;(samples as unknown as Sample[]).forEach((q, i) => q.found.forEach((v) => store(eventFromSample(q, v, folder, CLOSE_CREDIT, loadedAt - (i + 1) * 97000), q.plate)))
 
   const stream = new MockStream()
   const updated = (e: TrazeEvent) => stream.emit({ kind: 'event.updated', data: clone(e) })
@@ -274,7 +271,7 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       const at = toIsoIst(Date.now())
       e.details.alert = { ...e.details.alert, status: 'closed' }
       e.review = { status: 'rejected', by: DEMO_OPERATOR.name, at, reason: 'False alarm' }
-      addAudit(e, { at, actor: DEMO_OPERATOR.name, role: 'operator', action: 'rejected', note: 'False alarm. Nobody was called.' })
+      addAudit(e, { at, actor: DEMO_OPERATOR.name, role: 'operator', action: 'rejected', note: e.details.ambulance ? 'False alarm. The ambulance was called back.' : 'False alarm. Nobody was called.' })
       updated(e)
       return clone(e)
     },
@@ -305,8 +302,8 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
       e.details.alert = { ...e.details.alert, status: 'dispatched' }
       addAudit(e, {
         at,
-        actor: DEMO_OPERATOR.name,
-        role: 'operator',
+        // the call to the ambulance is made by TRAZEAI itself, everything else by a person
+        ...(targets.includes('108') ? { actor: 'TRAZEAI', role: 'system' as const } : { actor: DEMO_OPERATOR.name, role: 'operator' as const }),
         action: 'dispatched',
         note,
       })
@@ -474,22 +471,24 @@ export function createMockApi(): TrazeApi & { demo: MockDemoControls } {
         stream.emit({ kind: 'event.created', data: clone(event) })
         return { check, event: clone(event) }
       },
-      stageCrash(cameraId) {
+      reportCrash(cameraId, found) {
         const cam = camera(cameraId)
         const rng = createRng(Date.now() & 0xffffff)
         const now = Date.now()
         const ev = crashEvent({
           camera: cam,
-          onsetMs: now - rng.range(2.3, 3.4) * 1000,
+          onsetMs: now - 600,
           alertMs: now,
-          score: rng.range(0.8, 0.9),
+          score: found.score,
+          signals: [{ kind: 'video_classifier', value: Math.round(found.score * 100) / 100, fired: true }],
           vehicles: [
-            { track_id: rng.int(100, 999), cls: 'two_wheeler', plate: makePlate(rng) },
+            { track_id: rng.int(100, 999), cls: 'car', plate: makePlate(rng) },
             { track_id: rng.int(100, 999), cls: 'car', plate: makePlate(rng) },
           ],
           rng,
         })
-        if (crashPictures) ev.evidence = { ...ev.evidence, moments: crashPictures, credit: CRASH_CREDIT }
+        ev.evidence = { ...ev.evidence, moments: found.moments, credit: found.credit }
+        ev.details.persons_down = 0 // the model sees vehicles, not how people are
         store(ev, null)
         stream.emit({ kind: 'event.created', data: clone(ev) })
         return clone(ev)

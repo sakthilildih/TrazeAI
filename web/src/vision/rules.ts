@@ -91,7 +91,8 @@ export function indianNumber(raw: string): { text: string; changed: number } | n
     const middle = out.slice(4, 4 + series)
     // nearly all have four digits and one or two letters before them; I and O are not used there
     const cost = changed + (digits !== 4 ? 1.5 : 0) + (series === 0 ? 1.5 : series === 3 ? 0.6 : 0) + (/[IO]/.test(middle) ? 1 : 0)
-    if (!best || cost < best.cost) best = { cost, changed, text: [out.slice(0, 2), out.slice(2, 4), middle, out.slice(4 + series)].filter(Boolean).join(' ') }
+    const letters = middle.replaceAll('O', 'D').replace(/^I(?=..$)/, '') // an I at the start is the edge of the plate
+    if (!best || cost < best.cost) best = { cost, changed, text: [out.slice(0, 2), out.slice(2, 4), letters, out.slice(4 + series)].filter(Boolean).join(' ') }
   }
   return best && { text: best.text, changed: best.changed }
 }

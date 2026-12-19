@@ -177,7 +177,9 @@ def number(text):
                 # nearly all have four digits and one or two letters before them; I and O are not used there
                 cost = changed + (digits != 4) * 1.5 + (series == 0) * 1.5 + (series == 3) * 0.6 + any(c in "IO" for c in out[4:4 + series])
                 if best is None or cost < best[0]:
-                    best = (cost, " ".join(p for p in (out[:2], out[2:4], out[4:4 + series], out[4 + series:]) if p), changed)
+                    middle = out[4:4 + series].replace("O", "D")
+                    middle = middle[1:] if series == 3 and middle[0] == "I" else middle  # the edge of the plate
+                    best = (cost, " ".join(p for p in (out[:2], out[2:4], middle, out[4 + series:]) if p), changed)
     return best and best[1:]
 
 

@@ -21,7 +21,7 @@ export function CrashPictures({ moments, credit }: { moments: EvidenceMoment[]; 
       <div className="relative aspect-video overflow-hidden rounded-[8px] bg-ink-3">
         {moments.map((m, i) => (
           <div key={m.url} className={cx('absolute inset-0', i !== at && 'invisible')}>
-            <img src={m.url} alt={`${m.label}. Real CCTV picture, people and plates blurred.`} className="size-full object-cover" />
+            <img src={m.url} alt={`${m.label}. Real picture.`} className="size-full object-cover" />
             {m.box ? (
               <div
                 aria-hidden
@@ -57,8 +57,7 @@ export function CrashPictures({ moments, credit }: { moments: EvidenceMoment[]; 
         ))}
       </div>
       <figcaption className="mt-2 text-[13px] leading-snug text-fg-2">
-        <span className="font-[620] text-fg">Real CCTV pictures from a public dataset, people and plates blurred.</span> The alert, the place and the
-        marks are staged for this demo.{credit ? ` ${credit}.` : ''}
+        <span className="font-[620] text-fg">Real pictures, and our model found the crash in them.</span> The place on the map is a demo camera.{credit ? ` ${credit}.` : ''}
       </figcaption>
     </figure>
   )

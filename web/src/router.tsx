@@ -41,12 +41,17 @@ export const router = createBrowserRouter([
       {
         path: 'crash',
         lazy: page(() => import('./pages/CrashPage')),
-        handle: h('Crash alerts', 'One click calls the nearest ambulance and sends it the location'),
+        handle: h('Crash alerts', 'The model finds a crash, and TRAZEAI calls the nearest ambulance by itself'),
       },
       {
         path: 'documents',
         lazy: page(() => import('./pages/DocumentsPage')),
-        handle: h('Insurance and FC', 'Insurance, fitness and pollution certificate, from the number plate'),
+        handle: h('Insurance and FC', 'From a road picture to the number, and from the number to the papers'),
+      },
+      {
+        path: 'architecture',
+        lazy: page(() => import('./pages/ArchitecturePage')),
+        handle: h('Architecture', 'The technical flow: models, rules and what they give'),
       },
       {
         path: 'hardware',

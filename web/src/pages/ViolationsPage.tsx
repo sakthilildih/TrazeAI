@@ -1,16 +1,19 @@
 /** Real pictures of every violation, to look at and to test. The second tab is the queue an officer works through. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowRight, CirclePlay, ScanSearch } from 'lucide-react'
-import type { EvidenceMoment, TrazeEvent } from '../api/types'
+import type { TrazeEvent } from '../api/types'
 import { ReviewQueue } from '../components/events/ReviewQueue'
 import { RoadSign, type SignName } from '../components/signs/RoadSign'
-import { ProvenanceBadge, Segmented } from '../components/ui/primitives'
+import { Segmented } from '../components/ui/primitives'
+import { FlowSteps } from '../components/flow/FlowSteps'
+import { LANES } from '../content/flow'
+import oneway from '../content/oneway.json'
 import samples from '../content/samples.json'
+import tests from '../content/test-results.json'
 import { isSure } from '../lib/boardPolicy'
-import { CLIPS, CLOSE_CAMERA, loadClip, loadCrashPictures } from '../lib/clips'
+import { CLIPS, loadClip } from '../lib/clips'
 import { cx } from '../lib/cx'
-import { docLabel } from '../lib/documents'
 import { photoFines, rupees } from '../lib/fines'
 import { labelOf } from '../lib/label'
 import { useEventsState } from '../store/events'
@@ -26,23 +29,30 @@ const KINDS: { kind: Kind; sign: SignName; name: string; how: string; fine: stri
   { kind: 'wrong_side', sign: 'wrong-side', name: 'Wrong side', how: 'The camera watches which way the traffic goes and learns the direction of the road by itself. Who rides against it is marked.', fine: '₹1,000 to ₹5,000, section 184' },
   { kind: 'overspeed', sign: 'speed', name: 'Speed', how: 'Lane lines have a known length, so pixels become metres. Metres in a second give the speed.', fine: 'No fine. The board tells the rider' },
   { kind: 'papers', sign: 'documents', name: 'Insurance and FC', how: 'The camera reads the number plate. The number gives the papers, and the papers say what has run out.', fine: 'Insurance ₹2,000, section 196. FC ₹2,000 to ₹5,000, section 192' },
-  { kind: 'crash', sign: 'crash', name: 'Crash', how: 'An officer says yes, and the nearest ambulance gets the call and the place.', fine: 'No fine' },
+  { kind: 'crash', sign: 'crash', name: 'Crash', how: 'Our crash model looks at every vehicle. When it finds a crash, TRAZEAI calls the nearest ambulance by itself.', fine: 'No fine' },
 ]
 
 const CARD = 'group flex h-full flex-col overflow-hidden rounded-[10px] border-2 border-line bg-ink-1 transition-colors hover:border-asphalt'
 const DO = 'mt-auto flex items-center gap-1.5 pt-2 text-[14.5px] font-[680] text-asphalt'
 
 /** A close picture. Clicking it runs the models on it. */
-function SampleCard({ s, note }: { s: (typeof samples)[number]; note?: string }) {
+function SampleCard({ s, papers }: { s: (typeof samples)[number]; papers?: boolean }) {
   const fines = photoFines(s.found.map((f) => f.type) as Parameters<typeof photoFines>[0])
   return (
-    <Link to={`/app/test?sample=${s.name}`} className={CARD}>
+    <Link to={`/app/${papers ? 'documents' : 'test'}?sample=${s.name}`} className={CARD}>
       <img src={`${SAMPLE_URL}${s.name}.jpg`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
       <span className="flex flex-1 flex-col gap-1 p-3">
-        {s.plate ? <img src={`${SAMPLE_URL}${s.name}-plate.webp`} alt={`Number plate ${s.plate}`} loading="lazy" className="h-9 w-fit rounded-[4px] border border-line" /> : <span className="text-[13.5px] text-fg-2">Plate not readable</span>}
-        <span className="text-[14px] leading-snug text-fg-2">{note ?? (fines.length ? `Fine from ${rupees(fines.reduce((n, f) => n + f.amount, 0))}` : null)}</span>
+        {s.plate ? (
+          <>
+            <img src={`${SAMPLE_URL}${s.name}-plate.webp`} alt="The number plate" loading="lazy" className="h-11 w-fit rounded-[4px] border border-line" />
+            <span className="text-[15px] font-[700]">{s.plate}</span>
+          </>
+        ) : (
+          <span className="text-[13.5px] text-fg-2">Plate not readable</span>
+        )}
+        <span className="text-[14px] leading-snug text-fg-2">{!papers && fines.length ? `Fine from ${rupees(fines.reduce((n, f) => n + f.amount, 0))}` : null}</span>
         <span className={DO}>
-          <ScanSearch aria-hidden className="size-4" /> Test it
+          <ScanSearch aria-hidden className="size-4" /> {papers ? 'Check its papers' : 'Test it'}
         </span>
       </span>
     </Link>
@@ -75,31 +85,47 @@ function VideoCard({ e, second }: { e: TrazeEvent; second: number }) {
   )
 }
 
+const CRASH_PICTURES = [['06', 'Before'], ['15', 'The model finds the crash'], ['24', 'After']] as const
+
+const ONEWAY_URL = `${import.meta.env.BASE_URL}oneway/`
+
+/** A wrong-way rider in a public video. The box turns red when the rule was sure. */
+function OneWayCard({ c, n }: { c: (typeof oneway)[number]; n: number }) {
+  const [playing, setPlaying] = useState(false)
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-[10px] border-2 border-line bg-ink-1">
+      <div className="relative aspect-video bg-black">
+        {playing ? (
+          <video src={`${ONEWAY_URL}${c.name}.mp4`} autoPlay muted loop playsInline controls aria-label={`Clip ${n}: a rider against the traffic`} className="size-full" />
+        ) : (
+          <button type="button" onClick={() => setPlaying(true)} aria-label={`Play clip ${n}`} className="group block size-full">
+            <img src={`${ONEWAY_URL}${c.name}.webp`} alt="" loading="lazy" className="size-full object-cover" />
+            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-marigold px-3 py-1.5 text-[14.5px] font-[700] text-asphalt group-hover:bg-white">
+              <CirclePlay aria-hidden className="size-4.5" /> Play
+            </span>
+          </button>
+        )}
+      </div>
+      <p className="p-3 text-[14px] leading-snug text-fg-2">
+        <b className="font-[700] text-fg">Clip {n}.</b> Sure after {c.at} s. The direction came from {c.learned} vehicles.
+      </p>
+    </article>
+  )
+}
+
 function Examples() {
   const [params, setParams] = useSearchParams()
   const { events } = useEventsState()
-  const [crash, setCrash] = useState<EvidenceMoment[] | null>(null)
   const now = KINDS.find((k) => k.kind === params.get('kind')) ?? KINDS[0]
 
   const [seconds, setSeconds] = useState<Record<string, number>>({})
 
   useEffect(() => {
-    void loadCrashPictures().then(setCrash)
     void Promise.all(CLIPS.map(loadClip)).then((all) => setSeconds(Object.fromEntries(all.flatMap((c) => ('file' in c ? (c.file.events ?? []) : [])).map((v) => [v.id, v.t]))))
   }, [])
 
-  const expired = useMemo(() => {
-    const out = new Map<string, string>()
-    for (const e of events) {
-      if (e.camera_id !== CLOSE_CAMERA) continue
-      const gone = e.documents?.documents.filter((d) => d.status === 'expired' && (d.kind === 'insurance' || d.kind === 'registration_fitness')) ?? []
-      if (gone.length) out.set(e.id.slice(4, e.id.lastIndexOf('-')), `${gone.map((d) => docLabel(d.kind, 'two_wheeler')).join(' and ')} expired`)
-    }
-    return out
-  }, [events])
-
   const inVideo = events.filter((e) => e.type === now.kind && CLIPS.some((c) => c.cameraId === e.camera_id) && e.confidence >= 0.65).sort((a, b) => b.confidence - a.confidence)
-  const close = now.kind === 'papers' ? samples.filter((s) => expired.has(s.name)) : samples.filter((s) => s.kind === now.kind || s.found.some((f) => f.type === now.kind && s.kind !== 'no_helmet' && now.kind !== 'no_helmet'))
+  const close = now.kind === 'papers' ? samples.filter((s) => s.plate) : samples.filter((s) => s.kind === now.kind || s.found.some((f) => f.type === now.kind && s.kind !== 'no_helmet' && now.kind !== 'no_helmet'))
 
   return (
     <div className="space-y-5">
@@ -139,21 +165,38 @@ function Examples() {
             <ul className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-[repeat(auto-fill,minmax(172px,1fr))]">
               {close.map((s) => (
                 <li key={s.name}>
-                  <SampleCard s={s} note={now.kind === 'papers' ? expired.get(s.name) : undefined} />
+                  <SampleCard s={s} papers={now.kind === 'papers'} />
                 </li>
               ))}
             </ul>
             <p className="mt-3 text-[13.5px] text-fg-2">
-              Real road camera pictures from Tamil Nadu, used with permission. The number plates are invented to protect the riders.
-              {now.kind === 'papers' ? <ProvenanceBadge kind="simulated" size="sm" className="ml-2" title="The papers come from a made-up register, not from the real Vahan service." /> : null}
+              Real road camera pictures from Tamil Nadu, used with permission. Faces are blurred. The number under each plate is what our OCR read.
             </p>
+          </>
+        ) : null}
+
+        {now.kind === 'wrong_side' ? (
+          <>
+            <h3 className="mt-6 text-[18px] font-[700]">{oneway.length} real riders our rule found. Play them and check</h3>
+            <p className="mt-1 max-w-[80ch] text-[15px] leading-snug text-fg-2">
+              The green arrow is the direction the system learned. The box turns red when it is sure. In {tests.wrong_side.minutes} minutes of this video it found {tests.wrong_side.caught[0]} of {tests.wrong_side.caught[1]} such riders and raised{' '}
+              {tests.wrong_side.right[1] - tests.wrong_side.right[0] || 'no'} false alarms.
+            </p>
+            <ul className="mt-3 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              {oneway.map((c, i) => (
+                <li key={c.name}>
+                  <OneWayCard c={c} n={i + 1} />
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[13.5px] text-fg-2">Video: CATTAC wrong-way cycling, Apache 2.0. Heads and plates are blurred.</p>
           </>
         ) : null}
 
         {inVideo.length ? (
           <>
-            {close.length ? <h3 className="mt-7 text-[18px] font-[700]">In our road videos</h3> : null}
-            <ul className={cx('grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3', close.length ? 'mt-3' : 'mt-5')}>
+            {close.length || now.kind === 'wrong_side' ? <h3 className="mt-7 text-[18px] font-[700]">In our road videos</h3> : null}
+            <ul className={cx('grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3', close.length || now.kind === 'wrong_side' ? 'mt-3' : 'mt-5')}>
               {inVideo.map((e) => (
                 <li key={e.id}>
                   <VideoCard e={e} second={seconds[e.id] ?? 0} />
@@ -164,26 +207,32 @@ function Examples() {
         ) : null}
 
         {now.kind === 'crash' ? (
-          crash ? (
-            <>
-              <ul className="mt-5 grid gap-3.5 sm:grid-cols-3">
-                {crash.map((m) => (
-                  <li key={m.url} className={CARD}>
-                    <img src={m.url} alt="" loading="lazy" className="aspect-video w-full object-cover" />
-                    <span className="p-3 text-[15.5px] font-[680]">{m.label}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-[13.5px] text-fg-2">Real CCTV pictures from a public dataset, people and plates blurred. Our crash model is not ready, so the alert in this demo is staged.</p>
-            </>
-          ) : (
-            <p className="mt-5 text-[15px] text-fg-2">Our crash model is not ready, so the alert in this demo is staged.</p>
-          )
+          <>
+            <ul className="mt-5 grid gap-3.5 sm:grid-cols-3">
+              {CRASH_PICTURES.map(([n, label]) => (
+                <li key={n}>
+                  <Link to="/app/crash" className={CARD}>
+                    <img src={`${import.meta.env.BASE_URL}crash/jilin/${n}.jpg`} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+                    <span className="p-3 text-[15.5px] font-[680]">{label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[13.5px] text-fg-2">Real video from Wikimedia Commons, public domain. Our crash model never saw it in training. On the crash page it runs live.</p>
+          </>
         ) : null}
+
+        <div className="mt-7 border-t border-line pt-5">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h3 className="text-[20px] font-[700]">What our pipeline does here</h3>
+            <Link to="/app/architecture" className="link text-[15px] font-[640]">See the whole architecture</Link>
+          </div>
+          <FlowSteps steps={LANES.find((l) => l.id === now.kind)!.steps} />
+        </div>
 
         <p className="mt-6 border-t border-line pt-4">
           <Link to={now.kind === 'crash' ? '/app/crash' : now.kind === 'papers' ? '/app/documents' : close.length ? '/app/test' : '/app/live'} className="link inline-flex items-center gap-1.5 text-[16px] font-[680]">
-            {now.kind === 'crash' ? 'See how the ambulance is called' : now.kind === 'papers' ? 'Check any number plate' : close.length ? 'Upload your own photo' : 'Open the live page'}
+            {now.kind === 'crash' ? 'Run the crash model' : now.kind === 'papers' ? 'From a picture to the insurance' : close.length ? 'Upload your own photo' : 'Open the live page'}
             <ArrowRight aria-hidden className="size-4" />
           </Link>
         </p>

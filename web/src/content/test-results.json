@@ -40,5 +40,14 @@
       18,
       26
     ]
+  },
+  "crash": {
+    "caught": [
+      6,
+      8
+    ],
+    "early": 2,
+    "false": 6,
+    "minutes": 2.5
   }
 }

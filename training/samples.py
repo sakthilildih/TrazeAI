@@ -2,8 +2,8 @@
 
   .venv/bin/python training/samples.py
 
-For each picture: an invented number is painted over the real plate (no vehicle in India has a TN 00 number), faces are
-blurred, and anything written by the camera is cut off. Then engine/photo.py must still give the right answer.
+The number plate stays as it is, so that our models find and read the real one. Faces are blurred, so are the plates of
+other vehicles, and anything written by the camera is cut off. Then engine/photo.py must still give the right answer.
 The list of pictures is data/processed/samples.json: [[name, violation, file], ...]
 """
 import json
@@ -12,62 +12,26 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "engine"))
 import photo as P  # noqa: E402
 
 OUT = ROOT / "web/public/samples"
-FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
-FACES = cv2.FaceDetectorYN.create(str(next((ROOT / "models/yunet").glob("*.onnx"))), "", (320, 320), 0.8)
+FACES = cv2.FaceDetectorYN.create(str(next((ROOT / "models/yunet").glob("*.onnx"))), "", (320, 320), 0.65)
 
 
-# One bare head looks like a helmet, the browser is not sure enough of the third person, the browser misses a digit
-LEFT_OUT = {"three-1", "phone-3", "ok-4"}
+TOP = {"three-2": 0.055}  # here the clock of the camera reaches lower
+TURNED = {"three-1": [(0.685, 225, 34), (0.545, 240, 24)], "three-4": [(0.63, 145, 40)]}  # faces from the side that the finder misses
+CAREFUL = {"phone-1", "phone-4", "ok-2"}  # here it takes a hand, a neck or a helmet for a face
+LEFT_OUT = {"three-6", "three-7"}  # the rider model is not sure enough of the third person
 
 
-def plate_corners(im, box):
-    """Four corners of the white plate inside its box, so the new one gets the same tilt."""
-    x1, y1, x2, y2 = (int(v) for v in box[:4])
-    e = int(0.08 * (y2 - y1))
-    x1, y1, x2, y2 = max(x1 - e, 0), max(y1 - e, 0), min(x2 + e, im.shape[1]), min(y2 + e, im.shape[0])
-    g = cv2.GaussianBlur(cv2.cvtColor(im[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY), (5, 5), 0)
-    _, m = cv2.threshold(g, 0, 255, cv2.THRESH_OTSU)
-    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((max(3, g.shape[0] // 4),) * 2, np.uint8))
-    found, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    c = cv2.convexHull(max(found, key=cv2.contourArea))[:, 0].astype(float)
-    if cv2.contourArea(c.astype(np.float32)) < 0.45 * g.size:
-        c = np.array([[0, 0], [g.shape[1], 0], [g.shape[1], g.shape[0]], [0, g.shape[0]]], float)
-    s, d = c.sum(1), c[:, 0] - c[:, 1]
-    q = np.array([c[s.argmin()], c[d.argmax()], c[s.argmax()], c[d.argmin()]])
-    q = q.mean(0) + (q - q.mean(0)) * 1.1  # no edge of the real plate stays
-    return (q + [x1, y1]).astype(np.float32)
-
-
-def paint(im, box, number):
-    q = plate_corners(im, box)
-    a, b, c, d = number.split()
-    w, h, two = 600, 380, True
-    if np.linalg.norm(q[1] - q[0]) / np.linalg.norm(q[3] - q[0]) > 3.2:
-        h, two = 150, False
-    p = Image.new("RGB", (w, h), (238, 238, 236))
-    g = ImageDraw.Draw(p)
-    g.rectangle([6, 6, w - 7, h - 7], outline=(40, 40, 40), width=6)
-    for text, y in ([(f"{a} {b} {c}", h * 0.28), (d, h * 0.72)] if two else [(number, h / 2)]):
-        size = 10
-        while g.textlength(text, ImageFont.truetype(FONT, size)) < w * (0.84 if len(text) > 4 else 0.7) and size < h * (0.44 if two else 0.8):
-            size += 2
-        g.text((w / 2, y), text, font=ImageFont.truetype(FONT, size), fill=(22, 22, 26), anchor="mm")
-    big = 4
-    m = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), q * big)
-    size = (im.shape[1] * big, im.shape[0] * big)
-    new = cv2.resize(cv2.warpPerspective(np.array(p)[..., ::-1], m, size), im.shape[1::-1], interpolation=cv2.INTER_AREA)
-    mask = cv2.resize(cv2.warpPerspective(np.full((h, w), 255, np.uint8), m, size), im.shape[1::-1], interpolation=cv2.INTER_AREA)[..., None] / 255
-    return (im * (1 - mask) + new * mask).astype(np.uint8)
-
-
-def blur_faces(im):
+def blur_faces(im, name):
+    FACES.setScoreThreshold(0.8 if name in CAREFUL else 0.65)
+    for x, y, r in TURNED.get(name, []):
+        x, part = int(x * im.shape[1]), slice(y - r, y + r)
+        im[part, x - r:x + r] = cv2.GaussianBlur(im[part, x - r:x + r], (0, 0), r / 3)
     FACES.setInputSize(im.shape[1::-1])
     for x, y, w, h in (f[:4] for f in (lambda r: r if r is not None else [])(FACES.detect(im)[1])):
         x1, y1, x2, y2 = (int(max(v, 0)) for v in (x - 0.15 * w, y - 0.15 * h, x + 1.15 * w, y + 1.15 * h))
@@ -138,28 +102,25 @@ def main():
         if name in LEFT_OUT:
             continue
         im = cv2.imread(file)
-        im = blur_faces(im[round(0.03 * im.shape[0]):])  # the camera writes the time at the top
+        im = blur_faces(im[round(TOP.get(name, 0.03) * im.shape[0]):], name)  # the camera writes the time at the top
         real = [q for q in P.find(models, "plate", P.grey(im), 0.4)]
-        number = f"TN 00 {'ABCDEFGHJKLMNPRSTVWXYZ'[i % 22]}{'MRTVXZHN'[i % 8]} {(2741 + i * 1373) % 9000 + 1000}"
-        main_one = max(real, key=lambda q: q[4], default=None)
+        main_one = max(real, key=lambda q: q[4] * (q[3] - q[1]), default=None)
         for q in real:
-            if q is main_one:
-                im = paint(im, q, number)
-            else:
+            if q is not main_one:
                 x1, y1, x2, y2 = (int(max(v, 0)) for v in q[:4])
                 im[y1:y2, x1:x2] = cv2.GaussianBlur(im[y1:y2, x1:x2], (0, 0), 8)
         cv2.imwrite(str(OUT / f"{name}.jpg"), im, [cv2.IMWRITE_JPEG_QUALITY, 88])
         bikes, _ = P.check(models, cv2.imread(str(OUT / f"{name}.jpg")))
         bike = max(bikes, key=lambda b: len(P.violations(b)), default=None)
         found = [dict(type=k, sure=round(min(s, 0.99), 2), count=int(n.split()[0]) if k != "phone_use" else 1) for k, s, n in P.violations(bike)] if bike else []
-        read = bike["plate"]["text"] if bike and bike["plate"] else None
-        number = number if main_one is not None else None
-        if number and read == number:
+        p = bike and bike["plate"]
+        read = p["text"] if p and p["valid"] and p["sure"] >= 0.8 else None
+        if p:
             x1, y1, x2, y2 = (int(max(v, 0)) for v in bike["plate"]["box"])
             cv2.imwrite(str(OUT / f"{name}-plate.webp"), cv2.resize(im[y1:y2, x1:x2], None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_WEBP_QUALITY, 85])
-        rows.append(dict(name=name, kind=kind, plate=number if read == number else None, found=found, heads=len(bike["heads"]) if bike else 0, box=wide(im, name, bike)))
+        rows.append(dict(name=name, kind=kind, plate=read, plate_seen=bool(p), found=found, heads=len(bike["heads"]) if bike else 0, box=wide(im, name, bike)))
         right = (kind in [f["type"] for f in found]) if kind != "ok" else not found
-        print("ok   " if right else "WRONG", f"{name:13} {[(f['type'], f['sure']) for f in found]} plate {number} read {read} three {bike and round(bike['three'], 2)}")
+        print("ok   " if right else "WRONG", f"{name:13} {[(f['type'], f['sure']) for f in found]} plate {p and (p["text"], round(p["sure"], 2))} three {bike and round(bike['three'], 2)}")
     (ROOT / "web/src/content/samples.json").write_text(json.dumps(rows, indent=1) + "\n")
     page_pictures()
 

@@ -1,151 +1,125 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { BadgeCheck, BadgeX, CircleHelp, CloudAlert, Leaf, Search, ShieldCheck, ShieldX, type LucideIcon } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
+import { ImageUp, Loader } from 'lucide-react'
 import { api } from '../api'
-import type { DocumentCheck, DocumentKind, DocumentValidity } from '../api/types'
+import type { DocumentCheck, DocumentKind } from '../api/types'
+import { IndianPlate } from '../components/events/PlateCheck'
+import { Boxes, PlateCut, says } from '../components/vision/PhotoParts'
+import { VahanAnswer } from '../components/vision/VahanAnswer'
 import { Button, PlateText, ProvenanceBadge, StatusPill } from '../components/ui/primitives'
 import { LEGAL_BASIS } from '../content/project'
+import samples from '../content/samples.json'
 import { cx } from '../lib/cx'
 import { docLabel, docSays, needsFitness } from '../lib/documents'
-import { fineTotal, paperFine } from '../lib/fines'
 import { VEHICLE_LABEL } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { DOC_TONE } from '../lib/tones'
-import { payerFor } from '../lib/treatment'
+import { SURE } from '../vision/rules'
+import { usePhotoCheck } from '../vision/usePhotoCheck'
 
-/** Examples for the demo. No real vehicle has a TN 00 number. */
-const EXAMPLES = [
-  { plate: 'TN 00 AB 1234', label: 'Bike' },
-  { plate: 'TN 00 CK 4410', label: 'Auto' },
-  { plate: 'TN 00 BX 7781', label: 'Car' },
-]
-
+const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/`
 const KINDS: DocumentKind[] = ['insurance', 'registration_fitness', 'puc']
-const ICON: Record<DocumentKind, LucideIcon> = { insurance: ShieldCheck, registration_fitness: BadgeCheck, puc: Leaf }
-const EXPIRED_ICON: Record<DocumentKind, LucideIcon> = { insurance: ShieldX, registration_fitness: BadgeX, puc: CloudAlert }
-const CARD: Record<DocumentValidity['status'], string> = {
-  valid: 'border-safe/40 bg-safe/7',
-  expiring: 'border-warning/45 bg-warning/8',
-  expired: 'border-violation/50 bg-violation/7',
-  unknown: 'border-line-strong bg-ink-2',
-}
-const TEXT: Record<DocumentValidity['status'], string> = { valid: 'text-safe', expiring: 'text-warning', expired: 'text-violation', unknown: 'text-fg-2' }
+const PICTURES = samples.filter((s) => s.plate)
 
-function DocumentCard({ doc, check }: { doc: DocumentValidity; check: DocumentCheck }) {
-  const Icon = doc.status === 'unknown' ? CircleHelp : (doc.status === 'expired' ? EXPIRED_ICON : ICON)[doc.kind]
-  const { head, date } = docSays(doc, check.checked_at)
+function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
   return (
-    <li className={cx('rounded-[10px] border-2 p-4', CARD[doc.status])}>
-      <Icon aria-hidden className={cx('size-8', TEXT[doc.status])} strokeWidth={2} />
-      <p className="mt-3 text-[15px] font-[640] text-fg">{docLabel(doc.kind, check.vehicle_cls)}</p>
-      <p className={cx('mt-0.5 text-[24px] leading-tight font-[760]', TEXT[doc.status])}>{head}</p>
-      <p className="tabular mt-1 text-[14px] text-fg-2">{date}</p>
+    <li className="flex gap-3.5">
+      <span aria-hidden className={cx('numeral flex size-8 shrink-0 items-center justify-center rounded-full text-[17px]', done ? 'bg-asphalt text-white' : 'border-2 border-line-strong text-fg-3')}>
+        {n}
+      </span>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <h3 className={cx('text-[16.5px] font-[700]', !done && 'text-fg-3')}>{title}</h3>
+        {done ? <div className="animate-rise">{children}</div> : null}
+      </div>
     </li>
   )
 }
 
-/** Type a number plate, see its papers. */
-function CheckPlate() {
-  const [typed, setTyped] = useState('')
-  const [asked, setAsked] = useState(EXAMPLES[0].plate)
-  const [empty, setEmpty] = useState(false)
-  const result = useAsync(`doc-${asked}`, () => api.lookupDocuments(asked))
-  const check = result.loading || result.error ? undefined : result.data
-  const expired = check?.documents.filter((d) => d.status === 'expired') ?? []
-  const fine = check ? fineTotal(expired.flatMap((d) => paperFine(d.kind, check.vehicle_cls) ?? [])) : null
+/** A picture from the road goes in. Our models find the plate and read it, then the papers are checked. All of it runs here. */
+function PictureToPapers() {
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('sample')
+  const sample = params.has('own') ? null : (PICTURES.find((s) => s.name === wanted) ?? PICTURES[5])
+  const { state, check } = usePhotoCheck()
+  const input = useRef<HTMLInputElement>(null)
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    setEmpty(!typed.trim())
-    if (typed.trim()) setAsked(typed.trim().toUpperCase())
-  }
-  const error = empty ? 'Enter a plate like TN 09 AB 1234' : result.error?.message
+  useEffect(() => {
+    if (!sample) return
+    let alive = true
+    void fetch(`${SAMPLE_URL}${sample.name}.jpg`)
+      .then((r) => r.blob())
+      .then((b) => alive && check(b))
+    return () => {
+      alive = false
+    }
+  }, [sample, check])
+
+  const result = state.at === 'done' ? state.result : null
+  const plate = result ? ([...result.bikes.flatMap((b) => b.plate ?? []), ...result.plates].sort((a, b) => Number(b.valid) - Number(a.valid) || b.sure - a.sure)[0] ?? null) : null
+  const readable = !!plate?.valid && plate.sure >= SURE.read
+  const url = state.at === 'empty' ? null : state.url
 
   return (
-    <section aria-labelledby="check-h" className="panel grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-8">
-      <div>
-        <h2 id="check-h" className="font-display text-[24px] leading-tight font-[700]">
-          Check a number plate
-        </h2>
-        <p className="mt-1 text-[15px] text-fg-2">The camera reads the plate. The papers come back in a second.</p>
-        <form onSubmit={submit} noValidate className="mt-5">
-          <label>
-            <span className="sr-only">Number plate</span>
-            <input
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder="TN 09 AB 1234"
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={!!error}
-              aria-describedby={error ? 'plate-err' : undefined}
-              className="h-16 w-full rounded-[8px] border-[3px] border-asphalt bg-white px-3 text-center text-[28px] font-[780] tracking-[0.06em] text-asphalt uppercase placeholder:text-fg-3/60"
-              style={{ fontStretch: '82%' }}
-            />
-          </label>
-          <Button type="submit" variant="primary" size="lg" icon={Search} className="mt-3 w-full">
-            Check the papers
-          </Button>
-        </form>
-        {error ? (
-          <p id="plate-err" role="alert" className="mt-2 text-[14px] text-violation">
-            {error}
-          </p>
-        ) : null}
-        <p className="mt-5 text-[14px] text-fg-2">Or try an example:</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {EXAMPLES.map((x) => (
-            <Button
-              key={x.plate}
-              size="sm"
-              aria-pressed={asked === x.plate}
-              variant={asked === x.plate ? 'primary' : 'secondary'}
-              onClick={() => {
-                setTyped('')
-                setEmpty(false)
-                setAsked(x.plate)
-              }}
+    <section aria-labelledby="check-h" className="panel p-5 sm:p-6">
+      <h2 id="check-h" className="font-display text-[24px] leading-tight font-[700]">
+        From a road picture to the insurance
+      </h2>
+      <p className="mt-1 text-[15px] text-fg-2">Pick a picture. Our models find the plate and read the number, live in your browser.</p>
+      <ul aria-label="Pictures" className="mt-4 flex gap-2.5 overflow-x-auto p-0.5 pb-2">
+        {PICTURES.map((s, i) => (
+          <li key={s.name} className="shrink-0">
+            <button
+              type="button"
+              aria-label={`Picture ${i + 1}`}
+              aria-pressed={s === sample}
+              onClick={() => setParams({ sample: s.name }, { replace: true })}
+              className={cx('block overflow-hidden rounded-[8px] ring-2', s === sample ? 'ring-marigold' : 'ring-transparent hover:ring-asphalt')}
             >
-              {x.label}
-            </Button>
-          ))}
-        </div>
-        <p className="mt-2 text-[13px] text-fg-2">No real vehicle has a TN 00 number.</p>
-      </div>
-
-      <div aria-live="polite" className="min-h-[330px]">
-        {check ? (
-          <>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <PlateText className={cx('!border-[2.5px] !text-[24px]', needsFitness(check.vehicle_cls) && '!bg-marigold')}>{asked}</PlateText>
-              <span className="text-[17px] font-[640]">{VEHICLE_LABEL[check.vehicle_cls]}</span>
-              <ProvenanceBadge kind="simulated" size="sm" className="ml-auto" title="From a simulated Vahan service with fake records." />
+              <img src={`${SAMPLE_URL}${s.name}.jpg`} alt="" loading="lazy" className="h-[104px] w-[84px] object-cover" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div>
+          <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="Choose a photo" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setParams({ own: '1' }, { replace: true }); void check(f) } }} />
+          {url ? (
+            <div className="relative mx-auto w-fit overflow-hidden rounded-[10px] bg-black">
+              <img src={url} alt="The picture being checked" className="block max-h-[560px] max-w-full" />
+              {result ? <Boxes result={result} /> : null}
+              {state.at === 'working' ? (
+                <p role="status" className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/78 px-4 py-3 text-[15px] font-[620] text-white">
+                  <Loader aria-hidden className="size-5 shrink-0 animate-spin" />
+                  {says(state.progress)}
+                </p>
+              ) : null}
             </div>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-              {KINDS.map((k) => check.documents.find((d) => d.kind === k)!).map((d) => (
-                <DocumentCard key={d.kind} doc={d} check={check} />
-              ))}
-            </ul>
-            <dl className="mt-5 grid gap-x-6 gap-y-3 text-[15px] leading-snug sm:grid-cols-2">
-              <div>
-                <dt className="text-[13.5px] text-fg-2">What happens next</dt>
-                <dd className="mt-0.5 font-[600]">
-                  {expired.length
-                    ? fine
-                      ? `A fine of ${fine} waits for an officer. Nothing is sent before they say yes.`
-                      : `The owner gets a message to renew.`
-                    : 'Nothing. All papers are in order.'}
-                </dd>
+          ) : null}
+          <Button icon={ImageUp} className="mt-3" onClick={() => input.current?.click()}>
+            Use your own photo
+          </Button>
+          {state.at === 'failed' ? <p role="alert" className="mt-2 text-[15px] text-violation">{state.why}</p> : null}
+        </div>
+        <ol aria-live="polite" className="space-y-5">
+          <Step n={1} title="Our model finds the number plate" done={!!result}>
+            {plate && url && result ? <PlateCut url={url} plate={plate} width={result.width} className="mt-2 h-[84px] max-w-full" /> : <p className="mt-1 text-[15px] text-fg-2">No plate found in this picture.</p>}
+          </Step>
+          <Step n={2} title="OCR reads the number" done={!!plate}>
+            {plate && readable ? (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <IndianPlate text={plate.text} />
+                <span className="tabular text-[14.5px] text-fg-2">{Math.round(plate.sure * 100)}% sure</span>
               </div>
-              <div>
-                <dt className="text-[13.5px] text-fg-2">If this vehicle causes a crash</dt>
-                <dd className="mt-0.5 font-[600]">{payerFor(check).insured ? 'Its insurer pays for the treatment of the injured.' : 'No insurer pays. The government fund has to.'}</dd>
-              </div>
-            </dl>
-          </>
-        ) : (
-          <p className="text-[15px] text-fg-2">{result.loading ? 'Checking…' : 'Type a plate to see its papers.'}</p>
-        )}
+            ) : (
+              <p className="mt-1 text-[15px] text-fg-2">Not clear enough to read. TRAZEAI does not guess a number.</p>
+            )}
+          </Step>
+          <Step n={3} title="The number goes to Vahan, the answer comes back" done={readable}>
+            {plate ? <VahanAnswer plate={plate.text} large /> : null}
+          </Step>
+        </ol>
       </div>
+      <p className="mt-4 border-t border-line pt-3 text-[13.5px] text-fg-2">Real road camera pictures from Tamil Nadu, used with permission. Faces are blurred.</p>
     </section>
   )
 }
@@ -213,9 +187,9 @@ export default function DocumentsPage() {
     <div className="space-y-5">
       <p className="hatch-sim rounded-[10px] border border-sim/50 px-5 py-3.5 text-[15px] leading-snug">
         <ProvenanceBadge kind="simulated" size="sm" className="mr-2.5" />
-        All records here are made up. The real check needs access to Vahan, the government's vehicle database.
+        The number plates are real and our models read them. The papers are example answers: the real check needs access to Vahan, the government's vehicle database.
       </p>
-      <CheckPlate />
+      <PictureToPapers />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <SeenToday />
         <section aria-labelledby="why-h" className="panel p-5 sm:p-6">

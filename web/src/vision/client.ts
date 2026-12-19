@@ -1,11 +1,12 @@
 /** Sends a photo to the background thread and gives back what the models saw. */
-import type { PhotoResult, Progress } from './types'
+import type { CrashLook, PhotoResult, Progress } from './types'
 
-type Answer = { id: number; progress?: Progress; result?: PhotoResult; error?: string }
+type Result = PhotoResult | CrashLook[]
+type Answer = { id: number; progress?: Progress; result?: Result; error?: string }
 
 let worker: Worker | null = null
 let last = 0
-const waiting = new Map<number, { resolve: (r: PhotoResult) => void; reject: (e: Error) => void; onProgress?: (p: Progress) => void }>()
+const waiting = new Map<number, { resolve: (r: Result) => void; reject: (e: Error) => void; onProgress?: (p: Progress) => void }>()
 
 function thread(): Worker {
   if (!worker) {
@@ -40,10 +41,15 @@ export async function openPhoto(file: Blob): Promise<ImageBitmap> {
   return small
 }
 
-export function checkPhoto(bitmap: ImageBitmap, onProgress?: (p: Progress) => void): Promise<PhotoResult> {
+function ask(kind: 'photo' | 'crash', bitmap: ImageBitmap, onProgress?: (p: Progress) => void): Promise<Result> {
   const id = ++last
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, onProgress })
-    thread().postMessage({ id, bitmap }, [bitmap])
+    thread().postMessage({ id, bitmap, kind }, [bitmap])
   })
 }
+
+export const checkPhoto = (bitmap: ImageBitmap, onProgress?: (p: Progress) => void) => ask('photo', bitmap, onProgress) as Promise<PhotoResult>
+
+/** Every vehicle in the picture with its crash score, the highest first. */
+export const lookForCrash = (bitmap: ImageBitmap, onProgress?: (p: Progress) => void) => ask('crash', bitmap, onProgress) as Promise<CrashLook[]>

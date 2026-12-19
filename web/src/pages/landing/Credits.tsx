@@ -8,7 +8,7 @@ export function Credits() {
         <Wide>
           <Title id="credits-h">Where the data comes from.</Title>
           <Lead className="mb-10 text-fg-2">
-            Public datasets, credited here with their licences, and close road camera pictures from Tamil Nadu, used with permission. On this site their faces are blurred and their number plates are invented. How often each check was right, good and bad, is on the Accuracy page in the control room.
+            Public datasets, credited here with their licences, and close road camera pictures from Tamil Nadu, used with permission. On this site their faces are blurred. How often each check was right, good and bad, is on the Accuracy page in the control room.
           </Lead>
           <DataCredits />
         </Wide>

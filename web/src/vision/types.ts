@@ -31,6 +31,12 @@ export interface PhotoResult {
   device: 'webgpu' | 'wasm'
 }
 
+/** One vehicle, and how sure the crash model is that it is in a crash. */
+export interface CrashLook {
+  box: Box
+  sure: number
+}
+
 export type PhotoViolation = { type: 'no_helmet' | 'triple_riding' | 'phone_use'; sure: number; count: number }
 
 export type Progress = { step: 'models'; loaded: number; total: number } | { step: 'riders' } | { step: 'plate' }

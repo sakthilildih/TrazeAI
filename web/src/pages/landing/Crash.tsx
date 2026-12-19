@@ -4,16 +4,16 @@ import { Section, Title } from './Section'
 
 const CHAIN = [
   {
-    title: 'A likely crash is spotted',
-    body: 'Experimental. Our first crash model still misses most crashes, so in this demo the alert is staged. The road pictures in it are real.',
+    title: 'Our model finds the crash',
+    body: 'It looks at every vehicle, 5 times a second. A sudden jump of the score at one place raises the alarm. Still experimental.',
   },
   {
-    title: 'An officer decides',
-    body: 'The alert opens on every page with the pictures, the place and the time. One click says yes, or calls it a false alarm.',
+    title: 'TRAZEAI calls the nearest ambulance',
+    body: 'By itself, in seconds, with the location and the pictures. The map shows it drive to the crash and on to the trauma centre.',
   },
   {
-    title: 'The nearest ambulance is called',
-    body: 'It gets the location, the pictures and what happened. The map shows it drive to the crash and on to the nearest trauma centre.',
+    title: 'An officer watches',
+    body: 'The alert opens on every page. If it was a false alarm, one click calls the ambulance back.',
   },
   {
     title: 'The report writes itself',
@@ -25,7 +25,7 @@ const COVERED: [string, boolean, string][] = [
   ['Emergency alert', true, 'Calls to 108 and the police are simulated'],
   ['Ambulance route', true, 'Nearest ambulance and hospital, on real roads'],
   ['Crash report', true, 'Pictures, location and who pays'],
-  ['Crash detection', false, 'Not ready. It needs more crash video to learn from'],
+  ['Crash detection', false, 'Experimental. Finds most test crashes, still has false alarms'],
   ['Hospital readiness', false, 'A camera cannot measure it'],
 ]
 
@@ -36,20 +36,20 @@ export function Crash() {
         <div className="relative self-start lg:sticky lg:top-16">
           <div className="relative aspect-[1400/1296] w-full lg:aspect-auto lg:h-[calc(100svh-64px)] lg:max-h-[900px] lg:min-h-[560px]">
             <img
-              src={`${import.meta.env.BASE_URL}footage/crash/down.jpg`}
-              alt="Real CCTV picture of a crash. The rider lies on the road next to a car."
-              width={1400}
-              height={1296}
+              src={`${import.meta.env.BASE_URL}crash/jilin/18.jpg`}
+              alt="Real CCTV picture of a crash: a van has hit a parked car."
+              width={1280}
+              height={720}
               loading="lazy"
               decoding="async"
               className="absolute inset-0 size-full object-cover object-center"
             />
           </div>
-          <p className="absolute bottom-3 left-5 rounded-[6px] bg-asphalt/85 px-3 py-1.5 text-[13px] text-white sm:left-8 lg:left-12">Real CCTV picture, people and plates blurred. Kaggle, Accident Detection From CCTV Footage</p>
+          <p className="absolute bottom-3 left-5 rounded-[6px] bg-asphalt/85 px-3 py-1.5 text-[13px] text-white sm:left-8 lg:left-12">Real CCTV picture, Wikimedia Commons, public domain. The model found this crash</p>
         </div>
         <div className="px-5 pt-14 sm:px-8 lg:max-w-[660px] lg:pt-[clamp(72px,7vw,112px)] lg:pr-12 lg:pl-14">
           <Title id="crash-h" className="!text-[clamp(30px,3.3vw,48px)]">
-            When someone falls, help is one click away.
+            When a crash happens, help is called by itself.
           </Title>
           <ol className="mt-10 space-y-8">
             {CHAIN.map((c, i) => (

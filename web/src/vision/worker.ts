@@ -3,17 +3,17 @@
  * Same steps as engine/photo.py. The model files are in public/vision.
  */
 import type * as Ort from 'onnxruntime-web'
-import type { Box, PhotoResult, Progress, SeenBike, SeenPlate } from './types'
+import type { Box, CrashLook, PhotoResult, Progress, SeenBike, SeenPlate } from './types'
 import { headsOn, indianNumber, phoneAt, singles, SURE, type Row } from './rules'
 
-type Name = 'helmet' | 'plate' | 'phone' | 'riders' | 'read'
-const SIZE = { helmet: 640, plate: 640, phone: 480, riders: 224 }
+type Name = 'helmet' | 'plate' | 'phone' | 'riders' | 'read' | 'vehicles' | 'crash'
+const SIZE = { helmet: 640, plate: 640, phone: 480, riders: 224, vehicles: 960, crash: 224 }
 const LETTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const FILES = `${import.meta.env.BASE_URL}vision/`
 /** Download size of each model, to show how far it is. */
-const BYTES: Record<Name, number> = { helmet: 9_700_000, plate: 9_700_000, phone: 9_700_000, riders: 5_600_000, read: 15_800_000 }
+const BYTES: Record<Name, number> = { helmet: 9_700_000, plate: 9_700_000, phone: 9_700_000, riders: 5_600_000, read: 15_800_000, vehicles: 9_800_000, crash: 5_600_000 }
 
-const say = (id: number, m: { progress: Progress } | { result: PhotoResult } | { error: string }) => self.postMessage({ id, ...m })
+const say = (id: number, m: { progress: Progress } | { result: PhotoResult | CrashLook[] } | { error: string }) => self.postMessage({ id, ...m })
 
 /* ------------------------------------------------------------------ models */
 
@@ -147,7 +147,7 @@ function square(photo: OffscreenCanvas, part: Box, size: number, grey: boolean) 
 }
 
 /** Runs a model on a part of the photo. Rows of x1, y1, x2, y2, how sure, class, in pixels of the photo. */
-async function find(name: 'helmet' | 'plate' | 'phone', photo: OffscreenCanvas, part: Box, least: number, grey = false): Promise<Row[]> {
+async function find(name: 'helmet' | 'plate' | 'phone' | 'vehicles', photo: OffscreenCanvas, part: Box, least: number, grey = false): Promise<Row[]> {
   const size = SIZE[name]
   const { out, k, x, y } = square(photo, part, size, grey)
   const { data, dims } = await run(name, out, [1, 3, size, size])
@@ -273,11 +273,39 @@ async function check(id: number, bitmap: ImageBitmap): Promise<PhotoResult> {
   return { width: photo.width, height: photo.height, bikes: seen, plates: rest, ms: performance.now() - t0, device }
 }
 
+/** Classes of plain YOLO: bicycle, car, motorbike, bus, truck. */
+const VEHICLES = [1, 2, 3, 5, 7]
+
+/** Cuts out every vehicle with the road around it and asks the crash model. Same steps as training/crash.py. */
+async function crash(id: number, bitmap: ImageBitmap): Promise<CrashLook[]> {
+  const photo = new OffscreenCanvas(bitmap.width, bitmap.height)
+  photo.getContext('2d')!.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  await start()
+  const total = BYTES.vehicles + BYTES.crash
+  let base = -1
+  onLoad = () => {
+    if (base < 0) base = loaded
+    say(id, { progress: { step: 'models', loaded: Math.min(loaded - base, total), total } })
+  }
+  await Promise.all([model('vehicles'), model('crash')])
+  onLoad = null
+  const boxes = singles((await find('vehicles', photo, [0, 0, photo.width, photo.height], 0.2)).filter((r) => VEHICLES.includes(r[5])), 0.7)
+  const out: CrashLook[] = []
+  for (const b of boxes.slice(0, 24)) {
+    const s = Math.max(2 * Math.max(b[2] - b[0], b[3] - b[1]), 96) / 2
+    const [x, y] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
+    const { data } = await run('crash', square(photo, [x - s, y - s, x + s, y + s], SIZE.crash, false).out, [1, 3, SIZE.crash, SIZE.crash])
+    out.push({ box: b.slice(0, 4) as Box, sure: data[0] })
+  }
+  return out.sort((a, b) => b.sure - a.sure)
+}
+
 let turn: Promise<unknown> = Promise.resolve()
-self.onmessage = (e: MessageEvent<{ id: number; bitmap: ImageBitmap }>) => {
-  const { id, bitmap } = e.data
+self.onmessage = (e: MessageEvent<{ id: number; bitmap: ImageBitmap; kind: 'photo' | 'crash' }>) => {
+  const { id, bitmap, kind } = e.data
   turn = turn.then(() =>
-    check(id, bitmap).then(
+    (kind === 'crash' ? crash(id, bitmap) : check(id, bitmap)).then(
       (result) => say(id, { result }),
       (err: unknown) => say(id, { error: err instanceof Error ? err.message : String(err) }),
     ),
