@@ -39,7 +39,7 @@ const look = (a: View, b: View, k: number): View => { const q = io(k); return [l
 const NAV: [sign: string, name: string, id: Id, w: number][] = [['helmet', 'Helmet', 'helmet', 0], ['triple', 'Three on a bike', 'three', 0], ['phone', 'Phone', 'phone', 0], ['wrong-side', 'Wrong side', 'wrong', 0], ['speed', 'Speed', 'speed', 0], ['plate', 'Plate', 'plate', 0], ['crash', 'Crash', 'crash', 0], ['documents', 'Insurance, FC', 'papers', 0], ['board', 'LED board', 'board', 0]]
 /** Always on top while the solution runs. The check on screen is lit, and a line shows how far it is. */
 export function navBar(r: number) {
-  const from = at0('name').to - 0.45, to = at0('board').to; if (r < from || r > to) return
+  const from = at0('parts').to - 0.45, to = at0('board').to; if (r < from || r > to) return
   const k = out(span(r, from, from + 0.6)) * (1 - io(span(r, to - 0.55, to - 0.1))), y = -104 * (1 - k)
   panel(0, y, W, 100, 0, WHITE); g.fillStyle = LINE; g.fillRect(0, y + 100, W, 2)
   logo(36, y + 25, 50, 1); word(100, y + 62, 33, 9, INK)

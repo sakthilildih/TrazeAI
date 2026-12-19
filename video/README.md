@@ -1,6 +1,6 @@
 # Demo video
 
-The whole film, 1:59. The website scenes are real screen recordings of `web`; everything else is drawn by code.
+The whole film, 2:18. The website scenes are real screen recordings of `web`; everything else is drawn by code.
 
 ```
 npm install
@@ -12,7 +12,7 @@ npm run render   # writes renders/full.mp4
 ```
 
 - `voice.mjs`: the words. They decide how long every scene is (`timing.json`), and picture and sound follow
-- `src/film.ts`: the problem, Kaaval AI, the name, the LED board and the end
+- `src/film.ts`: the problem, Kaaval AI on the real road, the name, the parts and their prices, the LED board and the end
 - `src/solution.ts`: how it works, the nine checks, and the insurance and FC story
 - `src/junction.ts`, `src/gpu.ts`, `src/scene3d/`: the 3D street
 - `rec.mjs`: records the website with a visible mouse pointer. `render.mjs`: draws the film in parallel

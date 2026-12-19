@@ -7,12 +7,14 @@ import { pathToFileURL } from 'node:url'
 const root = process.env.KOKORO ?? path.join(os.homedir(), 'projects/anyway-chat')
 const { KokoroTTS } = await import(pathToFileURL(path.join(root, 'node_modules/kokoro-js/dist/kokoro.js')))
 // scene, seconds before the first line, seconds after the last line, lines. A number between lines is an extra pause.
-// "lahk", "Trays AI" and "Kunya Koomaari" are spelled so Kokoro says them right.
+// "lahk" and "A.N.P.R." get their exact sounds from SOUNDS below; "Trays AI" and "Kunya Koomaari" are spelled so Kokoro says them right.
 const SCENES = [
   ['deaths', 0.15, 0.45, "In twenty twenty-five, eighty-eight thousand and seventy two-wheeler users died on India's roads.", 'Two in three had no helmet.'],
-  ['cost', 0.1, 0.4, 'Today, cities use number plate cameras, called ANPR.', 'One costs over two lahk, and sees only three metres.', 'A nine metre road needs three.', 'Four roads, twelve cameras.', 'Over twenty-six lahk rupees.'],
+  ['cost', 0.1, 0.4, 'Today, cities use number plate cameras, called A.N.P.R.', 'One costs over two lahk, and sees only three metres.', 'A nine metre road needs three.', 'Four roads, twelve cameras.', 'Over twenty-six lahk rupees.'],
   ['proof', 0.1, 0.25, 'I noticed this, and I started to build.', 'This is Kaaval AI, with the Kunya Koomaari police.', 0.9, 'And this is me, recognised by the police chief.'],
+  ['real', 0.2, 0.5, 'This is not only an idea.', 'It is already working on the road, in Kunya Koomaari.', 'One normal camera, and one LED board.', 'Now the police have it in ten places.'],
   ['name', 0.1, 0.5, 'That was a team project.', 'Trays AI is mine.', 'One camera. Nine checks.'],
+  ['parts', 0.25, 0.9, 'It needs one camera, a small AI computer, a night light, and an LED board.', 'About forty-four thousand rupees, for one road.'],
   ['idea', 0.2, 0.35, 'It takes the live camera video, and cuts it into ten pictures a second.', 'It finds every vehicle, follows it, and zooms in.', 'Then five models, trained by me on fifty thousand pictures, look closer.'],
   ['helmet', 0.15, 0.6, 'Every nine minutes, someone without a helmet dies.', 'My model sees the bare head. Score, eighty-five percent.', 'An officer decides the fine.'],
   ['three', 0.15, 1.2, 'Three on one bike.', 'My model counts the people.'],
@@ -26,6 +28,10 @@ const SCENES = [
   ['home', 0.5, 1.2, 'Trays AI.', 'So everyone gets home.'],
 ]
 const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'fp32', device: 'cpu' })
+// The letters one by one, and lakh the Indian way: long open "aa", soft "kh" at the end.
+const SOUNDS = [[/ˌ?ˈ?eɪ\s?[ˌˈ]?ɛn\s?p[ˌˈ]?iː\s?[ˌˈ]?ɑːɹ/g, 'ˈeɪ ˈɛn pˈiː ˈɑːɹ'], [/l[ˌˈ]?ɑːk/g, 'lˈaːkʰ']]
+const ids = tts.tokenizer
+tts.tokenizer = (p, o) => { const q = SOUNDS.reduce((a, [f, to]) => a.replace(f, to), p); if (q !== p) console.log('sounds', q); return ids(q, o) }
 const R = 24000, GAP = 0.2, sounds = [], timing = {}
 const trim = (a) => { let i = 0, j = a.length - 1; while (i < j && Math.abs(a[i]) < 0.008) i++; while (j > i && Math.abs(a[j]) < 0.008) j--; return a.slice(Math.max(0, i - 480), j + 1200) }
 let t = 0

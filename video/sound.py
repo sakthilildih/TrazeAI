@@ -55,6 +55,12 @@ chords(at('board'), at('home'), 4.9, [FF, AA], .026, 1200); chords(at('home'), N
 for i, t in enumerate(np.arange(at('idea'), p - .3, .25)): bell(t, [C, G, C*2, E*2, G*2, E*2, C*2, G][i % 8] * 2, .014, .7)
 for t in np.arange(at('idea'), p - .3, .5): boom(t, .1, 60)
 for n in ('idea', 'helmet', 'three', 'phone', 'wrong', 'speed', 'plate', 'crash'): whoosh(at(n) - .25, .6, .09)
+q = [l[0] for l in S['real']['lines']]; boom(q[0], .5, 55); boom(q[1], .4, 60); whoosh(q[2] - .4, .6, .1)
+for t, n in ((q[2], C*4), (q[2] + 1.15, E*4)): tick(t + .05, 700, .13); bell(t + .12, n, .08, 1.2)
+boom(q[3], .45, 60); bell(q[3] + .3, G*4, .07)
+a, z = S['parts']['lines'][0][0], S['parts']['lines'][1][0]
+for i, o in enumerate((37.2, 38.25, 39.5, 40.4)): t = a + (o - 37.2) / 3.95 * (z - a); whoosh(t - .25, .5, .09); bell(t + .15, [C, D, E, G][i]*4, .055, 1.2)
+boom(z, .4, 60); bell(z + .1, C*8, .05)
 f = at('idea')
 for i, t in enumerate((S['idea']['lines'][0][0], S['idea']['lines'][0][0] + 1.9, S['idea']['lines'][1][0], S['idea']['lines'][1][0] + 1.2, S['idea']['lines'][1][0] + 2, S['idea']['lines'][2][0])): tick(t + .1, 900 + 90 * i, .08)
 for n, hit in (('helmet', 1.75), ('three', 1.25), ('phone', 1.25), ('speed', 1.1), ('plate', 1.0)): tick(at(n) + hit - .3, 700, .14); bell(at(n) + hit, E*4, .06, 1.2); bell(at(n) + hit + .09, G*4, .05, 1.2)

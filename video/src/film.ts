@@ -336,6 +336,26 @@ function s2(t: number) {
   shade(smooth(span(t, 42.2, 42.5)), '#07080a')
 }
 
+/* ---------------------------------------- not only an idea: it already works */
+/** The news photo of the real roundabout, with the normal camera on its pole and the LED board across the road. */
+function works(r: number) {
+  const { from: f, to: e, lines: l } = at0('real'), show = io(span(r, l[2][0] - 0.35, l[2][0] + 0.35)), z = 1 + 0.035 * span(r, f, e), y0 = -2
+  stage.clear([0.03, 0.034, 0.042]); g.save(); g.imageSmoothingQuality = 'high'; g.translate(960, 540); g.scale(z, z); g.translate(-960, -540); g.drawImage(img['clip-12'], 24, 293, 996, 562, 0, y0, W, 1084); g.restore()
+  shade(lerp(0.74, 0.3, show), '#07080a')
+  const P = (x: number, y: number): [number, number] => [960 + (x * W - 960) * z, 540 + (y0 + y * 1084 - 540) * z], a = 1 - show
+  rise('Not only an idea.', W / 2, 470, r - l[0][0], { s: 150, w: 840, st: 100, al: 'center', a }); rise('Already working on the road, in Kanyakumari.', W / 2, 590, r - l[1][0], { s: 66, w: 740, al: 'center', a, c: GOLD })
+  const thing = (x0: number, y0: number, x1: number, y1: number, t: number, big: string, small: string, tx: number, ty: number, side: 1 | -1) => {
+    const k = back(span(r, t, t + 0.45)), [a0, b0] = P(x0, y0), [a1, b1] = P(x1, y1); if (k <= 0) return
+    const o = (1 - clamp(k)) * 60; g.save(); g.globalAlpha = clamp(k); g.beginPath(); g.roundRect(a0 - o, b0 - o, a1 - a0 + o * 2, b1 - b0 + o * 2, 12); g.save(); g.clip(); const q = img['clip-12']; g.translate(960, 540); g.scale(z, z); g.translate(-960, -540); g.drawImage(q, 24, 293, 996, 562, 0, -2, W, 1084); g.restore(); g.strokeStyle = GOLD; g.lineWidth = 8; g.beginPath(); g.roundRect(a0 - o, b0 - o, a1 - a0 + o * 2, b1 - b0 + o * 2, 12); g.stroke(); g.restore()
+    const c = span(r, t + 0.1, t + 0.4); font(78, 840); const w = g.measureText(big).width + 68; panel(side > 0 ? tx - 34 : tx - w + 34, ty - 108, w, 178, 18, col('#14171c', 0.9 * c)); text(big, tx, ty - 22, { s: 78, w: 840, al: side > 0 ? 'left' : 'right', a: c, c: GOLD }); text(small, tx, ty + 38, { s: 38, w: 640, al: side > 0 ? 'left' : 'right', a: c })
+  }
+  thing(0.065, 0.012, 0.145, 0.135, l[2][0], '1 normal camera', 'sees the rider', 370, 150, 1)
+  thing(0.695, 0.675, 0.835, 0.86, l[2][0] + 1.15, '1 LED board', 'tells the rider', 1300, 770, -1)
+  const t = smooth(span(r, l[3][0] - 0.1, l[3][0] + 0.3)); if (t > 0) { panel(690, 300 + (1 - t) * 40, 1170, 220, 18, col('#14171c', 0.94 * t)); text(String(Math.round(10 * out(span(r, l[3][0], l[3][0] + 0.7)))), 740, 468 + (1 - t) * 40, { s: 190, w: 840, a: t, c: GOLD }); text('places in the district', 1000, 412 + (1 - t) * 40, { s: 70, w: 780, a: t }); text('News On AIR, 31 July 2026', 1003, 470 + (1 - t) * 40, { s: 36, w: 580, a: t, c: '#d6dae0' }) }
+  g.fillStyle = col('#07080a', 0.8); g.fillRect(0, 1006, W, 74); source('Kaaval AI, with Kanyakumari District Police: earlier student team project. Photo: news report, Nagercoil, 14 June 2026.', 1)
+  shade(1 - smooth(span(r, f, f + 0.45)), '#07080a'); shade(smooth(span(r, e - 0.35, e)), '#07080a')
+}
+
 /* ------------------------------------------------------------ 6. the name */
 const SIGNS: [string, string][] = [['helmet', 'Helmet'], ['triple', 'Three on a bike'], ['phone', 'Phone'], ['wrong-side', 'Wrong side'], ['speed', 'Speed'], ['plate', 'Number plate'], ['crash', 'Crash'], ['documents', 'Insurance, FC'], ['board', 'LED board']]
 /** One of the nine signs. The number plate is drawn here, the rest come from the website. */
@@ -363,6 +383,38 @@ function s7(t: number) {
     const cx = 152 + i * 202, cy = 780 + (1 - q) * 120 + lv * 60 * (1 + i * 0.1), z = 150 * q, al = clamp(q) * (1 - lv)
     sign(n, cx, cy, z, al); text(name, cx, 905, { s: 25, w: 660, al: 'center', a: al })
   })
+}
+
+/* ----------------------------------------------------------- 7. the parts */
+const PARTS = [
+  { x: 0, on: 37.2, name: 'One CCTV camera', sub: '4K network camera', price: 17249 }, { x: 8, on: 38.25, name: 'A small AI computer', sub: 'RDK X3, 4 GB', price: 6216 },
+  { x: 16, on: 39.5, name: 'A night light', sub: 'Infrared lamp, riders cannot see it', price: 1500 }, { x: 24, on: 40.4, name: 'An LED board', sub: '4 × 2 ft roadside board', price: 18871 },
+]
+function s8(t: number) {
+  let cx = 0; for (let i = 1; i < 4; i++) cx = lerp(cx, PARTS[i].x, io(span(t, PARTS[i].on - 0.3, PARTS[i].on + 0.3)))
+  const all = io(span(t, 41.15, 41.6)), bob = Math.sin(t * 1.4) * 0.1
+  begin(t, STUDIO, mix3([cx - 1.5, -8.2, 2.9 + bob], [12, -25.5, 6.6], all), mix3([cx - 1.45, 0, 1.45], [12, 0, 2.3], all), 1620, 'none')
+  shot.look = { ...STUDIO, fogK: lerp(0.03, 0.012, all) }; shot.reach = lerp(9, 24, all)
+  cast.add('stage', place(12, 0, -0.01), tint({}))
+  PARTS.forEach((p, i) => {
+    cast.add('puck', place(p.x, 0, 0), tint({}))
+    const q = back(span(t, p.on - 0.2, p.on + 0.45)), s = Math.max(0.001, q), turn = (1 - out(span(t, p.on - 0.2, p.on + 1.4))) * 4.6 + Math.sin(t * 0.9 + i) * 0.22, fl = 1.55 + Math.sin(t * 1.8 + i) * 0.05
+    if (i === 0) cast.add('camera', mul(place(p.x, 0, fl, Math.PI + 0.55 + turn), mul(translation(0, 0.75 * s, 0), scaling(2.9 * s, 2.9 * s, 2.9 * s))), tint({}))
+    if (i === 1) cast.add('computer', mul(place(p.x, 0, fl, turn * 0.8), mul(rotation('x', 0.95), scaling(2.15 * s, 2.15 * s, 2.15 * s))), tint({}))
+    if (i === 2) { cast.add('irlamp', mul(place(p.x, 0, fl, Math.PI + 0.4 + turn), scaling(2.5 * s, 2.5 * s, 2.5 * s)), tint({})); shot.glows.push({ at: [p.x, -0.7, fl], col: [1, 0.12, 0.2], size: 4.2, a: 0.5 * smooth(span(t, p.on + 0.3, p.on + 0.6)) }); shot.lamps.push({ at: [p.x, -1.6, fl], col: [1.4, 0.15, 0.22], r: 5 }) }
+    if (i === 3) { const m = mul(place(p.x, 0, 1.6, turn * 0.9), scaling(0.36 * s, 0.36 * s, 0.36 * s)); cast.add('ledcase', m, tint({})); const L = LED[t < 41.1 ? 'idle' : 'thanks']; shot.leds.push({ m: mul(m, translation(0, -0.012, 0)), content: { lines: L[0], tone: L[1], kind: L[2] as any } }); shot.lamps.push({ at: [p.x, -1.5, 1.4], col: L[1] === 'amber' ? [1.2, 0.7, 0.15] : [0.2, 1.2, 0.6], r: 5 }) }
+    cast.contact(p.x, 0, 0, 2.1, 2.1, 0.55, 0.165)
+  })
+  show(); vignette(0.6)
+  PARTS.forEach((p, i) => {
+    const end = PARTS[i + 1]?.on ?? 41.2, a = within(t, p.on, end + (i === 3 ? 0 : -0.1), 0.2, 0.18)
+    if (a > 0) { side(0.6 * a, false, 900); rise(p.name, 110, 480, t - p.on, { s: 84, w: 800, a, gap: 0.06 }); rise(p.sub, 112, 546, t - p.on - 0.15, { s: 38, w: 560, a, c: '#d6dae0' }); text('₹' + Math.round(p.price * out(span(t, p.on + 0.15, p.on + 0.75))).toLocaleString('en-IN'), 110, 662, { s: 92, w: 820, st: 112, a, c: GOLD }) }
+    const b = span(t, 41.3 + i * 0.05, 41.5 + i * 0.05) * (1 - span(t, 43.35, 43.6)), q = at([p.x, 0, 0])!
+    if (b > 0) { text(['Camera', 'AI computer', 'Night light', 'LED board'][i], q.u, q.v + 100, { s: 36, w: 680, al: 'center', a: b }); text('₹' + p.price.toLocaleString('en-IN'), q.u, q.v + 148, { s: 36, w: 760, al: 'center', a: b, c: GOLD }) }
+  })
+  const c = span(t, 41.2, 41.4) * (1 - span(t, 43.35, 43.6)); text(`About ₹${Math.round(44 * out(span(t, 41.2, 41.6)))},000 for one road`, W / 2, 190, { s: 92, w: 820, al: 'center', a: c })
+  source('Online prices, December 2026. Parts only: pole, power, internet and fitting are extra.', within(t, 37.5, 43.6))
+  shade(1 - span(t, 37.2, 37.5), '#0c0e12'); shade(span(t, 43.4, 43.62), '#04060a')
 }
 
 /* ------------------------------------------------------ 9. the one moment */
@@ -426,7 +478,9 @@ const old = (id: Id, draw: (t: number) => void, start: number, lines: number[], 
 const SCENES: [id: Id, draw: (r: number) => void, fade: number][] = [
   ['deaths', old('deaths', s1, 0, [0.15, 6.05], 8.1), 0], ['cost', old('cost', s5, 8.1, [8.3, 11.45, 14.6, 16.3, 18.05], 20.35), 0.5],
   ['proof', old('proof', s2, 28.6, [28.75, 30.6, 39.5], 42.5, [[2, -0.551, 34.65], [2, -0.55, 38.95]]), 0.5],
+  ['real', works, 0],
   ['name', old('name', s7, 42.45, [42.6, 44.85, 49.9], 51.7, [[1, 1.0, 45.9]]), 0],
+  ['parts', old('parts', s8, 37.1, [37.2, 41.15], 43.62), 0],
   ['idea', idea, 0.5], ['helmet', helmet, 0.4], ['three', three, 0.4], ['phone', phone, 0.4], ['wrong', wrong, 0.4], ['speed', speed, 0.4], ['plate', plate, 0.4], ['crash', crash, 0.4], ['papers', papers, 0.6],
   ['board', old('board', s11, 51.2, [51.35, 53.45, 54.65, 56.1, 57.3, 58.6], 61.85), 0.5], ['home', old('home', s15, 66.1, [66.7, 67.85], 69.6), 0],
 ]
