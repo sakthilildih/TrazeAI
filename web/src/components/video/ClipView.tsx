@@ -100,7 +100,7 @@ export function ClipView({
     const c = canvas.current
     const g = c?.getContext('2d')
     if (!v || !c || !g) return
-    let last = 0
+    let last = start
     let handle = 0
     const draw = (t: number) => {
       const r = c.getBoundingClientRect()
@@ -148,7 +148,7 @@ export function ClipView({
       v.removeEventListener('loadeddata', now)
       size.disconnect()
     }
-  }, [file, width, height, length])
+  }, [file, width, height, length, start])
 
   return (
     <div className="space-y-2.5">

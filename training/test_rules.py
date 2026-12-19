@@ -67,13 +67,21 @@ def look():
             if n.endswith(".jpg"):
                 where.setdefault(n.split("/")[-2], (f, []))[1].append(n)
     eyes, t0 = see.Eyes(), time.time()
-    for part, clip in [(p, c) for p in PARTS for c in pick[p]]:
+    for part, clip in [(p, c) for p in ("test", "validation", "triple") for c in pick[p]]:
         out = KEEP / f"{part}_{clip}.pkl"
-        if out.exists():
+        old = pickle.loads(out.read_bytes()) if out.exists() else None
+        if old and all("three" in c for p in old for c in p["close"].values() if "heads" in c):
             continue
         f, names = where[clip]
         names = sorted(names, key=lambda n: int(Path(n).stem))
         see.video = lambda path, fps=10: ((int(Path(n).stem) / 10, cv2.imdecode(np.frombuffer(f.read(n), np.uint8), 1)) for n in names)
+        if old:  # looked at before the rider model was there: only that model is missing
+            for p, (_, im) in zip(old, see.video(None)):
+                js = [j for j, c in p["close"].items() if "heads" in c]
+                for j, v in zip(js, eyes.three(im, p["det"][js, :4])):
+                    p["close"][j]["three"] = v
+            out.write_bytes(pickle.dumps(old))
+            continue
         out.write_bytes(pickle.dumps(see.look_at(None, eyes, walkers=False, say=lambda *a, **k: None)))
         print(part, clip, round(time.time() - t0), "s", flush=True)
 
@@ -125,6 +133,6 @@ if __name__ == "__main__":
             result[kind] = dict(score(rule, kind, bikes, loose), board_right=score(rule, kind, bikes, loose, table[0][1])["right"])
         print(json.dumps(result, indent=1))
         if not tuning:
-            RESULT.write_text(json.dumps(result, indent=2) + "\n")
+            RESULT.write_text(json.dumps(json.loads(RESULT.read_text()) | result, indent=2) + "\n")
     else:
         print(__doc__)
