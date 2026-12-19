@@ -87,11 +87,11 @@ export const BRANCHES: Branch[] = [
 ]
 
 export const MODELS: { name: string; job: string; net: string; input: string; data: string; ours: boolean }[] = [
-  { name: 'Helmet', job: 'Helmet or bare head', net: 'YOLO11s', input: '640', data: 'EdgeVision India and road camera pictures', ours: true },
-  { name: 'Rider count', job: 'One, two or three on the bike', net: 'YOLO11s-cls', input: '224', data: 'HELMET Myanmar and road camera pictures', ours: true },
-  { name: 'Phone', job: 'Phone near the head or in the hand', net: 'YOLO11s', input: '480', data: 'FPI-Det', ours: true },
-  { name: 'Number plate', job: 'Where the plate is', net: 'YOLO11s', input: '640', data: 'IURS, Indian plates', ours: true },
-  { name: 'Crash', job: 'Crash or normal, for each vehicle that plain YOLO11s finds', net: 'YOLO11s-cls', input: '224', data: 'CCTV accident frames and normal traffic', ours: true },
+  { name: 'Helmet', job: 'Helmet or bare head', net: 'YOLO11s', input: '640', data: 'EdgeVision, 1,880 Indian road photos', ours: true },
+  { name: 'Rider count', job: 'One, two or three on the bike', net: 'YOLO11s-cls', input: '224', data: 'HELMET videos from Myanmar, and road camera pictures from Tamil Nadu', ours: true },
+  { name: 'Phone', job: 'Phone near the head or in the hand', net: 'YOLO11s', input: '480', data: 'FPI-Det, 18,765 photos', ours: true },
+  { name: 'Number plate', job: 'Where the plate is', net: 'YOLO11s', input: '640', data: 'IURS, 7,550 Indian plate photos', ours: true },
+  { name: 'Crash', job: 'Crash or normal, for each vehicle that plain YOLO11s finds', net: 'YOLO11s-cls', input: '224', data: '4,804 vehicle cut-outs from CCTV accidents and normal traffic', ours: true },
   { name: 'Vehicles', job: 'Finds every vehicle', net: 'YOLO11s', input: '1280', data: 'UVH-26, Indian traffic', ours: false },
   { name: 'People', job: 'Counts people, finds walkers', net: 'YOLO11m', input: '1280', data: 'COCO', ours: false },
   { name: 'OCR', job: 'Reads the letters on the plate', net: 'PaddleOCR', input: '48 high', data: 'Ready made', ours: false },
