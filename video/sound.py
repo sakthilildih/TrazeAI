@@ -29,12 +29,10 @@ def pad(notes, t, d, g, a=1.2, rel=1.5, bright=900):
     for ch, det in ((-0.6, 0.997), (0.6, 1.003)):
         s = sum(sum(np.sin(2*np.pi*f*det*h*x + h + k) / h**1.6 for h in range(1, 6)) for k, f in enumerate(notes))
         put(filt(s, bright, 'low') * env * (1 + .12*np.sin(2*np.pi*.17*x)), t, g, ch)
-def whoosh(t, d=0.7, g=.16, up=True):
-    d *= 1.35; x = T(d); n = rng.normal(size=len(x)); e = np.sin(np.pi * np.linspace(0, 1, len(x)) ** (1.8 if up else .6)) ** 2
-    put(filt(n, [300, 3200], 'band') * e, t, g, -.3); put(filt(rng.normal(size=len(x)), [200, 2200], 'band') * e, t, g, .3)
-def boom(t, g=.5, f=52): x = T(1.4); put(np.sin(2*np.pi*(f*x + 18*(1-np.exp(-x*18)))) * np.exp(-x*3.4), t, g)
+def whoosh(*_, **__): pass  # taken out: the air sound at every scene change was disturbing
+def boom(t, g=.5, f=52): x = T(1.4); put(np.sin(2*np.pi*(f*x + 18*(1-np.exp(-x*18)))) * np.exp(-x*3.4), t, g * (.35 if g == .1 else .5))  # .1 is the steady beat
 def tick(t, f=1900, g=.06): x = T(.07); put(np.sin(2*np.pi*f*x) * np.exp(-x*70), t, g, rng.uniform(-.4, .4))
-def bell(t, f, g=.1, d=1.8): x = T(d); put((np.sin(2*np.pi*f*x) + .35*np.sin(2*np.pi*2.01*f*x) + .12*np.sin(2*np.pi*3.02*f*x)) * np.exp(-x*3) * np.minimum(1, x*300), t, g)
+def bell(t, f, g=.1, d=1.8): x = T(d); put((np.sin(2*np.pi*f*x) + .35*np.sin(2*np.pi*2.01*f*x) + .12*np.sin(2*np.pi*3.02*f*x)) * np.exp(-x*3) * np.minimum(1, x*300), t, g * .6)
 def heart(t, g=.5):
     for o, k in ((0, 1), (.2, .7)):
         x = T(.28); put(np.sin(2*np.pi*(46*x + 1.6*(1-np.exp(-x*40)))) * np.exp(-x*15), t + o, g * k)
@@ -106,9 +104,10 @@ x = T(.12); put(filt(rng.normal(size=len(x)), [500, 2600], 'band') * np.exp(-x*4
 for i, f in enumerate((C, E, G, C*2)): bell(60.5 + i*.1, f*4, .085, 2)
 whoosh(61.4, .7, .08); whoosh(62.8, 1.6, .12, False); boom(64.3, .42); whoosh(66.0, .9, .12); bell(66.85, C*4, .08); bell(67.0, G*4, .07); bell(68.6, E*4, .06, 1.6)
 # a little room, then gentle limiting
+GAIN = 1.1467568550754308  # the same music level whatever the effects do
 wet = np.zeros_like(L)
 for d, g in ((.061, .24), (.097, .2), (.151, .15), (.223, .11), (.331, .07)):
     k = int(d*R); wet[k:] += L[:-k][:, ::-1] * g
-L = L + wet; L = np.tanh(L * 1.15); L *= .8 / np.abs(L).max()
+L = L + wet; L = np.tanh(L * 1.15); L *= GAIN
 fade = int(.5*R); L[-fade:] *= np.linspace(1, 0, fade)[:, None]
 wavfile.write('assets/bed.wav', R, (L * 32767).astype(np.int16))
