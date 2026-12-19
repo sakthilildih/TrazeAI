@@ -18,7 +18,7 @@ No special number plate camera. No fine without a person.
 
 [Demo video](submission/TRAZEAI-demo.mp4) · [Pitch deck](submission/TRAZEAI-pitch.pdf) · [Idea document](submission/TRAZEAI-idea.pdf) · [Run it in 2 minutes](#4-setup-and-run) · [Results](#6-results)
 
-<img src="docs/images/demo.gif" width="840" alt="Our models check two road photos: no helmet, three on a bike, number plate, fine and LED board">
+<img src="docs/images/demo.gif" width="840" alt="My models check two road photos: no helmet, three on a bike, number plate, fine and LED board">
 
 <sub>Real screen recording. The models run inside the browser.</sub>
 
@@ -34,7 +34,7 @@ No special number plate camera. No fine without a person.
 
 | You score | Look here |
 | --- | --- |
-| Road safety impact | [Impact and how we measure it](#road-safety-impact) |
+| Road safety impact | [Impact and how I measure it](#road-safety-impact) |
 | Proof of concept | [Run it in 2 minutes](#4-setup-and-run), [62 tests](#tests), [results and where it fails](#6-results) |
 | Novelty | [Nine things from one normal camera](#one-normal-camera-nine-things-it-can-do), told to the rider at once |
 | Technical soundness | [How it works, 9 models](#3-how-it-works) |
@@ -63,13 +63,13 @@ Chennai's tender was ₹3.74 crore for 170 cameras: **₹2.2 lakh for each camer
 | A city with 50 junctions | 600 × ₹2.2 lakh = **₹13.2 crore** | 200 sets = **₹88 lakh** |
 | When the rider knows | Days later | In seconds, on the same road |
 
-**Is this a fair comparison?** Not fully. ₹2.2 lakh is a whole project price, and ₹43,836 is our parts only (pole, power, network and fitting
-are extra). So we also checked with the camera price alone: at about ₹40,000 for one ANPR camera, a junction needs 12 × ₹40,000 = ₹4.8 lakh.
+**Is this a fair comparison?** Not fully. ₹2.2 lakh is a whole project price, and ₹43,836 is parts only (pole, power, network and fitting
+are extra). So I also checked with the camera price alone: at about ₹40,000 for one ANPR camera, a junction needs 12 × ₹40,000 = ₹4.8 lakh.
 TRAZEAI is still less than half, because it needs one camera where ANPR needs three. The city of 50 junctions is an example.
 
 ### Road safety impact
 
-**If 1 in 10 of the people who died without a helmet had worn one, about 2,500 would live every year** (59,161 × 10% × 42%). This is our estimate, not a promise.
+**If 1 in 10 of the people who died without a helmet had worn one, about 2,500 would live every year** (59,161 × 10% × 42%). This is my estimate, not a promise.
 
 | Step | What is known |
 | --- | --- |
@@ -77,7 +77,7 @@ TRAZEAI is still less than half, because it needs one camera where ANPR needs th
 | Roadside boards cut crashes | **5 to 7% fewer crashes** with signs that show drivers their speed, on curves in the USA ([FHWA](https://www.fhwa.dot.gov/publications/research/safety/14020/index.cfm)) |
 | Helmets save lives | **42% lower** risk of death for a rider (Cochrane review, Liu and others, 2008) |
 
-TRAZEAI joins the camera and the board. **How we will measure it:** one junction, 8 weeks. Weeks 1 and 2 with the board off, weeks 3 to 8 with it on,
+TRAZEAI joins the camera and the board. **How I will measure it:** one junction, 8 weeks. Weeks 1 and 2 with the board off, weeks 3 to 8 with it on,
 and a similar junction without a board to compare. The same camera counts helmets, three on a bike, wrong side for every 1,000 bikes, and the middle speed.
 **Goal:** 5 to 10 points more helmets and wrong-side rides down by a quarter. This has not been tested yet.
 
@@ -91,17 +91,17 @@ rider is still on that road, and sends the case to an officer. **Nothing becomes
 <!-- nine -->
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/images/features/f-heads.webp" width="100%" alt="Helmet"><br><b>1. Helmet</b><br><b>Finds a rider or a pillion with a bare head, and says which seat.</b><br><br>Our YOLO11s detector, input 640. It looks at every head twice, in colour and in grey, because a black helmet can look like hair. A bare head must score 0.60 or more in 8 of 10 frames.<br><br><b>Test:</b> 88% of alerts right, 83% found (253 photos). From a far camera: 51 of 96 right.</td>
-<td width="33%" valign="top"><img src="docs/images/features/f-three.webp" width="100%" alt="Three on a bike"><br><b>2. Three on a bike</b><br><b>Counts the people on one two-wheeler.</b><br><br>Our YOLO11s classifier, input 224, looks at the whole bike. YOLO11m counts the people and the helmet model counts the heads. Half of the score comes from each side, over 15 frames.<br><br><b>Test:</b> 10 of 14 alerts right, 10 of 19 found (353 motorbikes).</td>
-<td width="33%" valign="top"><img src="docs/images/features/f-phone.webp" width="100%" alt="Phone"><br><b>3. Phone</b><br><b>Finds a phone in the hand or at the ear while riding.</b><br><br>Our YOLO11s detector, input 480, trained on 18,765 photos. A phone counts only near a head or a hand, and in 5 of 10 frames.<br><br><b>Test:</b> 91% right, 86% found (2,349 photos, not from road cameras). Experimental.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-heads.webp" width="100%" alt="Helmet"><br><b>1. Helmet</b><br><b>Finds a rider or a pillion with a bare head, and says which seat.</b><br><br>My YOLO11s detector, input 640. It looks at every head twice, in colour and in grey, because a black helmet can look like hair. A bare head must score 0.60 or more in 8 of 10 frames.<br><br><b>Test:</b> 88% of alerts right, 83% found (253 photos). From a far camera: 51 of 96 right.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-three.webp" width="100%" alt="Three on a bike"><br><b>2. Three on a bike</b><br><b>Counts the people on one two-wheeler.</b><br><br>My YOLO11s classifier, input 224, looks at the whole bike. YOLO11m counts the people and the helmet model counts the heads. Half of the score comes from each side, over 15 frames.<br><br><b>Test:</b> 10 of 14 alerts right, 10 of 19 found (353 motorbikes).</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-phone.webp" width="100%" alt="Phone"><br><b>3. Phone</b><br><b>Finds a phone in the hand or at the ear while riding.</b><br><br>My YOLO11s detector, input 480, trained on 18,765 photos. A phone counts only near a head or a hand, and in 5 of 10 frames.<br><br><b>Test:</b> 91% right, 86% found (2,349 photos, not from road cameras). Experimental.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/images/features/f-way.webp" width="100%" alt="Wrong side"><br><b>4. Wrong side</b><br><b>Finds who rides against the traffic. Nobody has to draw an arrow.</b><br><br>The road is cut into 32 × 18 cells. Each cell learns its direction from 5 or more vehicles. A rider who goes against it (cos below −0.7) in 8 of 10 frames is caught.<br><br><b>Test:</b> 18 of 18 alerts right, 18 of 26 found (20 minutes, 448 riders).</td>
 <td width="33%" valign="top"><img src="docs/images/features/f-speed.webp" width="100%" alt="Speed"><br><b>5. Speed</b><br><b>Tells a fast rider to slow down.</b><br><br>Lane lines are the ruler: a homography turns pixels into metres, and a line is fitted through 1.2 seconds of movement. The alert starts at 5 km/h over the limit.<br><br><b>Test:</b> An estimate, not yet compared with a speed gun. Never a fine.</td>
-<td width="33%" valign="top"><img src="docs/images/features/f-plate.webp" width="100%" alt="Number plate"><br><b>6. Number plate</b><br><b>Finds the plate and reads it, with one line or two.</b><br><br>Our YOLO11s detector finds the plate and PaddleOCR reads it. The text must fit the Indian pattern, so a 5 read as S, or a 0 read as O, is put right. On video, 3 frames must give the same number.<br><br><b>Test:</b> Plate found: 94% right, 97% found (187 photos). Needs a near camera.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-plate.webp" width="100%" alt="Number plate"><br><b>6. Number plate</b><br><b>Finds the plate and reads it, with one line or two.</b><br><br>My YOLO11s detector finds the plate and PaddleOCR reads it. The text must fit the Indian pattern, so a 5 read as S, or a 0 read as O, is put right. On video, 3 frames must give the same number.<br><br><b>Test:</b> Plate found: 94% right, 97% found (187 photos). Needs a near camera.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/images/features/f-crash.webp" width="100%" alt="Crash"><br><b>7. Crash</b><br><b>Finds a crash and calls the nearest ambulance by itself.</b><br><br>Our YOLO11s classifier scores every vehicle 5 times a second. An alarm needs 0.70 for 3 frames and a sudden jump of 0.35, so cars that only stand close together give no alarm.<br><br><b>Test:</b> 6 of 8 found, 6 false alarms in 2.5 minutes. Experimental, call simulated.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-crash.webp" width="100%" alt="Crash"><br><b>7. Crash</b><br><b>Finds a crash and calls the nearest ambulance by itself.</b><br><br>My YOLO11s classifier scores every vehicle 5 times a second. An alarm needs 0.70 for 3 frames and a sudden jump of 0.35, so cars that only stand close together give no alarm.<br><br><b>Test:</b> 6 of 8 found, 6 false alarms in 2.5 minutes. Experimental, call simulated.</td>
 <td width="33%" valign="top"><img src="docs/images/features/f-papers.jpg" width="100%" alt="Insurance and FC"><br><b>8. Insurance and FC</b><br><b>Checks the insurance and the fitness certificate (FC) behind the plate.</b><br><br>A plate that was read with 0.80 or more goes to the Vahan check. The answer says valid, ending soon or expired. Papers are never shown on the public board, they go to an officer.<br><br><b>Test:</b> The whole path works. The Vahan answer is simulated today.</td>
 <td width="33%" valign="top"><img src="docs/images/features/f-board.jpg" width="100%" alt="LED board"><br><b>9. LED board</b><br><b>Tells the rider at once what to change, and thanks those who ride safely.</b><br><br>Only the surest alerts are shown, for 5 seconds each. The plate is partly hidden and faces are blurred with YuNet. All other alerts wait for an officer.<br><br><b>Test:</b> Works on screen. The real board is priced, not built.</td>
 </tr>
@@ -147,17 +147,17 @@ One picture never decides. For example, a bare head must be seen in 8 of 10 pict
 
 | Model | Network | Input | Learned from | Made by |
 | --- | --- | --- | --- | --- |
-| Helmet | YOLO11s detector | 640 | 1,880 Indian road photos | **Us** |
-| Rider count | YOLO11s classifier | 224 | 17,227 pictures, Myanmar and Tamil Nadu | **Us** |
-| Phone | YOLO11s detector | 480 | 18,765 photos | **Us** |
-| Number plate | YOLO11s detector | 640 | 7,550 Indian plate photos | **Us** |
-| Crash | YOLO11s classifier | 224 | 4,804 vehicle pictures | **Us** |
+| Helmet | YOLO11s detector | 640 | 1,880 Indian road photos | **Me** |
+| Rider count | YOLO11s classifier | 224 | 17,227 pictures, Myanmar and Tamil Nadu | **Me** |
+| Phone | YOLO11s detector | 480 | 18,765 photos | **Me** |
+| Number plate | YOLO11s detector | 640 | 7,550 Indian plate photos | **Me** |
+| Crash | YOLO11s classifier | 224 | 4,804 vehicle pictures | **Me** |
 | Vehicles | YOLO11s | 1280 | UVH-26, Indian traffic | Ready-made |
 | People | YOLO11m | 1280 | COCO | Ready-made |
 | Letters | PaddleOCR | 48 high | | Ready-made |
 | Faces, only to blur them | YuNet | Full picture | | Ready-made |
 
-For the browser, our models are shrunk to 8 bit: 5 to 10 MB each. They run without any cloud.
+For the browser, my models are shrunk to 8 bit: 5 to 10 MB each. They run without any cloud.
 
 - `engine/` turns a road video into violations. `web/` is the control room; the same models also run inside the browser.
 - `training/` trains and tests the models. `rules/` follows vehicles. `video/` draws the demo video.
@@ -184,10 +184,10 @@ photo never leaves it.
 | `/app/violations` | Wrong side clips, and the officer's queue: approve or reject |
 | `/app/crash` | Run the crash model, see the ambulance called by itself (simulated) |
 | `/app/documents` | From a road picture to the insurance (simulated Vahan) |
-| `/app/accuracy` | What our tests found, good and bad |
+| `/app/accuracy` | What my tests found, good and bad |
 
 **The engine on a road video.** Needs Python 3.12 and [ffmpeg](https://ffmpeg.org). It runs on
-an NVIDIA card, an Apple chip or a plain processor, and chooses by itself. Our five trained models are in [models/trained](models/trained). The script
+an NVIDIA card, an Apple chip or a plain processor, and chooses by itself. My five trained models are in [models/trained](models/trained). The script
 gets the three ready-made ones (about 100 MB) and checks them. The sample road video is in the repository.
 
 ```bash

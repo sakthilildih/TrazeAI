@@ -15,7 +15,7 @@ export interface PlateRead {
   plate: string
   check: DocumentCheck
   event: TrazeEvent | null
-  /** Close-up of the plate, for our own videos. */
+  /** Close-up of the plate, for my own videos. */
   picture?: string
 }
 

@@ -1,5 +1,5 @@
 /**
- * What happens after the number is read. The numbers in our pictures are real, so this demo never says that one of these
+ * What happens after the number is read. The numbers in my pictures are real, so this demo never says that one of these
  * vehicles has no insurance: the visitor picks an answer, and sees what TRAZEAI would do with it.
  */
 import { useState } from 'react'
@@ -55,7 +55,7 @@ export function VahanAnswer({ plate, large }: { plate: string; large?: boolean }
       </div>
       <p className="mt-2.5 text-[14.5px] leading-snug font-[620]">{s.next}</p>
       {s.fine ? <p className="mt-0.5 text-[14.5px]">Fine: <b className="font-[700]">{s.fine}</b></p> : null}
-      <p className="mt-1.5 text-[13px] leading-snug text-fg-2">Example answers. We have not looked up {plate}: only the government&apos;s Vahan service knows its papers.</p>
+      <p className="mt-1.5 text-[13px] leading-snug text-fg-2">Example answers. I have not looked up {plate}: only the government&apos;s Vahan service knows its papers.</p>
     </div>
   )
 }

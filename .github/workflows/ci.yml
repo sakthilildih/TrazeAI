@@ -24,3 +24,16 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+  start:
+    name: One-click start on ${{ matrix.os }}
+    needs: [engine, website]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, ubuntu-latest] } }
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: start.bat check
+      - if: runner.os != 'Windows'
+        run: bash start.sh check

@@ -11,7 +11,7 @@ const byCode = (...codes: string[]) => codes.map((c) => MODULES.find((m) => m.co
 const GROUPS = [
   { title: 'A person reviews these before any fine', checks: byCode('F1', 'F2', 'F4', 'F5') },
   { title: 'These become instant feedback, never fines', checks: byCode('F3', 'F9') },
-  { title: 'These go to the control room', checks: byCode('F7', 'F8') },
+  { title: 'These go to the control room', checks: byCode('F7', 'F6', 'F8') },
 ]
 
 /**
@@ -51,7 +51,7 @@ function Group({ title, checks, className }: { title: string; checks: Module[]; 
       <h3 className="max-w-[26ch] text-[clamp(19px,1.6vw,23px)] leading-[1.2] font-[720] text-asphalt lg:min-h-[2.4em]" style={{ fontStretch: '108%' }}>
         {title}
       </h3>
-      <ul className={cx('mt-8 grid gap-x-8 border-asphalt max-sm:border-b-[3px] sm:grid-cols-2 sm:gap-y-12', checks.length > 2 && 'lg:grid-cols-4')}>
+      <ul className={cx('mt-8 grid gap-x-8 border-asphalt max-sm:border-b-[3px] sm:grid-cols-2 sm:gap-y-12', checks.length === 3 && 'sm:grid-cols-3', checks.length > 3 && 'lg:grid-cols-4')}>
         {checks.map((m) => (
           <Check key={m.code} m={m} />
         ))}
@@ -64,12 +64,12 @@ export function Checks() {
   return (
     <Section id="checks">
       <Wide>
-        <Title id="checks-h">Eight jobs for one ordinary camera.</Title>
+        <Title id="checks-h">One normal camera. Nine things it can do.</Title>
         <Lead className="text-fg-2">
           Each check follows a vehicle over many pictures and speaks up only when most of them agree. They are grouped by what happens next.
         </Lead>
         <Group {...GROUPS[0]} className="mt-12 sm:mt-16" />
-        <div className="mt-14 grid gap-x-8 gap-y-14 sm:mt-20 sm:gap-y-20 lg:grid-cols-2">
+        <div className="mt-14 grid gap-x-8 gap-y-14 sm:mt-20 sm:gap-y-20 lg:grid-cols-[2fr_3fr]">
           <Group {...GROUPS[1]} />
           <Group {...GROUPS[2]} />
         </div>

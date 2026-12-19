@@ -52,7 +52,7 @@ interface Run {
 
 const WAY: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Camera, title: 'Accident on camera', text: '5 pictures a second' },
-  { icon: ScanSearch, title: 'Our model finds it', text: 'YOLO11s, every vehicle' },
+  { icon: ScanSearch, title: 'My model finds it', text: 'YOLO11s, every vehicle' },
   { icon: BellRing, title: 'Alert on the dashboard', text: 'Picture, place and time' },
   { icon: Ambulance, title: 'Call to the ambulance', text: 'By itself, with the location' },
 ]
@@ -83,7 +83,7 @@ export function CrashModel({ onFound, alerted }: { onFound: (f: CrashFound) => v
 
   useEffect(() => {
     const t = turn
-    // The Kaggle pictures belong to their authors and are only on the computer of the team.
+    // The Kaggle pictures belong to their authors and are only on my computer.
     void Promise.all(SCENES.map((s) => fetch(pictureUrl(s, 1), { method: 'HEAD' }).then((r) => r.ok && !!r.headers.get('content-type')?.startsWith('image/'), () => false))).then((there) =>
       setScenes(SCENES.filter((_, i) => there[i])),
     )

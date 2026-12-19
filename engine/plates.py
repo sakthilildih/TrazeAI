@@ -1,4 +1,4 @@
-"""Reads the number plates in our own test video, and finds their papers.
+"""Reads the number plates in my own test video, and finds their papers.
 
 Only for a clip with "own": true in clips.json, where everyone agreed to be filmed. A number is used when several
 pictures give the same one, and when it is in engine/register.json, a made-up list of papers that looks like this:

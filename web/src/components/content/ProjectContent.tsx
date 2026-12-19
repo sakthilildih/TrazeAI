@@ -1,4 +1,3 @@
-import { Cctv, Cpu, ScanLine } from 'lucide-react'
 import { DATA_GAPS, DATASETS, RECOGNITION, SOURCES } from '../../content/project'
 import { cx } from '../../lib/cx'
 
@@ -10,7 +9,7 @@ const RECOGNITION_SRC: string | undefined = Object.values(
   import.meta.glob<string>('../../assets/recognition/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', { eager: true, import: 'default' }),
 )[0]
 
-/** PRD section 3, copied exactly. Do not edit the wording. */
+/** Copied exactly. Do not edit the wording. */
 export function PriorWorkDisclosure({ className }: { className?: string }) {
   return (
     <div className={cx('space-y-4 text-[16px] leading-[1.65] text-fg-2', className)}>
@@ -119,55 +118,5 @@ export function Cite({ n }: { n: number }) {
         [{n}]
       </a>
     </sup>
-  )
-}
-
-/**
- * Cost: what is known. ANPR price is cited; TRAZEAI reuses installed CCTV. No invented TRAZEAI
- * cost-per-junction figure is shown.
- */
-export function CostComparison() {
-  return (
-    <div className="grid gap-px overflow-hidden rounded-[12px] border border-line bg-line md:grid-cols-2">
-      <div className="bg-ink-1 p-6">
-        <div className="flex items-center gap-2.5 text-fg-2">
-          <Cctv aria-hidden className="size-5 text-safe" />
-          <span className="text-[15px] font-semibold text-fg">TRAZEAI on ordinary CCTV</span>
-        </div>
-        <p className="numeral mt-5 text-[56px] text-fg">0</p>
-        <p className="mt-1 text-[14px] text-fg-2">new cameras: it adds software to CCTV the city already has</p>
-        <ul className="mt-5 space-y-2.5 text-[14.5px] leading-snug text-fg-2">
-          <li className="flex gap-2.5">
-            <Cpu aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
-            Runs on a laptop CPU, an Apple Silicon Mac or an edge box.
-          </li>
-          <li className="flex gap-2.5">
-            <ScanLine aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
-            Watches helmets for every seat, triple riding, phones, speed, wrong side and crashes, all on one camera.
-          </li>
-        </ul>
-      </div>
-      <div className="bg-ink-1 p-6">
-        <div className="flex items-center gap-2.5 text-fg-2">
-          <ScanLine aria-hidden className="size-5 text-fg-3" />
-          <span className="text-[15px] font-semibold text-fg">Dedicated ANPR camera</span>
-        </div>
-        <p className="numeral mt-5 text-[56px] text-fg">
-          ₹40,000
-          <Cite n={5} />
-        </p>
-        <p className="mt-1 text-[14px] text-fg-2">per camera, before installation and power</p>
-        <ul className="mt-5 space-y-2.5 text-[14.5px] leading-snug text-fg-2">
-          <li className="flex gap-2.5">
-            <Cctv aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
-            New hardware at every junction to be covered.
-          </li>
-          <li className="flex gap-2.5">
-            <ScanLine aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-3" />
-            Built to read number plates.
-          </li>
-        </ul>
-      </div>
-    </div>
   )
 }

@@ -51,7 +51,7 @@ crashes were missed:
 - Slow hits (3 clips): below the closing speed limit.
 - The rest: the cars kept rolling, the clip ended too soon, the parked car did not move, or the hit was far away.
 
-We have now looked at these 13, so they can no longer count as unseen if the limits change. New crash videos are
+I have now looked at these 13, so they can no longer count as unseen if the limits change. New crash videos are
 needed for a fair score.
 
 ## Keep in mind

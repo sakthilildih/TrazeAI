@@ -603,7 +603,7 @@ export interface DetectionsFile {
   made_at?: string
   /** Violations the engine decided on, in the order they happen. */
   events?: ClipEvent[]
-  /** Number plates the engine read. Only in our own videos, where the owners agreed. */
+  /** Number plates the engine read. Only in my own videos, where the owners agreed. */
   plates?: ClipPlate[]
   frames: DetectionFrame[]
 }

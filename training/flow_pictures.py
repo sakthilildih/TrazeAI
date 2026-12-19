@@ -1,4 +1,4 @@
-"""The pictures of the Architecture page and of the steps on the Violations page, made from our real clips and samples.
+"""The pictures of the Architecture page and of the steps on the Violations page, made from my real clips and samples.
 
     .venv/bin/python training/flow_pictures.py       after engine/run.py, training/samples.py and training/wrong_side_clips.py
 """

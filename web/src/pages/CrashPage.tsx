@@ -151,7 +151,7 @@ function ActiveCrash({ crash }: { crash: CrashEvent }) {
               Possible crash at {camName}
             </h2>
             <p className="mt-0.5 text-[15px] text-fg-2">
-              {fmtDateTime(d.detected_at)}, {relTime(d.detected_at, now)}. {d.persons_down ? `People down: ${d.persons_down}.` : 'Found by our crash model.'}
+              {fmtDateTime(d.detected_at)}, {relTime(d.detected_at, now)}. {d.persons_down ? `People down: ${d.persons_down}.` : 'Found by my crash model.'}
             </p>
           </div>
           <StatusPill tone={status.tone}>{status.label}</StatusPill>

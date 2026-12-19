@@ -174,7 +174,7 @@ export default function LivePage() {
     [boardEvent],
   )
 
-  // Our own test video: the engine read the plate, so its papers can be checked.
+  // My own test video: the engine read the plate, so its papers can be checked.
   const onClipPlate = useCallback(
     (p: ClipPlate) => {
       if (!demo) return
@@ -287,7 +287,7 @@ export default function LivePage() {
             </div>
             <PlateCheck
               read={plate?.source === source ? plate.read : null}
-              hint={clip.own ? 'The next vehicle that comes close is read here.' : 'This camera is too far away to read a plate. Our close pictures can be read: open “Test a picture”.'}
+              hint={clip.own ? 'The next vehicle that comes close is read here.' : 'This camera is too far away to read a plate. My close pictures can be read: open “Test a picture”.'}
             />
           </div>
         </div>

@@ -109,7 +109,7 @@ export default function ArchitecturePage() {
           <h2 id="flow-h" className="font-display text-[26px] leading-tight font-[700]">
             9 AI models, 7 rules, one officer
           </h2>
-          <p className="text-[15px] text-fg-2">5 models we trained ourselves. Click a check to see its steps.</p>
+          <p className="text-[15px] text-fg-2">5 models I trained myself. Click a check to see its steps.</p>
         </div>
 
         <ol className="mt-5 grid gap-x-7 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -187,7 +187,7 @@ export default function ArchitecturePage() {
                   <td className="py-2.5 pr-4 whitespace-nowrap">{m.net}</td>
                   <td className="tabular py-2.5 pr-4">{m.input}</td>
                   <td className="py-2.5 pr-4 text-fg-2">{m.data}</td>
-                  <td className="py-2.5">{m.ours ? <span className="rounded-[5px] bg-asphalt px-2 py-0.5 text-[13px] font-[700] text-white">Us</span> : <span className="text-fg-2">Ready made</span>}</td>
+                  <td className="py-2.5">{m.ours ? <span className="rounded-[5px] bg-asphalt px-2 py-0.5 text-[13px] font-[700] text-white">Me</span> : <span className="text-fg-2">Ready made</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -196,11 +196,11 @@ export default function ArchitecturePage() {
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <div className="rounded-[10px] bg-ink-3/70 p-4">
             <h3 className="text-[16.5px] font-[700]">Why zoom, and how it differs from SAHI</h3>
-            <p className="mt-1 text-[14.5px] leading-snug">SAHI cuts the whole frame into tiles and runs the model on all of them. We cut only where a bike is. A small phone or head becomes large, and empty road costs nothing.</p>
+            <p className="mt-1 text-[14.5px] leading-snug">SAHI cuts the whole frame into tiles and runs the model on all of them. TRAZEAI cuts only where a bike is. A small phone or head becomes large, and empty road costs nothing.</p>
           </div>
           <div className="rounded-[10px] bg-ink-2 p-4">
             <h3 className="text-[16.5px] font-[700]">What it is built with</h3>
-            <p className="mt-1 text-[14.5px] leading-snug">Engine: Python, PyTorch, OpenCV. Dashboard: React and TypeScript. The test and crash pages run our models in the browser with ONNX Runtime on WebGPU. The crash check is the newest one and still gives false alarms, so it stays experimental.</p>
+            <p className="mt-1 text-[14.5px] leading-snug">Engine: Python, PyTorch, OpenCV. Dashboard: React and TypeScript. The test and crash pages run my models in the browser with ONNX Runtime on WebGPU. The crash check is the newest one and still gives false alarms, so it stays experimental.</p>
           </div>
         </div>
         <p className="mt-4 text-[13.5px] text-fg-2">The wide pictures are from public road videos, the close ones from a road camera in Tamil Nadu, used with permission. Faces are blurred.</p>

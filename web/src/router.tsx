@@ -36,7 +36,7 @@ export const router = createBrowserRouter([
       {
         path: 'test',
         lazy: page(() => import('./pages/TestPage')),
-        handle: h('Test a picture', 'Upload a photo, and our own models say what is wrong in it'),
+        handle: h('Test a picture', 'Upload a photo, and my own models say what is wrong in it'),
       },
       {
         path: 'crash',
@@ -61,7 +61,7 @@ export const router = createBrowserRouter([
       {
         path: 'accuracy',
         lazy: page(() => import('./pages/AccuracyPage')),
-        handle: h('Accuracy', 'What we tested, how often it was right, and where it fails'),
+        handle: h('Accuracy', 'What I tested, how often it was right, and where it fails'),
       },
       { path: '*', Component: NotFoundPage, handle: h('Page not found') },
     ],

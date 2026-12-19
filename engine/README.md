@@ -39,7 +39,7 @@ free from [Pixabay, clip 120678](https://pixabay.com/videos/id-120678/), save it
 | Rule | How it decides |
 | --- | --- |
 | No helmet | A bare head on a motorbike in 8 of 10 pictures, in both looks |
-| Triple riding | Over 1.5 seconds: half of the score is our rider model (`training/riders.py`), which looks at the whole bike, half is the third person that two other models count |
+| Triple riding | Over 1.5 seconds: half of the score is my rider model (`training/riders.py`), which looks at the whole bike, half is the third person that two other models count |
 | Phone while riding | A phone beside the head, not just anywhere in the picture. Experimental. |
 | Wrong side | Nobody draws an arrow. The engine learns from all other vehicles which way they go at each place, then finds who goes against them by more than its own height. At least 5 others must have passed there, and most must agree |
 | Overspeed | Distance on the road divided by time. The lane lines give the scale: lanes are 3.5 m wide. An estimate, not a legal measurement. |

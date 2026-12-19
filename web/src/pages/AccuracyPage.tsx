@@ -83,7 +83,7 @@ export default function AccuracyPage() {
             How often is it right?
           </h2>
           <p className="mt-1.5 max-w-[68ch] text-[16px] leading-snug text-fg-2">
-            Our own tests, on pictures and videos the models had never seen. An officer looks at every alert, so a wrong one never becomes a fine.
+            My own tests, on pictures and videos the models had never seen. An officer looks at every alert, so a wrong one never becomes a fine.
           </p>
         </div>
         {rows.data ? (

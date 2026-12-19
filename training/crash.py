@@ -6,7 +6,7 @@
 
 The crashes are the CCTV frames of the Kaggle dataset "Accident Detection From CCTV Footage" (not in this repository).
 rules/crash_clips.csv says where in the picture each crash is. Eight whole crashes are only for the test: no picture of
-them, not even from before the crash, is used for training. Normal traffic also comes from our Asian road videos.
+them, not even from before the crash, is used for training. Normal traffic also comes from road videos from Asia.
 """
 import csv
 import json

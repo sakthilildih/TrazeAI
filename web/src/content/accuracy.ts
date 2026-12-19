@@ -1,5 +1,5 @@
 /**
- * What our own tests found. Full tables, also for cameras far from the road: engine/README.md.
+ * What my own tests found. Full tables, also for cameras far from the road: engine/README.md.
  * The street and wrong side numbers are written by training/test_rules.py and training/test_one_way.py.
  * Model tests: training/train.py. Crash: training/crash.py.
  */

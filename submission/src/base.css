@@ -1,7 +1,0 @@
-@font-face { font-family: Archivo; src: url(archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
-* { box-sizing: border-box; margin: 0; }
-body { font-family: Archivo, sans-serif; color: #20242b; -webkit-print-color-adjust: exact; }
-h1, h2, h3 { font-stretch: 105%; letter-spacing: -.01em; line-height: 1.08; }
-a { color: inherit; text-decoration: underline; text-decoration-color: #aab1bd; text-underline-offset: .15em; }
-table { border-collapse: collapse; width: 100%; } td, th { text-align: left; vertical-align: top; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }

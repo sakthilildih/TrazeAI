@@ -38,7 +38,7 @@ const clone = <T,>(v: T): T => structuredClone(v)
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const latency = () => delay(90 + Math.random() * 160)
 
-/** A plate in our own test video. */
+/** A plate in my own test video. */
 export interface PlateRead {
   plate: ClipPlate
   cameraId: string

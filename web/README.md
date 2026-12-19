@@ -15,7 +15,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-From the repository root, `.claude/launch.json` starts the same dev server as `trazeai-web`.
+Or start everything at once from the repository root: `start.bat` (Windows) or `bash start.sh` (Mac, Linux).
 
 | Script | What it does |
 | --- | --- |
@@ -36,8 +36,7 @@ To use the real server, copy `.env.example` to `.env.local` and set `VITE_API_UR
 | `VITE_API_URL` | empty (mock) | Base URL of the TRAZEAI server. REST under `/api`, stream at `/ws/events`. |
 | `VITE_OSRM_URL` | empty | OSRM server for other road routes. The demo places have stored routes in `src/api/mock/roads.json` (© OpenStreetMap contributors). |
 
-The API, the event types, the privacy rules and the detections file format are in
-[`docs/API_CONTRACT.md`](../docs/API_CONTRACT.md). The TypeScript types in `src/api/types.ts` are the source of truth.
+The TypeScript types in `src/api/types.ts` describe the API and the events.
 
 ## Pages
 
@@ -47,12 +46,12 @@ The API, the event types, the privacy rules and the detections file format are i
 | `/app/live` | A real road video with what the engine found in it. Under it the LED board with its photo panel, the board policy, the display log with retraction, and live counters. |
 | `/board/led-01` | The LED board alone, for a second window or a monitor. It follows the Live page open in the same browser. |
 | `/app/violations` | Real pictures of every violation, each one can be tested. Second tab: the review queue, where an officer approves or rejects. |
-| `/app/test` | Upload a photo. Our own models run in the browser (ONNX Runtime Web, MIT) and show the violations, the number plate, the papers (simulated) and the fine. Samples: `public/samples`, made by `training/samples.py`. Models: `public/vision`, made by `training/to_web.py`. |
-| `/app/crash` | Our crash model runs on real pictures in the browser. When it finds a crash, TRAZEAI calls the nearest ambulance by itself (simulated) and sends it the location; the map shows it drive along real roads to the crash and on to the trauma centre. Also who pays the hospital, signals and audit trail. |
+| `/app/test` | Upload a photo. My own models run in the browser (ONNX Runtime Web, MIT) and show the violations, the number plate, the papers (simulated) and the fine. Samples: `public/samples`, made by `training/samples.py`. Models: `public/vision`, made by `training/to_web.py`. |
+| `/app/crash` | My crash model runs on real pictures in the browser. When it finds a crash, TRAZEAI calls the nearest ambulance by itself (simulated) and sends it the location; the map shows it drive along real roads to the crash and on to the trauma centre. Also who pays the hospital, signals and audit trail. |
 | `/app/crash/:id/report` | Printable crash report (print or save as PDF). |
 | `/app/architecture` | Technical flow diagram: the 9 models, the rules with their limits, and the steps of each check. |
 | `/app/documents` | Insurance and FC: type a plate, see insurance, fitness certificate and pollution certificate. Simulated Vahan with made-up records. |
-| `/app/accuracy` | What our own tests found, good and bad. The helmet and triple riding numbers come from `training/test_rules.py`. |
+| `/app/accuracy` | What my own tests found, good and bad. The helmet and triple riding numbers come from `training/test_rules.py`. |
 
 Keyboard in the review queue: `J` / `K` next and previous, `V` reveal (logged), `A` approve, `R` reject with a reason,
 `Esc` closes a dialog.
@@ -66,7 +65,7 @@ Keyboard in the review queue: `J` / `K` next and previous, `V` reveal (logged), 
 - **DEMO VALUE**: a number shown on the LED board that comes from demo data (for example the helmet rate).
 - **Pending evaluation**: the Accuracy page shows no numbers until a test has been run.
 - Cameras are named "Demo Camera 01" to "06", and places and hospitals are invented.
-- The project page uses only cited figures from the requirements document, and states that TRAZEAI is not
+- The project page uses only cited figures with their sources, and states that TRAZEAI is not
   affiliated with or endorsed by any police force or government body.
 
 ## Privacy in the UI
@@ -102,6 +101,6 @@ src/
   content/      project page copy, cited sources, datasets
   lib/          formatting, homography, scene camera model, LED controller, board policy, hooks
   pages/        one file per route
-  vision/       runs our models on one photo, in a web worker
+  vision/       runs my models on one photo, in a web worker
   store/        event, camera, board and toast stores
 ```

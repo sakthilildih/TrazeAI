@@ -1,8 +1,8 @@
 /**
- * Planar homography maths for camera calibration (PRD F0).
- * The operator clicks four road points (image px) and enters the real distances; we solve
+ * Planar homography maths for camera calibration.
+ * The operator clicks four road points (image px) and enters the real distances; I solve
  * the 3x3 homography H that maps image pixels to ground metres with the normalised DLT
- * (Hartley & Zisserman, ch. 4). With exactly four points the system is square, so we solve
+ * (Hartley & Zisserman, ch. 4). With exactly four points the system is square, so I solve
  * the 8x8 linear system directly after normalising both point sets for conditioning.
  */
 

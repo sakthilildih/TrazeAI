@@ -2,7 +2,7 @@
 
   .venv/bin/python training/samples.py
 
-The number plate stays as it is, so that our models find and read the real one. Faces are blurred, so are the plates of
+The number plate stays as it is, so that my models find and read the real one. Faces are blurred, so are the plates of
 other vehicles, and anything written by the camera is cut off. Then engine/photo.py must still give the right answer.
 The list of pictures is data/processed/samples.json: [[name, violation, file], ...]
 """

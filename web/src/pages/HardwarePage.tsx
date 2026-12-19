@@ -195,7 +195,7 @@ function Speed() {
       </dl>
       <p className="mt-4 flex items-center gap-2 text-[14px] text-fg-2">
         <span aria-hidden className="h-4 w-[3px] bg-asphalt" />
-        What we need. Measured by the maker of the board, not by us.
+        What I need. Measured by the maker of the board, not by me.
       </p>
     </section>
   )
@@ -226,7 +226,7 @@ export default function HardwarePage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-[14.5px] leading-snug text-fg-2">Our own models have not run on an RDK X3 yet.</p>
+          <p className="mt-4 text-[14.5px] leading-snug text-fg-2">My own models have not run on an RDK X3 yet.</p>
         </section>
       </div>
     </div>

@@ -154,7 +154,7 @@ export const RDK_SPEED = [
   { what: 'Find the number plate', model: 'PP-OCRv3 detection', fps: 42 },
   { what: 'Read the number plate', model: 'PP-OCRv3 reading', fps: 78.9 },
 ]
-/** Our engine looks at this many pictures a second. */
+/** My engine looks at this many pictures a second. */
 export const NEED_FPS = 10
 
 export const HARDWARE_SOURCES = [

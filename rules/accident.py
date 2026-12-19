@@ -235,7 +235,7 @@ class Accidents:
                     self.hits.append(e | dict(ids=[p.id, q.id], names=[p.name, q.name], still=[0, 0]))
 
     def alert(self, h, t):
-        """The crash part of an event, as in docs/API_CONTRACT.md section 6, plus the hit time and place."""
+        """The crash part of an event, plus the hit time and place."""
         pair = h["kind"] == "pair"
         score = 0.5 + 0.5 * min(1.0, h["lost"] / (2 * self.lim["closing" if pair else "stop"]))
         return dict(

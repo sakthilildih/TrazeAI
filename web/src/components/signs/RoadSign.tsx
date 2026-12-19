@@ -5,7 +5,7 @@ import { cx } from '../../lib/cx'
  * The checks drawn as Indian road signs (IRC:67 shapes and colours): a blue disc tells you what
  * you must do, a red ring what you must not, a red triangle warns, and a blue square informs.
  */
-export type SignName = 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'walker' | 'crash' | 'documents' | 'board'
+export type SignName = 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'walker' | 'crash' | 'plate' | 'documents' | 'board'
 
 const BLUE = '#0b57c4'
 const RED = '#d3202a'
@@ -43,6 +43,14 @@ function Walker() {
 }
 
 const ART: Record<SignName, ReactNode> = {
+  plate: (
+    <>
+      <rect x="3" y="3" width="114" height="114" rx="13" fill={BLUE} />
+      <rect x="8.5" y="8.5" width="103" height="103" rx="9" fill="none" stroke="#fff" strokeWidth="2.5" />
+      <rect x="17" y="40" width="86" height="40" rx="5" fill="#fff" />
+      <text x="60" y="68" textAnchor="middle" fontSize="23" fontWeight="800" textLength="72" lengthAdjust="spacingAndGlyphs" fill={INK}>TN 01</text>
+    </>
+  ),
   helmet: (
     <>
       <circle cx="60" cy="60" r="58" fill={BLUE} />

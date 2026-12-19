@@ -24,7 +24,7 @@ UVH = {0: CAR, 1: CAR, 2: CAR, 3: CAR, 4: BUS, 5: TRUCK, 6: AUTO, 7: BIKE, 8: TR
 NAME = {PERSON: "person", BICYCLE: "bicycle", CAR: "car", BIKE: "two_wheeler", BUS: "bus", TRUCK: "truck", AUTO: "three_wheeler"}
 T.NAMES[AUTO], T.GROUP[AUTO] = "three_wheeler", T.FOUR_WHEELS
 BARE, HELMET = 1, 2  # classes of the helmet model
-NEAR = 70  # a bike must be this many pixels tall before we judge the people on it
+NEAR = 70  # a bike must be this many pixels tall before I judge the people on it
 
 
 class Eyes:

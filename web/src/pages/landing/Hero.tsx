@@ -24,7 +24,7 @@ export function Hero() {
             <div className="aspect-video rounded-[10px] bg-ink-3" />
           )}
           <p className="mt-2 px-1 text-[14.5px] leading-snug text-asphalt">
-            <b className="font-[740]">A real road, and what our system finds in it.</b> The red marks are violations. Click one to see it.
+            <b className="font-[740]">A real road, and what my system finds in it.</b> The red marks are violations. Click one to see it.
           </p>
         </div>
       </div>

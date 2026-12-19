@@ -1,7 +1,7 @@
 import type { EventType, LedKind, LedMessage, PhotoDisplay, PlateDisplay } from '../api/types'
 
 /**
- * What the public LED board shows for each event (PRD F9). The plate line comes from the board
+ * What the public LED board shows for each event. The plate line comes from the board
  * policy (full, partly masked or hidden). Phone use (experimental), near-misses (engineering data)
  * and document checks are never shown on the board. Photos are only attached to violations.
  */

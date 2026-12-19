@@ -2,6 +2,7 @@
 data/
 models/*
 !models/trained/
+!models/README.md
 models/trained/*
 samples/
 !web/public/samples/
@@ -26,8 +27,6 @@ dist/
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
-.claude/
 # What the models saw in each clip, and a video whose licence does not allow passing it on
 engine/cache/
 web/public/footage/mumbai/*.mp4
@@ -35,3 +34,5 @@ web/public/footage/crash/
 web/public/footage/street-test/
 engine/register.json
 __pycache__/
+# Made by start.bat and start.sh
+.tools/

@@ -57,7 +57,7 @@ export function CrashPictures({ moments, credit }: { moments: EvidenceMoment[]; 
         ))}
       </div>
       <figcaption className="mt-2 text-[13px] leading-snug text-fg-2">
-        <span className="font-[620] text-fg">Real pictures, and our model found the crash in them.</span> The place on the map is a demo camera.{credit ? ` ${credit}.` : ''}
+        <span className="font-[620] text-fg">Real pictures, and my model found the crash in them.</span> The place on the map is a demo camera.{credit ? ` ${credit}.` : ''}
       </figcaption>
     </figure>
   )

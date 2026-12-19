@@ -65,7 +65,7 @@ export function ClipView({
   start?: number
   /** A violation has just been decided in the video. Comes again each time the clip repeats. */
   onEvent: (e: ClipEvent) => void
-  /** A number plate has just been read (our own videos only). */
+  /** A number plate has just been read (my own videos only). */
   onPlate?: (p: ClipPlate) => void
   onPaused: (paused: boolean) => void
 }) {
@@ -212,7 +212,7 @@ export function ClipMissing({ clip }: { clip: Clip }) {
       <h3 className="font-display text-[22px] font-[650]">This video is not on this computer</h3>
       {clip.get ? (
         <p className="max-w-[56ch] text-[15px] leading-relaxed">
-          We may show it, but not pass the file on.{' '}
+          I may show it, but not pass the file on.{' '}
           <a href={clip.get} target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-2">
             Download it from Pixabay
           </a>

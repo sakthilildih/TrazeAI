@@ -18,7 +18,7 @@ export interface Clip {
 }
 
 export const CLIPS: Clip[] = [
-  { key: 'street-test', cameraId: 'clip-street-test', name: 'Our street test', get: null, own: true },
+  { key: 'street-test', cameraId: 'clip-street-test', name: 'My street test', get: null, own: true },
   { key: 'mumbai', cameraId: 'clip-mumbai', name: 'Mumbai road', get: 'https://pixabay.com/videos/id-120678/' },
   { key: 'mandalay', cameraId: 'clip-mandalay', name: 'Mandalay junction', get: null },
 ]
@@ -37,7 +37,7 @@ export const CLIP_CAMERAS: Camera[] = [...CLIPS, { cameraId: CLOSE_CAMERA, name:
   lon: 0,
   status: 'online',
   scene: 'Recorded road video',
-  stream: { kind: 'file', label: c.own ? 'Our own test video, faces blurred' : 'Public video, faces and plates blurred', public_sample: true },
+  stream: { kind: 'file', label: c.own ? 'My own test video, faces blurred' : 'Public video, faces and plates blurred', public_sample: true },
   frame: { width: 1920, height: 1080, fps: 30 },
   speed_limit_kmh: 40,
   calibration: null,

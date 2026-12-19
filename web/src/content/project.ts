@@ -1,5 +1,5 @@
 /**
- * Public-page content. Every number here is a cited figure from PRD section 2.
+ * Public-page content. Every number here is a cited figure, the same as in the idea document.
  * No TRAZEAI results appear on the public page: none have been measured yet.
  */
 
@@ -11,13 +11,13 @@ export interface Source {
 
 export const SOURCES: Source[] = [
   { id: 1, text: 'Ministry of Road Transport and Highways (MoRTH), Road Accidents in India 2024.' },
-  { id: 2, text: 'Ministry of Road Transport and Highways (MoRTH), Road Accidents in India 2023.' },
+  { id: 2, text: 'Ministry of Road Transport and Highways (MoRTH), Road Accidents in India 2025.', url: 'https://morth.gov.in/backend/documents/uploaded/Road%20Accidents%20in%20India%202025.pdf' },
   {
     id: 3,
     text: 'Liu B. et al., Helmets for preventing injury in motorcycle riders. Cochrane Database of Systematic Reviews, 2008.',
   },
-  { id: 4, text: 'Reply in Parliament on uninsured vehicles, March 2023.' },
-  { id: 5, text: 'Kanniyakumari Superintendent of Police, quoted in The Times of India, June 2026.' },
+  { id: 4, text: 'Supreme Court of India, 4 August 2026, 2026 INSC 793, page 8.', url: 'https://api.sci.gov.in/supremecourt/2025/8827/8827_2025_8_1501_72912_Judgement_04-Aug-2026.pdf' },
+  { id: 5, text: 'The News Minute, 31 August 2025: Chennai to install 170 new ANPR cameras, for ₹3.74 crore.' },
   {
     id: 6,
     text: "Deccan Herald: digital billboard at Bengaluru's Trinity Circle displays traffic violations in real time.",
@@ -33,12 +33,13 @@ export const SOURCES: Source[] = [
     text: "LatestLY: Gurugram's new AI traffic screen shows pending challans and expired PUC at Sohna Chowk.",
     url: 'https://www.latestly.com/india/news/gurugrams-new-ai-traffic-screen-shows-pending-challans-expired-puc-at-sohna-chowk-video-7542212.html',
   },
+  { id: 9, text: 'The Times of India, June 2026: price of one number plate camera, about ₹40,000.' },
 ]
 
 export interface Module {
   code: string
   /** Road sign that stands for the check on the project page. */
-  sign: 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'crash' | 'documents' | 'board'
+  sign: 'helmet' | 'triple' | 'speed' | 'wrong-side' | 'phone' | 'crossing' | 'crash' | 'plate' | 'documents' | 'board'
   name: string
   body: string
   outcome: 'review' | 'feedback' | 'engineering' | 'alert' | 'simulated' | 'experimental' | 'public'
@@ -78,7 +79,7 @@ export const MODULES: Module[] = [
     name: 'Speed',
     body: 'Measures speed on the calibrated road and shows the rider their speed on the LED board.',
     outcome: 'feedback',
-    why: { text: 'Over-speeding is linked to about 70% of crashes.', cite: 2 },
+    why: { text: 'Over-speeding killed 1,30,134 people in 2025.', cite: 2 },
   },
   {
     code: 'F4',
@@ -86,7 +87,7 @@ export const MODULES: Module[] = [
     name: 'Wrong-side riding',
     body: 'Flags a vehicle that moves against the allowed direction for more than a set distance.',
     outcome: 'review',
-    why: { text: 'Wrong-side driving killed 9,432 people in 2023, 5.5% of all road deaths.', cite: 2 },
+    why: { text: 'Wrong-side driving killed 8,751 people in 2025.', cite: 2 },
   },
   {
     code: 'F5',
@@ -94,6 +95,14 @@ export const MODULES: Module[] = [
     name: 'Phone use while riding',
     body: 'Needs two cues together: a phone near the head or hand, and a matching pose.',
     outcome: 'experimental',
+    why: { text: 'Phone use killed 1,772 people in 2025.', cite: 2 },
+  },
+  {
+    code: 'F6',
+    sign: 'plate',
+    name: 'Number plate',
+    body: 'Finds the plate and reads it, with one line or two. The camera must be near enough.',
+    outcome: 'review',
   },
   {
     code: 'F7',
@@ -109,7 +118,7 @@ export const MODULES: Module[] = [
     name: 'Insurance and FC',
     body: 'Checks insurance, fitness certificate and pollution certificate from the number plate.',
     outcome: 'simulated',
-    why: { text: '54% of vehicles on Indian roads are uninsured, most of them two-wheelers.', cite: 4 },
+    why: { text: 'About 22% of road accidents involve a vehicle without insurance.', cite: 4 },
   },
   {
     code: 'F9',
@@ -127,7 +136,6 @@ export interface Dataset {
   licence: string
 }
 
-/** PRD section 5, verbatim facts. */
 export const DATASETS: Dataset[] = [
   { need: 'Indian vehicles on CCTV', name: 'UVH-26 (IISc AIM; images from Bengaluru Safe City cameras)', gives: 'Pretrained detectors for 14 Indian vehicle classes', licence: 'Data CC BY 4.0; RT-DETR models Apache 2.0; YOLO11 models AGPL-3.0' },
   { need: 'Close pictures of riders', name: 'Road camera pictures from Tamil Nadu, used with permission', gives: 'Teaching the model that counts people on a bike, and the pictures to test on this site', licence: 'Not public. Only the samples on this site are shared' },
@@ -152,7 +160,7 @@ export const LEGAL_BASIS = [
 ]
 
 /**
- * Caption for the builder's recognition by the Kanniyakumari District SP (PRD section 3).
+ * Caption for the builder's recognition by the Kanniyakumari District SP.
  * It must say what the recognition was for, so it is never read as an endorsement of TRAZEAI.
  */
 export const RECOGNITION = {

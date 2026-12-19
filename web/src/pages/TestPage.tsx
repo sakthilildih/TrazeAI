@@ -1,4 +1,4 @@
-/** Give a photo, and our own models say what is wrong in it. They run in this browser: the photo is sent nowhere. */
+/** Give a photo, and my own models say what is wrong in it. They run in this browser: the photo is sent nowhere. */
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Bike, CircleCheck, CircleX, ImageUp, Loader, Lock, ScanLine } from 'lucide-react'
@@ -209,7 +209,7 @@ export default function TestPage() {
             </>
           ) : state.at !== 'failed' ? (
             <div className="panel p-5 sm:p-6">
-              <h2 className="font-display text-[22px] font-[700]">What our models say about a photo</h2>
+              <h2 className="font-display text-[22px] font-[700]">What my models say about a photo</h2>
               <ul className="mt-3 space-y-2 text-[16px]">
                 {['Who wears no helmet', 'Three people on one bike', 'A phone in the hand', 'The number plate, and the number on it', 'The fine for it, and what the LED board shows'].map((t) => (
                   <li key={t} className="flex items-center gap-2.5">
@@ -229,7 +229,7 @@ export default function TestPage() {
           Upload photos like these
         </h2>
         <p className="mt-1 max-w-[80ch] text-[15px] leading-snug text-fg-2">
-          Our models learned from this kind: one bike, from near, in daylight. Click one to test it now. Real road camera pictures from Tamil Nadu, used with permission. The number plates are the real ones, and faces are blurred.
+          My models learned from this kind: one bike, from near, in daylight. Click one to test it now. Real road camera pictures from Tamil Nadu, used with permission. The number plates are the real ones, and faces are blurred.
         </p>
         <div className="mt-4 space-y-5">
           {GROUPS.map((g) => (

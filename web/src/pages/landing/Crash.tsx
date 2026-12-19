@@ -4,7 +4,7 @@ import { Section, Title } from './Section'
 
 const CHAIN = [
   {
-    title: 'Our model finds the crash',
+    title: 'My model finds the crash',
     body: 'It looks at every vehicle, 5 times a second. A sudden jump of the score at one place raises the alarm. Still experimental.',
   },
   {

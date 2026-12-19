@@ -272,7 +272,7 @@ function detailRows(e: TrazeEvent, camName: string): [string, ReactNode][] {
       break
   }
   if (e.votes) rows.push(['Pictures that agree', `${e.votes.agreeing} of ${e.votes.frames}`])
-  // for the real videos this number is measured: how often such alerts were right in our own test
+  // for the real videos this number is measured: how often such alerts were right in my own test
   const measured = !!e.evidence.credit && (e.type === 'no_helmet' || e.type === 'triple_riding')
   rows.push(
     measured

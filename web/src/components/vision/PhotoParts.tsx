@@ -52,4 +52,4 @@ export function PlateCut({ url, plate, width, className = 'h-[46px]' }: { url: s
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const says = (p: Progress | null) =>
-  !p ? 'Opening the photo…' : p.step === 'models' ? `Loading our models, once only: ${Math.round((100 * p.loaded) / p.total)}%` : p.step === 'riders' ? 'Looking at the riders…' : 'Reading the number plate…'
+  !p ? 'Opening the photo…' : p.step === 'models' ? `Loading my models, once only: ${Math.round((100 * p.loaded) / p.total)}%` : p.step === 'riders' ? 'Looking at the riders…' : 'Reading the number plate…'

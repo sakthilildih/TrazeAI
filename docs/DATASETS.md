@@ -66,4 +66,4 @@ blurred faces and their real number plates (`training/samples.py`). Days used fo
 - Plate images are grayscale, and the val and test sets are small.
 - Phone images are mostly close-ups of people on foot, not riders.
 - Accident comes from only 32 videos, so its score will be rough.
-- Everything in `helmet` and `triple_riding` that we viewed is daytime.
+- Everything in `helmet` and `triple_riding` that I viewed is daytime.

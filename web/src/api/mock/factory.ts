@@ -1,5 +1,5 @@
 /**
- * Builders for demo events and the SIMULATED Vahan document service (PRD F8: VahanAdapter).
+ * Builders for demo events and the SIMULATED Vahan document service.
  * Nothing produced here is a real record or a measured result.
  */
 import type {
@@ -100,7 +100,7 @@ export function exampleVehicle(plateText: string, now: number): DocumentCheck | 
   return { ...simulatedVahan(plateText, v.cls, now), documents }
 }
 
-/** The papers of a vehicle in one of our own test videos, from the made-up register of the engine. */
+/** The papers of a vehicle in one of my own test videos, from the made-up register of the engine. */
 export function checkFromPapers(p: ClipPlate, now: number): DocumentCheck {
   const documents = (['insurance', 'registration_fitness', 'puc'] as DocumentKind[]).map((kind) => {
     const until = p.papers[kind]

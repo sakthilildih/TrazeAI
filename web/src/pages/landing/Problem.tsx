@@ -3,9 +3,9 @@ import { Cite } from '../../components/content/ProjectContent'
 import { useElementSize } from '../../lib/hooks'
 import { Section, Title, Wide } from './Section'
 
-/** Two-wheeler riders and pillions killed in 2023, and the share without a helmet (source 2). */
-const DEATHS = 77_539
-const NO_HELMET = 0.7
+/** Two-wheeler riders and pillions killed in 2025, and the share without a helmet (source 2). */
+const DEATHS = 88_070
+const NO_HELMET = 59_161 / DEATHS
 
 /** A few close shades of each colour, so the field looks like a crowd and not a flat block. */
 const RED = ['#f5535a', '#ee3f48', '#e23640', '#f86a70']
@@ -18,7 +18,7 @@ function shadeOf(i: number) {
   return (h ^ (h >>> 13)) & 3
 }
 
-/** One dot for each person, filled column by column, so the red part is also 70% of the width. */
+/** One dot for each person, filled column by column, so the red part is also 67% of the width. */
 function DotField() {
   const [wrap, size] = useElementSize<HTMLDivElement>()
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -75,7 +75,7 @@ function DotField() {
       <canvas
         ref={canvas}
         role="img"
-        aria-label="77,539 dots, one for each two-wheeler rider or pillion killed in 2023. About 70% of the dots are red: those people were not wearing a helmet."
+        aria-label="88,070 dots, one for each two-wheeler user killed in 2025. 59,161 of the dots are red: those people were not wearing a helmet."
         className="block h-[min(62vw,920px)] w-full max-sm:h-[900px]"
       />
     </div>
@@ -100,7 +100,7 @@ export function Problem() {
     <Section id="problem" tone="asphalt">
       <Wide>
         <Title id="problem-h" className="!max-w-none !text-[clamp(36px,6.3vw,104px)]">
-          77,539 riders and pillions died on India&rsquo;s roads in 2023.
+          88,070 two-wheeler users died on India&rsquo;s roads in 2025.
         </Title>
         <p className="mt-7 text-[clamp(18px,1.7vw,24px)] leading-[1.4] text-white/90">
           Every dot below is one of them.
@@ -109,9 +109,9 @@ export function Problem() {
       </Wide>
       <div className="relative mt-12 text-[clamp(15px,1.3vw,19px)] leading-tight font-[700]">
         <Wide>
-          <p className="max-w-[46vw] pb-3 text-[#ff8a8f]">About 70% were not wearing a helmet</p>
+          <p className="max-w-[46vw] pb-3 text-[#ff8a8f]">59,161 of them, two in three, wore no helmet</p>
         </Wide>
-        <p className="absolute bottom-3 left-[70%] text-white" aria-hidden>
+        <p className="absolute bottom-3 left-[68%] text-white" aria-hidden>
           The rest
         </p>
       </div>
