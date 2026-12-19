@@ -1,6 +1,8 @@
 # Large or licence-restricted files: fetched by scripts, never committed
 data/
-models/
+models/*
+!models/trained/
+models/trained/*
 samples/
 !web/public/samples/
 logs/
@@ -12,7 +14,13 @@ dist/
 *.pt
 *.pth
 *.onnx
-# except the small copies that run in the browser
+# except our own five models
+!models/trained/helmet.pt
+!models/trained/phone.pt
+!models/trained/plate.pt
+!models/trained/riders_far.pt
+!models/trained/crash.pt
+# and the small copies that run in the browser
 !web/public/vision/*.onnx
 .DS_Store
 .env

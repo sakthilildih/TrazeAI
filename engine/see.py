@@ -30,8 +30,10 @@ NEAR = 70  # a bike must be this many pixels tall before we judge the people on 
 class Eyes:
     """The trained models."""
 
-    def __init__(self, device="mps"):
+    def __init__(self, device=None):
+        import torch
         from ultralytics import YOLO
+        device = device or ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
         files = dict(vehicles="uvh26/UVH-26-MV-YOLOv11-S.pt", people="yolo/yolo11m.pt", heads="trained/helmet.pt",
                      phones="trained/phone.pt", plates="trained/plate.pt", riders="trained/riders_far.pt")
         self.model = {k: YOLO(str(ROOT / "models" / f)) for k, f in files.items()}
@@ -39,7 +41,7 @@ class Eyes:
 
     def __call__(self, name, ims, size, conf, classes=None):
         """For each picture: rows of x1, y1, x2, y2, confidence, class."""
-        r = self.model[name].predict(ims, imgsz=size, conf=conf, classes=classes, device=self.device, quantize=16, verbose=False)
+        r = self.model[name].predict(ims, imgsz=size, conf=conf, classes=classes, device=self.device, quantize=None if self.device == "cpu" else 16, verbose=False)
         return [x.boxes.data.cpu().numpy().astype(np.float32) for x in r]
 
     def closeups(self, name, ims, size, conf, classes=None, batch=6):
