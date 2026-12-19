@@ -16,7 +16,7 @@ export function Closing() {
           </p>
           <Link
             to="/app/live"
-            className="mt-8 inline-flex h-13 items-center rounded-[var(--radius-control)] bg-marigold px-7 text-[17px] font-[720] text-asphalt transition-colors hover:bg-marigold-2"
+            className="mt-8 inline-flex h-13 items-center rounded-[var(--radius-control)] bg-white px-7 text-[17px] font-[720] text-asphalt transition-colors hover:bg-ink-3"
           >
             Open control room
           </Link>

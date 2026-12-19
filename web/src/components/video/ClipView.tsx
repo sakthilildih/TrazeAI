@@ -213,7 +213,7 @@ export function ClipMissing({ clip }: { clip: Clip }) {
       {clip.get ? (
         <p className="max-w-[56ch] text-[15px] leading-relaxed">
           We may show it, but not pass the file on.{' '}
-          <a href={clip.get} target="_blank" rel="noreferrer" className="font-semibold text-marigold underline underline-offset-2">
+          <a href={clip.get} target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-2">
             Download it from Pixabay
           </a>
           , then follow the two steps in engine/README.md.

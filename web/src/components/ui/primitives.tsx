@@ -14,7 +14,7 @@ const VARIANT: Record<Variant, string> = {
   ghost: 'text-fg-2 enabled:hover:text-asphalt enabled:hover:bg-ink-3',
   danger: 'bg-violation text-white enabled:hover:bg-[#a3121d]',
   safe: 'bg-safe text-white enabled:hover:bg-[#075f39]',
-  warning: 'bg-marigold text-asphalt enabled:hover:bg-marigold-2',
+  warning: 'bg-asphalt text-white enabled:hover:bg-asphalt-3',
 }
 const SIZE: Record<Size, string> = {
   sm: 'h-9 px-3 text-[14px] gap-1.5',
@@ -92,7 +92,7 @@ export function ExperimentalBadge({ className }: { className?: string }) {
   return (
     <span
       title="Experimental module: always sent to human review; accuracy reported honestly."
-      className={cx('inline-flex items-center gap-1 rounded-[5px] bg-marigold-3 px-2 py-0.5 text-[12.5px] font-[680] text-warning', className)}
+      className={cx('inline-flex items-center gap-1 rounded-[5px] bg-ink-3/70 px-2 py-0.5 text-[12.5px] font-[680] text-warning', className)}
     >
       <FlaskConical aria-hidden className="size-3.5" />
       Experimental
@@ -106,7 +106,7 @@ export type { Tone }
 
 const TONE_CLASS: Record<Tone, string> = {
   violation: 'text-violation bg-violation/10',
-  warning: 'text-warning bg-marigold-3',
+  warning: 'text-warning bg-ink-3/70',
   safe: 'text-safe bg-safe/11',
   info: 'text-info bg-info/10',
   neutral: 'text-fg-2 bg-ink-3/75',

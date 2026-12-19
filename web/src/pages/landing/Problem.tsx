@@ -83,7 +83,7 @@ function DotField() {
 }
 
 const SHARES = [
-  { pct: 46.2, label: 'Two-wheeler riders and pillions', bar: 'bg-marigold', cite: true },
+  { pct: 46.2, label: 'Two-wheeler riders and pillions', bar: 'bg-white', cite: true },
   {
     pct: 20.6,
     label: 'Pedestrians',

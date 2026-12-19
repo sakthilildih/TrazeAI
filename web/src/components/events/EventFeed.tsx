@@ -57,7 +57,7 @@ export function EventRow({
         data-event-id={event.id}
         className={cx(
           'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-offset-[-3px]',
-          selected ? 'bg-marigold-3' : 'hover:bg-ink-2',
+          selected ? 'bg-ink-3/70' : 'hover:bg-ink-2',
         )}
       >
         <EventIcon type={event.type} size="sm" />

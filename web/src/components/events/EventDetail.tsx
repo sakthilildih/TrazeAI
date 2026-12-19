@@ -358,7 +358,7 @@ export function EventDetail({
       <EvidenceFrame event={event} cameraName={camName}>
         <div className="absolute right-2 bottom-2">
           {isRevealed ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-marigold px-2.5 py-1 text-[12.5px] font-bold text-asphalt">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-asphalt px-2.5 py-1 text-[12.5px] font-bold text-white">
               <Eye aria-hidden className="size-3.5" />
               Revealed, blurs in <span className="tabular">{secondsLeft} s</span>
             </span>

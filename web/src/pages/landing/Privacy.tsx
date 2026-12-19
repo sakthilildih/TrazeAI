@@ -53,7 +53,7 @@ function RevealDemo() {
           loading="lazy"
           className={cx('absolute inset-0 size-full object-cover transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')}
         />
-        {open ? <p className="absolute right-4 bottom-4 rounded-[6px] bg-marigold px-2.5 py-1 text-[15px] font-[700] text-asphalt">Blurs again in {left} s</p> : null}
+        {open ? <p className="absolute right-4 bottom-4 rounded-[6px] bg-white px-2.5 py-1 text-[15px] font-[700] text-asphalt">Blurs again in {left} s</p> : null}
       </div>
       <div className="p-5">
         <fieldset disabled={open} className="space-y-1.5 disabled:opacity-55">

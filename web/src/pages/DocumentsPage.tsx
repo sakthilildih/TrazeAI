@@ -73,7 +73,7 @@ function PictureToPapers() {
               aria-label={`Picture ${i + 1}`}
               aria-pressed={s === sample}
               onClick={() => setParams({ sample: s.name }, { replace: true })}
-              className={cx('block overflow-hidden rounded-[8px] ring-2', s === sample ? 'ring-marigold' : 'ring-transparent hover:ring-asphalt')}
+              className={cx('block overflow-hidden rounded-[8px] ring-2', s === sample ? 'ring-asphalt' : 'ring-transparent hover:ring-line-strong')}
             >
               <img src={`${SAMPLE_URL}${s.name}.jpg`} alt="" loading="lazy" className="h-[104px] w-[84px] object-cover" />
             </button>
@@ -153,7 +153,7 @@ function SeenToday() {
             onClick={() => setKind(k)}
             className={cx(
               'rounded-[10px] border-2 px-3 py-3 text-left transition-colors sm:px-4',
-              kind === k ? 'border-asphalt bg-marigold-3' : 'border-line bg-ink-1 hover:border-line-strong hover:bg-ink-2',
+              kind === k ? 'border-asphalt bg-ink-3/70' : 'border-line bg-ink-1 hover:border-line-strong hover:bg-ink-2',
             )}
           >
             <span className="numeral block text-[32px] leading-none text-fg">{flags.data ? expired[k].length : '…'}</span>
@@ -166,7 +166,7 @@ function SeenToday() {
           const doc = c.documents.find((d) => d.kind === kind)!
           return (
             <li key={`${c.plate_masked}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line px-5 py-3 last:border-0 sm:px-6">
-              <PlateText className={cx('w-[118px] justify-center', needsFitness(c.vehicle_cls) && '!bg-marigold')}>{c.plate_masked}</PlateText>
+              <PlateText className={cx('w-[118px] justify-center', needsFitness(c.vehicle_cls) && '!bg-plate-yellow')}>{c.plate_masked}</PlateText>
               <span className="w-[120px] text-[15px] font-[600]">{VEHICLE_LABEL[c.vehicle_cls]}</span>
               <span className="tabular text-[14px] text-fg-2">
                 {docLabel(kind, c.vehicle_cls)} {docSays(doc, c.checked_at).date.replace(/^E/, 'e')}

@@ -12,7 +12,7 @@ export function Hero() {
   const clip = useClip(CLIP)
   const [paused, setPaused] = useState(useReducedMotion())
   return (
-    <section aria-label="TRAZEAI" className="bg-marigold px-5 pt-[clamp(96px,14svh,150px)] pb-[clamp(40px,7svh,80px)] sm:px-8 lg:px-12">
+    <section aria-label="TRAZEAI" className="bg-white px-5 pt-[clamp(96px,14svh,150px)] pb-[clamp(40px,7svh,80px)] sm:px-8 lg:px-12">
       <div className="mx-auto grid max-w-[1480px] items-center gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <div>
           <HeroCopy />

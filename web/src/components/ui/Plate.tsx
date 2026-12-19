@@ -10,7 +10,7 @@ export function Plate({ children, className, style }: { children: ReactNode; cla
   )
 }
 
-/** One row of choices. The chosen one is painted kerb yellow. */
+/** One row of choices. The chosen one is black. */
 export function Choice<T extends string | number>({
   label,
   value,
@@ -34,7 +34,7 @@ export function Choice<T extends string | number>({
             key={String(o.value)}
             className={cx(
               'relative flex h-9 min-w-11 flex-auto cursor-pointer items-center justify-center rounded-[6px] px-2.5 text-[15px] font-[680] whitespace-nowrap transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-info',
-              o.value === value ? 'bg-marigold text-asphalt' : 'text-fg-2 hover:bg-white/70 hover:text-asphalt',
+              o.value === value ? 'bg-asphalt text-white' : 'text-fg-2 hover:bg-white/70 hover:text-asphalt',
             )}
           >
             <input type="radio" name={id} className="sr-only" checked={o.value === value} onChange={() => onChange(o.value)} aria-label={o.spoken ?? o.label} />

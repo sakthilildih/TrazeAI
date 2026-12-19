@@ -54,7 +54,7 @@ export function Crash() {
           <ol className="mt-10 space-y-8">
             {CHAIN.map((c, i) => (
               <li key={c.title} className="grid grid-cols-[2.4rem_1fr]">
-                <span className="numeral text-[34px] text-marigold">{i + 1}</span>
+                <span className="numeral text-[34px] text-white">{i + 1}</span>
                 <div>
                   <h3 className="text-[20px] leading-tight font-[720]" style={{ fontStretch: '104%' }}>
                     {c.title}
@@ -83,7 +83,7 @@ export function Crash() {
           </div>
           <p className="mt-8 text-[16px] leading-[1.5] text-white/85">
             Real links to 108, 112 and the police need government access, so they are simulated and labelled.{' '}
-            <Link to="/app/crash" className="font-[680] text-marigold underline decoration-2 underline-offset-4 hover:no-underline">
+            <Link to="/app/crash" className="font-[680] text-white underline decoration-2 underline-offset-4 hover:no-underline">
               Stage a crash in the control room
             </Link>
           </p>

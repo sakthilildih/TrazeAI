@@ -38,7 +38,7 @@ export function Header() {
   }, [open])
 
   return (
-    <header className={cx('fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-200', solid || open ? 'bg-white shadow-[0_1px_0_var(--color-line)]' : 'on-yellow')}>
+    <header className={cx('fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-200', solid || open ? 'bg-white shadow-[0_1px_0_var(--color-line)]' : '')}>
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-5 sm:px-8 lg:px-12">
         <a href="#main" className="rounded-md" aria-label="TRAZEAI, top of page">
           <Logo />

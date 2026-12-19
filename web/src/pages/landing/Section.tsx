@@ -6,7 +6,6 @@ const TONE = {
   pavement: 'bg-ink-0 text-fg',
   asphalt: 'on-dark bg-asphalt text-white',
   blue: 'on-dark bg-signblue text-white',
-  yellow: 'on-yellow bg-marigold text-asphalt',
 } as const
 
 export function Wide({ children, className }: { children: ReactNode; className?: string }) {

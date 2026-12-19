@@ -107,7 +107,7 @@ export function Wiring({ step, part, onPart }: { step: number; part: PartId | nu
         className="cursor-pointer outline-none transition-opacity duration-300"
         style={{ opacity: on || near === id ? 1 : 0.5 }}
       >
-        <rect x={x - 7} y={y - 7} width={w + 14} height={h + 14} rx={11} fill={on ? 'rgba(255,198,41,.09)' : 'transparent'} stroke="#ffc629" strokeWidth={2.5} strokeOpacity={on ? 1 : near === id ? 0.7 : 0} />
+        <rect x={x - 7} y={y - 7} width={w + 14} height={h + 14} rx={11} fill={on ? 'rgba(255,255,255,.09)' : 'transparent'} stroke="#ffffff" strokeWidth={2.5} strokeOpacity={on ? 1 : near === id ? 0.7 : 0} />
         {children}
       </g>
     )
@@ -302,7 +302,7 @@ export function Wiring({ step, part, onPart }: { step: number; part: PartId | nu
                 <rect key={i} x={571 + i * 9.6} y={291} width={5.4} height={78} fill={i % 2 ? '#c9d0da' : '#dde2e9'} />
               ))}
               <rect x={576} y={315} width={72} height={30} rx={3} fill="#14171c" />
-              <text x={612} y={335.5} textAnchor="middle" fontSize={15} fontWeight={740} fill="#ffc629">
+              <text x={612} y={335.5} textAnchor="middle" fontSize={15} fontWeight={740} fill="#ffffff">
                 5 TOPS
               </text>
               {/* memory, ports and lights */}

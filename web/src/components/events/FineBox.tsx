@@ -19,7 +19,7 @@ export function FineBox({ event }: { event: TrazeEvent }) {
           ? 'Approved. The fine goes to the owner of the vehicle.'
           : 'Approved. A warning only, as set for this board.'
   return (
-    <section aria-label="Fine" className={cx('rounded-[10px] border-2 p-4', status === 'approved' && sent ? 'border-safe bg-safe/6' : status === 'rejected' ? 'border-line bg-ink-2' : 'border-marigold bg-marigold-3/60')}>
+    <section aria-label="Fine" className={cx('rounded-[10px] border-2 p-4', status === 'approved' && sent ? 'border-safe bg-safe/6' : status === 'rejected' ? 'border-line bg-ink-2' : 'border-asphalt bg-ink-2')}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="panel-title flex items-center gap-2">
           <Gavel aria-hidden className="size-[18px]" />

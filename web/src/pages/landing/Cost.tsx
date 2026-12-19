@@ -3,7 +3,7 @@ import { Section, Title, Wide } from './Section'
 
 export function Cost() {
   return (
-    <Section id="cost" tone="yellow">
+    <Section id="cost" tone="pavement">
       <Wide>
         <Title id="cost-h">The cameras are already up.</Title>
         <div className="mt-12 grid gap-x-16 gap-y-14 md:grid-cols-2">

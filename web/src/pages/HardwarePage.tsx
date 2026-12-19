@@ -60,7 +60,7 @@ function Story() {
               }}
               className={cx(
                 'relative flex h-14 min-w-max flex-1 items-center justify-center gap-2.5 px-4 text-[15.5px] font-[680] transition-colors',
-                on ? 'bg-marigold text-asphalt' : 'text-white/82 hover:bg-white/8 hover:text-white',
+                on ? 'bg-white text-asphalt' : 'text-white/82 hover:bg-white/8 hover:text-white',
               )}
             >
               {i < 4 ? <span className="numeral text-[21px]">{i + 1}</span> : <Zap aria-hidden className="size-[18px]" strokeWidth={2.4} />}
@@ -76,7 +76,7 @@ function Story() {
         </div>
         {p ? (
           <ul className="flex flex-wrap items-center gap-2 text-[14.5px] font-[600] lg:max-w-[46%] lg:justify-end">
-            {p.price ? <li className="numeral mr-2 text-[30px] text-marigold">{rupees(p.price)}</li> : null}
+            {p.price ? <li className="numeral mr-2 text-[30px] text-white">{rupees(p.price)}</li> : null}
             {p.facts.map((f) => (
               <li key={f} className="rounded-[7px] bg-white/11 px-2.5 py-1">
                 {f}

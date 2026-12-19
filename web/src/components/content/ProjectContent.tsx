@@ -91,7 +91,7 @@ export function SourceList({ className }: { className?: string }) {
   return (
     <ol className={cx('space-y-2 text-[14.5px] leading-snug text-fg-2 [.on-dark_&]:text-white/80', className)}>
       {SOURCES.map((s) => (
-        <li key={s.id} id={`source-${s.id}`} className="flex scroll-mt-24 gap-2.5 rounded-[4px] target:bg-marigold target:px-2 target:py-1 target:text-asphalt">
+        <li key={s.id} id={`source-${s.id}`} className="flex scroll-mt-24 gap-2.5 rounded-[4px] target:bg-white target:px-2 target:py-1 target:text-asphalt">
           <span className="tabular w-5 shrink-0 text-right font-semibold">{s.id}</span>
           {s.url ? (
             <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline decoration-1 underline-offset-[3px] hover:decoration-2">
@@ -113,7 +113,7 @@ export function Cite({ n }: { n: number }) {
     <sup className="relative -top-[0.1em] ml-1 align-top font-sans text-[14px] leading-none font-semibold tracking-normal" style={{ fontStretch: '100%' }}>
       <a
         href={`#source-${n}`}
-        className="rounded-[3px] px-0.5 text-info no-underline hover:underline [.on-dark_&]:text-marigold [.on-yellow_&]:text-asphalt"
+        className="rounded-[3px] px-0.5 text-info no-underline hover:underline [.on-dark_&]:text-white [.on-dark_&]:underline"
         aria-label={`Source ${n}`}
       >
         [{n}]

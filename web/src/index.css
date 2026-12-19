@@ -1,10 +1,9 @@
 @import 'tailwindcss';
 
 /*
-  TRAZEAI design tokens: the colours of an Indian road in daylight.
+  TRAZEAI design tokens: white and black. Only the logo is yellow (and the plates of commercial vehicles, as in real life).
 
-    marigold   kerb paint and the sky of the 3D street: brand, attention, the current choice
-    asphalt    text, dark surfaces
+    asphalt    text, dark surfaces, the current choice
     sign blue  information, links, focus
     violation  red     a rule was broken
     warning    amber   risk or feedback (speed, near-miss, candidate)
@@ -19,9 +18,7 @@
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-marigold: #ffc629;
-  --color-marigold-2: #ffd75e;
-  --color-marigold-3: #fff3cf;
+  --color-plate-yellow: #ffc629;
   --color-asphalt: #20242b;
   --color-asphalt-2: #2d323c;
   --color-asphalt-3: #414855;
@@ -76,8 +73,8 @@
     min-height: 100vh;
   }
   ::selection {
-    background: var(--color-marigold);
-    color: var(--color-asphalt);
+    background: var(--color-asphalt);
+    color: #fff;
   }
   :focus-visible {
     outline: 3px solid var(--color-info);
@@ -86,10 +83,7 @@
   }
   /* on dark and coloured blocks the blue ring would vanish */
   .on-dark :focus-visible {
-    outline-color: var(--color-marigold);
-  }
-  .on-yellow :focus-visible {
-    outline-color: var(--color-asphalt);
+    outline-color: #fff;
   }
   button,
   [role='button'] {
@@ -135,9 +129,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Painted kerb: the black and yellow blocks along every Indian road edge. --block sets their length. */
+/* Painted kerb: the black and white blocks along every Indian road edge. --block sets their length. */
 @utility kerb {
-  background-image: repeating-linear-gradient(90deg, var(--color-marigold) 0 var(--block, 48px), var(--color-asphalt) var(--block, 48px) calc(var(--block, 48px) * 2));
+  background-image: repeating-linear-gradient(90deg, #fff 0 var(--block, 48px), var(--color-asphalt) var(--block, 48px) calc(var(--block, 48px) * 2));
 }
 
 /* Provenance: diagonal hatch = not real (demo or simulated). */
@@ -221,7 +215,7 @@
 }
 @keyframes flash-row {
   from {
-    background-color: var(--color-marigold-3);
+    background-color: var(--color-ink-3);
   }
   to {
     background-color: transparent;
@@ -414,7 +408,7 @@
   width: 14px;
   height: 14px;
   background: var(--color-asphalt);
-  border: 3px solid var(--color-marigold);
+  border: 3px solid #fff;
 }
 @media (prefers-reduced-motion: reduce) {
   .map-pin-crash {

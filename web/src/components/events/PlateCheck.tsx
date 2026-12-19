@@ -30,7 +30,7 @@ const ORDER: DocumentKind[] = ['insurance', 'registration_fitness', 'puc']
 /** An Indian number plate: white for private vehicles, yellow for the ones that work for money. */
 export function IndianPlate({ text, yellow, className }: { text: string; yellow?: boolean; className?: string }) {
   return (
-    <span className={cx('inline-flex items-stretch overflow-hidden rounded-[7px] border-[2.5px] border-asphalt', yellow ? 'bg-marigold' : 'bg-white', className)}>
+    <span className={cx('inline-flex items-stretch overflow-hidden rounded-[7px] border-[2.5px] border-asphalt', yellow ? 'bg-plate-yellow' : 'bg-white', className)}>
       <span aria-hidden className="flex items-end bg-signblue px-1 pb-0.5 text-[9px] font-[760] text-white">
         IND
       </span>
@@ -74,7 +74,7 @@ export function PlateCheck({ read, hint }: { read: PlateRead | null; hint: strin
             })}
           </ul>
           {event ? (
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-[8px] bg-marigold-3 px-3 py-2">
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-[8px] bg-ink-3/70 px-3 py-2">
               <p className="min-w-0 text-[14px] leading-tight">
                 <span className="numeral mr-2 text-[26px]">{fineTotal(finesFor(event))}</span>
                 {event.review.status === 'pending' ? 'waits for an officer' : event.review.status === 'approved' ? 'approved' : 'rejected'}

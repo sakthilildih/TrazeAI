@@ -12,7 +12,7 @@ export function StepPicture({ step }: { step: FlowStep }) {
     <img src={`${FLOW_URL}${step.picture}.webp`} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover" />
   ) : (
     <span aria-hidden className="flex aspect-[16/10] w-full items-center justify-center bg-asphalt">
-      <Icon className="size-14 text-marigold" strokeWidth={1.8} />
+      <Icon className="size-14 text-white" strokeWidth={1.8} />
     </span>
   )
 }
@@ -25,7 +25,7 @@ export function FlowSteps({ steps }: { steps: FlowStep[] }) {
         <li key={s.id} className="overflow-hidden rounded-[10px] border-2 border-line bg-ink-1">
           <div className="relative">
             <StepPicture step={s} />
-            <span aria-hidden className="numeral absolute top-2 left-2 flex size-8 items-center justify-center rounded-full bg-marigold text-[17px] text-asphalt">
+            <span aria-hidden className="numeral absolute top-2 left-2 flex size-8 items-center justify-center rounded-full bg-asphalt text-[17px] text-white ring-2 ring-white">
               {i + 1}
             </span>
           </div>

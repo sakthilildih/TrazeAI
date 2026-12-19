@@ -100,7 +100,7 @@ function OneWayCard({ c, n }: { c: (typeof oneway)[number]; n: number }) {
         ) : (
           <button type="button" onClick={() => setPlaying(true)} aria-label={`Play clip ${n}`} className="group block size-full">
             <img src={`${ONEWAY_URL}${c.name}.webp`} alt="" loading="lazy" className="size-full object-cover" />
-            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-marigold px-3 py-1.5 text-[14.5px] font-[700] text-asphalt group-hover:bg-white">
+            <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[14.5px] font-[700] text-asphalt group-hover:bg-asphalt group-hover:text-white">
               <CirclePlay aria-hidden className="size-4.5" /> Play
             </span>
           </button>
@@ -139,7 +139,7 @@ function Examples() {
             onClick={() => setParams({ kind: k.kind }, { replace: true })}
             className={cx(
               'flex shrink-0 items-center gap-2.5 rounded-[10px] border-2 py-2 pr-4 pl-2.5 text-[16px] font-[680] transition-colors',
-              k === now ? 'border-asphalt bg-marigold text-asphalt' : 'border-line bg-ink-1 hover:border-asphalt',
+              k === now ? 'border-asphalt bg-asphalt text-white' : 'border-line bg-ink-1 hover:border-asphalt',
             )}
           >
             <RoadSign name={k.sign} className="size-8" />

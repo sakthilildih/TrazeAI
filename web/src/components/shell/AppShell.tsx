@@ -79,7 +79,7 @@ function CrashBanner({ crash }: { crash: CrashEvent }) {
       <button
         type="button"
         onClick={() => navigate(`/app/crash?id=${crash.id}`)}
-        className="inline-flex h-11 items-center rounded-[var(--radius-control)] bg-white px-5 text-[15.5px] font-[720] text-violation transition-colors hover:bg-marigold hover:text-asphalt max-sm:w-full max-sm:justify-center"
+        className="inline-flex h-11 items-center rounded-[var(--radius-control)] bg-white px-5 text-[15.5px] font-[720] text-violation transition-colors hover:bg-asphalt hover:text-white max-sm:w-full max-sm:justify-center"
       >
         Open alert
       </button>

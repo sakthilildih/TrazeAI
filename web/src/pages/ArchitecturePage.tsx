@@ -22,7 +22,7 @@ function Box({ node, dark }: { node: Node; dark?: boolean }) {
       <img src={`${FLOW_URL}${node.picture}.webp`} alt="" className="aspect-[16/10] w-full object-cover" />
       <span className="block p-3">
         <span className="block text-[16px] leading-tight font-[720]">{node.title}</span>
-        <span className={cx('mt-1 inline-block rounded-[5px] px-1.5 py-0.5 text-[13px] leading-snug font-[680]', dark ? 'bg-asphalt text-white' : 'bg-marigold text-asphalt')}>{node.tech}</span>
+        <span className={cx('mt-1 inline-block rounded-[5px] px-1.5 py-0.5 text-[13px] leading-snug font-[680]', dark ? 'bg-asphalt text-white' : 'bg-ink-3 text-asphalt')}>{node.tech}</span>
         {node.facts.map((f) => (
           <span key={f} className="mt-1 block text-[13.5px] leading-snug text-fg-2">
             {f}
@@ -71,7 +71,7 @@ function Lanes({ title, text, branches, open, onOpen }: { title: string; text: s
               type="button"
               aria-pressed={open === b.lane}
               onClick={() => onOpen(b.lane)}
-              className={cx('flex h-full w-full flex-col overflow-hidden rounded-[10px] border-[3px] bg-ink-1 text-left', open === b.lane ? 'border-marigold' : 'border-line hover:border-asphalt')}
+              className={cx('flex h-full w-full flex-col overflow-hidden rounded-[10px] border-[3px] bg-ink-1 text-left', open === b.lane ? 'border-asphalt' : 'border-line hover:border-line-strong')}
             >
               <Box node={b.node} />
               <span className="mt-auto block w-full space-y-2 border-t-2 border-dashed border-line-strong bg-ink-2 p-3 text-[13.5px] leading-snug">
@@ -137,7 +137,7 @@ export default function ArchitecturePage() {
             <p className="text-[14px] leading-snug text-fg-2">Type, time, track ID, score, votes and 3 pictures. Faces are blurred with YuNet.</p>
           </div>
           <ArrowRight aria-hidden className="size-8 self-center justify-self-center max-lg:rotate-90" strokeWidth={3} />
-          <div className="rounded-[10px] bg-marigold p-4 text-asphalt">
+          <div className="rounded-[10px] border-[3px] border-asphalt bg-ink-2 p-4">
             <UserCheck aria-hidden className="size-8" />
             <p className="mt-1.5 text-[17px] font-[720]">Officer on the dashboard</p>
             <p className="text-[14px] leading-snug">Yes or no. Every click is written down.</p>
@@ -146,7 +146,7 @@ export default function ArchitecturePage() {
           <ul className="on-dark grid gap-2">
             {ENDS.map((e) => (
               <li key={e.title} className="flex items-center gap-3 rounded-[10px] bg-asphalt px-4 py-2.5 text-white">
-                <e.icon aria-hidden className="size-6 shrink-0 text-marigold" />
+                <e.icon aria-hidden className="size-6 shrink-0 text-white" />
                 <span className="text-[14px] leading-snug">
                   <b className="block text-[15.5px] font-[700]">{e.title}</b>
                   {e.text}
@@ -187,14 +187,14 @@ export default function ArchitecturePage() {
                   <td className="py-2.5 pr-4 whitespace-nowrap">{m.net}</td>
                   <td className="tabular py-2.5 pr-4">{m.input}</td>
                   <td className="py-2.5 pr-4 text-fg-2">{m.data}</td>
-                  <td className="py-2.5">{m.ours ? <span className="rounded-[5px] bg-marigold px-2 py-0.5 text-[13px] font-[700] text-asphalt">Us</span> : <span className="text-fg-2">Ready made</span>}</td>
+                  <td className="py-2.5">{m.ours ? <span className="rounded-[5px] bg-asphalt px-2 py-0.5 text-[13px] font-[700] text-white">Us</span> : <span className="text-fg-2">Ready made</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <div className="rounded-[10px] bg-marigold-3 p-4">
+          <div className="rounded-[10px] bg-ink-3/70 p-4">
             <h3 className="text-[16.5px] font-[700]">Why zoom, and how it differs from SAHI</h3>
             <p className="mt-1 text-[14.5px] leading-snug">SAHI cuts the whole frame into tiles and runs the model on all of them. We cut only where a bike is. A small phone or head becomes large, and empty road costs nothing.</p>
           </div>

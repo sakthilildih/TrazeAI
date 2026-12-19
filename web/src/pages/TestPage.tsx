@@ -72,7 +72,7 @@ function BikeCard({ bike, url, width, n }: { bike: SeenBike; url: string; width:
       </div>
 
       {fines.length ? (
-        <div className="mt-4 rounded-[10px] border-2 border-marigold bg-marigold-3/60 p-4">
+        <div className="mt-4 rounded-[10px] border-2 border-asphalt bg-ink-2 p-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-[14.5px] font-[680]">Fine under the law</h3>
             <ProvenanceBadge kind="simulated" size="sm" title="This demo does not send real fines." />
@@ -143,7 +143,7 @@ export default function TestPage() {
           }}
           onDragLeave={() => setOver(false)}
           onDrop={drop}
-          className={cx('panel p-4 transition-colors', over && 'bg-marigold-3')}
+          className={cx('panel p-4 transition-colors', over && 'bg-ink-3/70')}
         >
           <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="Choose a photo" onChange={(e) => { own(e.target.files?.[0]); e.target.value = '' }} />
           {url ? (
@@ -254,7 +254,7 @@ function SampleRow({ kind, current, onPick }: { kind: string; current: string | 
             onClick={() => onPick(s.name)}
             aria-label={`Test picture ${i + 1}`}
             aria-pressed={current === s.name}
-            className={cx('block w-full overflow-hidden rounded-[8px] ring-2 transition-shadow', current === s.name ? 'ring-marigold' : 'ring-transparent hover:ring-asphalt')}
+            className={cx('block w-full overflow-hidden rounded-[8px] ring-2 transition-shadow', current === s.name ? 'ring-asphalt' : 'ring-transparent hover:ring-line-strong')}
           >
             <img src={`${SAMPLE_URL}${s.name}.jpg`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover object-center" />
           </button>

@@ -61,7 +61,7 @@ function NavList({ counts, onGo }: { counts: Counts; onGo?: () => void }) {
                   className={({ isActive }) =>
                     cx(
                       'flex h-11 items-center gap-3 rounded-[8px] px-3 text-[15.5px] transition-colors',
-                      isActive ? 'bg-marigold font-[720] text-asphalt' : 'font-[560] text-white/82 hover:bg-white/9 hover:text-white',
+                      isActive ? 'bg-white font-[720] text-asphalt' : 'font-[560] text-white/82 hover:bg-white/9 hover:text-white',
                     )
                   }
                 >
@@ -94,7 +94,7 @@ function Foot() {
   )
 }
 
-/** The road down the left side: asphalt, with the current page painted kerb yellow. */
+/** The road down the left side: asphalt, with the current page in white. */
 export function Sidebar({ counts }: { counts: Counts }) {
   return (
     <aside className="no-print on-dark sticky top-0 hidden h-screen w-[244px] shrink-0 flex-col bg-asphalt text-white lg:flex">

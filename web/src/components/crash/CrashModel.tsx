@@ -67,7 +67,7 @@ function Scores({ run }: { run: Run }) {
         <span aria-hidden className="absolute inset-x-0 border-t-2 border-dashed border-asphalt" style={{ bottom: `${CRASH.sure * 100}%` }} />
         {Array.from({ length: run.total }, (_, i) => {
           const s = run.seen[i]?.[0]?.sure ?? 0
-          return <span key={i} className={cx('flex-1 rounded-t-[3px]', run.alarmAt !== null && i >= run.alarmAt ? 'bg-violation-mark' : s >= CRASH.sure ? 'bg-marigold' : 'bg-fg-3/45')} style={{ height: `${Math.max(2, s * 100)}%` }} />
+          return <span key={i} className={cx('flex-1 rounded-t-[3px]', run.alarmAt !== null && i >= run.alarmAt ? 'bg-violation-mark' : s >= CRASH.sure ? 'bg-asphalt' : 'bg-fg-3/45')} style={{ height: `${Math.max(2, s * 100)}%` }} />
         })}
       </div>
       <p className="mt-1.5 text-[13.5px] text-fg-2">Highest crash score in each picture. Dashed line: {CRASH.sure * 100}%. Red: alarm.</p>
@@ -163,13 +163,13 @@ export function CrashModel({ onFound, alerted }: { onFound: (f: CrashFound) => v
       </h2>
       <ol className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {WAY.map((w, i) => (
-          <li key={w.title} className={cx('relative flex items-center gap-3 rounded-[10px] border-2 p-3 transition-colors max-sm:flex-col max-sm:items-start', i <= at ? 'border-asphalt bg-marigold' : 'border-line bg-ink-1')}>
+          <li key={w.title} className={cx('relative flex items-center gap-3 rounded-[10px] border-2 p-3 transition-colors max-sm:flex-col max-sm:items-start', i <= at ? 'border-asphalt bg-asphalt text-white' : 'border-line bg-ink-1')}>
             <w.icon aria-hidden className="size-7 shrink-0" strokeWidth={2} />
             <div className="min-w-0">
               <p className="text-[15.5px] leading-tight font-[720]">{w.title}</p>
-              <p className={cx('text-[13.5px] leading-snug', i <= at ? 'text-asphalt' : 'text-fg-2')}>{w.text}</p>
+              <p className={cx('text-[13.5px] leading-snug', i <= at ? 'text-white/85' : 'text-fg-2')}>{w.text}</p>
             </div>
-            {i < 3 ? <ChevronRight aria-hidden className="absolute top-1/2 -right-[19px] z-10 hidden size-6 -translate-y-1/2 lg:block" strokeWidth={3} /> : null}
+            {i < 3 ? <ChevronRight aria-hidden className="absolute top-1/2 -right-[19px] z-10 hidden size-6 text-asphalt -translate-y-1/2 lg:block" strokeWidth={3} /> : null}
           </li>
         ))}
       </ol>
@@ -182,7 +182,7 @@ export function CrashModel({ onFound, alerted }: { onFound: (f: CrashFound) => v
               type="button"
               aria-pressed={run?.scene?.id === s.id}
               onClick={() => void play(s)}
-              className={cx('block w-full overflow-hidden rounded-[10px] border-[3px] text-left', run?.scene?.id === s.id ? 'border-marigold' : 'border-line hover:border-asphalt')}
+              className={cx('block w-full overflow-hidden rounded-[10px] border-[3px] text-left', run?.scene?.id === s.id ? 'border-asphalt' : 'border-line hover:border-line-strong')}
             >
               <img src={pictureUrl(s, s.cover)} alt="" className="aspect-video w-full object-cover" />
               <span className="flex items-center gap-2 px-2.5 py-2 text-[14.5px] leading-tight font-[660]">
@@ -243,7 +243,7 @@ export function CrashModel({ onFound, alerted }: { onFound: (f: CrashFound) => v
               <li>{looks.length} vehicles cut out and checked in this picture.</li>
               <li>Alarm when the score at one place is over {CRASH.sure * 100}% for 3 pictures and rose by {CRASH.rise * 100} points or more.</li>
             </ul>
-            {run.done && run.alarmAt !== null ? <p className="rounded-[8px] bg-marigold-3 px-3.5 py-3 text-[15.5px] font-[640]">The alert is on the dashboard, and TRAZEAI is calling the nearest ambulance by itself. See below.</p> : null}
+            {run.done && run.alarmAt !== null ? <p className="rounded-[8px] bg-ink-3/70 px-3.5 py-3 text-[15.5px] font-[640]">The alert is on the dashboard, and TRAZEAI is calling the nearest ambulance by itself. See below.</p> : null}
             {run.scene ? <p className="text-[13px] text-fg-2">{run.scene.credit}. Heads and plates blurred.</p> : null}
           </div>
         </div>

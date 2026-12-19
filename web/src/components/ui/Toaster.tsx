@@ -6,7 +6,7 @@ const ICON = { safe: CircleCheck, violation: CircleAlert, warning: TriangleAlert
 const COLOUR: Record<Toast['tone'], string> = {
   safe: 'text-[#4ade9b]',
   violation: 'text-[#ff8f8a]',
-  warning: 'text-marigold',
+  warning: 'text-white',
   info: 'text-[#8fbcff]',
   sim: 'text-[#cdb6ff]',
 }

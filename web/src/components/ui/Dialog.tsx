@@ -5,7 +5,7 @@ import { cx } from '../../lib/cx'
 /**
  * Native <dialog> (modal): focus is trapped by the browser, Esc closes, focus returns to the
  * opener. `open` is controlled by the parent. Looks like a painted sign plate; a warning gets the
- * yellow heading of a roadworks sign.
+ * grey heading.
  */
 export function Dialog({
   open,
@@ -76,7 +76,7 @@ export function Dialog({
               {close}
             </div>
           ) : (
-            <div className={cx('flex items-start justify-between gap-4 px-5 pt-4 pb-4 sm:px-6', warning && 'on-yellow border-b-[2.5px] border-asphalt bg-marigold')}>
+            <div className={cx('flex items-start justify-between gap-4 px-5 pt-4 pb-4 sm:px-6', warning && 'border-b-[2.5px] border-asphalt bg-ink-3')}>
               <div>
                 <h2 id={titleId} className="text-[21px] leading-tight font-[800] tracking-[-0.015em] text-asphalt" style={{ fontStretch: '110%' }}>
                   {title}
