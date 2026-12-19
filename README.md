@@ -30,6 +30,17 @@ No special number plate camera. No fine without a person.
 | **Theme** | 02: Protecting Two-Wheeler Riders and Pedestrians |
 | **Stage** | Working software. The roadside hardware is designed and priced, not yet built |
 
+### For the judges: where to find what
+
+| You score | Look here |
+| --- | --- |
+| Road safety impact | [Impact and how we measure it](#road-safety-impact) |
+| Proof of concept | [Run it in 2 minutes](#4-setup-and-run), [62 tests](#tests), [results and where it fails](#6-results) |
+| Novelty | [Nine things from one normal camera](#one-normal-camera-nine-things-it-can-do), told to the rider at once |
+| Technical soundness | [How it works, 9 models](#3-how-it-works) |
+| Problem and evidence | [The problem and the maths](#1-theme-and-problem), [sources](#sources) |
+| Feasibility and cost | [Parts and wiring](#components-for-one-road-planned-online-prices-december-2026), [pitch deck](submission/TRAZEAI-pitch.pdf) |
+
 **Contents:** [Problem](#1-theme-and-problem) · [Solution](#2-solution-overview) · [How it works](#3-how-it-works) · [Setup](#4-setup-and-run) · [Data and parts](#5-data-and-components) · [Results](#6-results) · [Links](#7-demo-and-pitch-links) · [Team](#8-team)
 
 ## 1. Theme and problem
@@ -55,6 +66,20 @@ Chennai's tender was ₹3.74 crore for 170 cameras: **₹2.2 lakh for each camer
 **Is this a fair comparison?** Not fully. ₹2.2 lakh is a whole project price, and ₹43,836 is our parts only (pole, power, network and fitting
 are extra). So we also checked with the camera price alone: at about ₹40,000 for one ANPR camera, a junction needs 12 × ₹40,000 = ₹4.8 lakh.
 TRAZEAI is still less than half, because it needs one camera where ANPR needs three. The city of 50 junctions is an example.
+
+### Road safety impact
+
+**If 1 in 10 of the people who died without a helmet had worn one, about 2,500 would live every year** (59,161 × 10% × 42%). This is our estimate, not a promise.
+
+| Step | What is known |
+| --- | --- |
+| Cameras change riders | Helmet use rose by **5.3%** after AI helmet cameras at 5 junctions in Thailand, 49,128 people counted ([study](https://tandf.figshare.com/articles/journal_contribution/Change_in_helmet_use_behavior_enforced_by_CCTV_cameras_with_automatic_helmet_use_detection_system_on_an_urban_arterial_road/12517110)) |
+| Roadside boards cut crashes | **5 to 7% fewer crashes** with signs that show drivers their speed, on curves in the USA ([FHWA](https://www.fhwa.dot.gov/publications/research/safety/14020/index.cfm)) |
+| Helmets save lives | **42% lower** risk of death for a rider (Cochrane review, Liu and others, 2008) |
+
+TRAZEAI joins the camera and the board. **How we will measure it:** one junction, 8 weeks. Weeks 1 and 2 with the board off, weeks 3 to 8 with it on,
+and a similar junction without a board to compare. The same camera counts helmets, three on a bike, wrong side for every 1,000 bikes, and the middle speed.
+**Goal:** 5 to 10 points more helmets and wrong-side rides down by a quarter. This has not been tested yet.
 
 ## 2. Solution overview
 
@@ -161,12 +186,14 @@ photo never leaves it.
 | `/app/documents` | From a road picture to the insurance (simulated Vahan) |
 | `/app/accuracy` | What our tests found, good and bad |
 
-**The engine on a road video.** Needs Python 3.12 and [ffmpeg](https://ffmpeg.org). It also needs the trained model files in `models/`,
-which are too big for this repository: [docs/TRAINING.md](docs/TRAINING.md) shows how to make them. The website above needs nothing more.
+**The engine on a road video.** Needs Python 3.12 and [ffmpeg](https://ffmpeg.org). It runs on
+an NVIDIA card, an Apple chip or a plain processor, and chooses by itself. Our five trained models are in [models/trained](models/trained). The script
+gets the three ready-made ones (about 100 MB) and checks them. The sample road video is in the repository.
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+scripts/get_models.sh
 .venv/bin/python engine/run.py mandalay
 ```
 
@@ -212,6 +239,28 @@ Ultralytics YOLO11 and models trained from it are under AGPL-3.0, so this projec
 | **Total** | **₹43,836** |
 
 Pole, power supplies, network switch, 4G router and fitting are extra.
+
+### Wiring (designed, not built yet)
+
+```mermaid
+flowchart LR
+  M[230 V mains] --> G[Breaker and<br>surge guard]
+  G -->|230 V| P[Power supplies]
+  P -->|48 V| S[PoE switch]
+  P -->|12 V| N[Infrared night light]
+  P -->|5 V 3 A, USB-C| R[RDK X3<br>AI computer]
+  P -->|5 V| K[LED card<br>Colorlight 5A-75B]
+  C[4K camera] <-->|one cable:<br>picture and power| S
+  S <-->|network| R
+  R -->|USB to network| K
+  K -->|flat ribbons| L[LED board<br>15 P10 modules]
+  P -->|5 V| L
+  S <-->|network| T[4G router]
+  T -.->|one small picture<br>and the facts| O[Officer in the<br>control room]
+```
+
+**Safety:** breaker and surge guard first, earth wire to the pole and the box, and only 5, 12 and 48 V to the small parts. The night light has no visible flash.
+Step by step, with 3D models: website page `/app/hardware`. Facts: [web/src/content/hardware.ts](web/src/content/hardware.ts).
 
 ## 6. Results
 
