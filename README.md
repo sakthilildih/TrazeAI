@@ -237,5 +237,5 @@ never given as TRAZEAI's results. No police force has tested or endorsed TRAZEAI
 
 - [Road Accidents in India 2025](https://morth.gov.in/backend/documents/uploaded/Road%20Accidents%20in%20India%202025.pdf), Ministry of Road Transport and Highways
 - [Deaths without a helmet in 2025](https://asianews.network/one-death-every-nine-minutes-indias-road-accidents-killed-nearly-60000-people-not-wearing-helmets-in-2025/), The Statesman, 14 December 2026
-- Chennai's 170 ANPR cameras for ₹3.74 crore, The News Minute, 31 August 2025
+- Chennai's 170 ANPR cameras for ₹3.74 crore, The News Minute, 31 August 2025. Price of one ANPR camera, about ₹40,000: The Times of India, June 2026
 - [Supreme Court judgment, 4 August 2026, 2026 INSC 793](https://api.sci.gov.in/supremecourt/2025/8827/8827_2025_8_1501_72912_Judgement_04-Aug-2026.pdf): number plate cameras and insurance, direction 23.1
