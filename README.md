@@ -61,18 +61,29 @@ TRAZEAI is still less than half, because it needs one camera where ANPR needs th
 TRAZEAI works with the video of an ordinary CCTV camera. It finds unsafe riding, shows a message on an LED board while the
 rider is still on that road, and sends the case to an officer. **Nothing becomes a fine without a person.**
 
-| Feature | What it does | State |
-| --- | --- | --- |
-| Helmet | Finds a rider or pillion with a bare head | Works, tested |
-| Three on a bike | Counts the people on a two-wheeler | Works, tested |
-| Wrong side | Learns the direction from the traffic, finds who goes against it | Works, tested |
-| Number plate | Finds the plate and reads it | Works from a near camera |
-| Phone | Finds a phone in the hand or at the ear | Experimental on the road |
-| Speed | Uses the lane lines as a ruler | Estimate, never a fine |
-| Crash | Finds a crash and calls the nearest ambulance by itself | Experimental, the call is simulated |
-| Insurance and FC | Checks the papers behind the number plate | Simulated, needs Vahan access |
-| LED board | Tells the rider what was wrong, thanks those who ride safely | Works on screen |
+### One normal camera. Nine things it can do.
 
+<!-- nine -->
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/features/f-heads.webp" width="100%" alt="Helmet"><br><b>1. Helmet</b><br><b>Finds a rider or a pillion with a bare head, and says which seat.</b><br><br>Our YOLO11s detector, input 640. It looks at every head twice, in colour and in grey, because a black helmet can look like hair. A bare head must score 0.60 or more in 8 of 10 frames.<br><br><b>Test:</b> 88% of alerts right, 83% found (253 photos). From a far camera: 51 of 96 right.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-three.webp" width="100%" alt="Three on a bike"><br><b>2. Three on a bike</b><br><b>Counts the people on one two-wheeler.</b><br><br>Our YOLO11s classifier, input 224, looks at the whole bike. YOLO11m counts the people and the helmet model counts the heads. Half of the score comes from each side, over 15 frames.<br><br><b>Test:</b> 10 of 14 alerts right, 10 of 19 found (353 motorbikes).</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-phone.webp" width="100%" alt="Phone"><br><b>3. Phone</b><br><b>Finds a phone in the hand or at the ear while riding.</b><br><br>Our YOLO11s detector, input 480, trained on 18,765 photos. A phone counts only near a head or a hand, and in 5 of 10 frames.<br><br><b>Test:</b> 91% right, 86% found (2,349 photos, not from road cameras). Experimental.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/features/f-way.webp" width="100%" alt="Wrong side"><br><b>4. Wrong side</b><br><b>Finds who rides against the traffic. Nobody has to draw an arrow.</b><br><br>The road is cut into 32 × 18 cells. Each cell learns its direction from 5 or more vehicles. A rider who goes against it (cos below −0.7) in 8 of 10 frames is caught.<br><br><b>Test:</b> 18 of 18 alerts right, 18 of 26 found (20 minutes, 448 riders).</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-speed.webp" width="100%" alt="Speed"><br><b>5. Speed</b><br><b>Tells a fast rider to slow down.</b><br><br>Lane lines are the ruler: a homography turns pixels into metres, and a line is fitted through 1.2 seconds of movement. The alert starts at 5 km/h over the limit.<br><br><b>Test:</b> An estimate, not yet compared with a speed gun. Never a fine.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-plate.webp" width="100%" alt="Number plate"><br><b>6. Number plate</b><br><b>Finds the plate and reads it, with one line or two.</b><br><br>Our YOLO11s detector finds the plate and PaddleOCR reads it. The text must fit the Indian pattern, so a 5 read as S, or a 0 read as O, is put right. On video, 3 frames must give the same number.<br><br><b>Test:</b> Plate found: 94% right, 97% found (187 photos). Needs a near camera.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/features/f-crash.webp" width="100%" alt="Crash"><br><b>7. Crash</b><br><b>Finds a crash and calls the nearest ambulance by itself.</b><br><br>Our YOLO11s classifier scores every vehicle 5 times a second. An alarm needs 0.70 for 3 frames and a sudden jump of 0.35, so cars that only stand close together give no alarm.<br><br><b>Test:</b> 6 of 8 found, 6 false alarms in 2.5 minutes. Experimental, call simulated.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-papers.jpg" width="100%" alt="Insurance and FC"><br><b>8. Insurance and FC</b><br><b>Checks the insurance and the fitness certificate (FC) behind the plate.</b><br><br>A plate that was read with 0.80 or more goes to the Vahan check. The answer says valid, ending soon or expired. Papers are never shown on the public board, they go to an officer.<br><br><b>Test:</b> The whole path works. The Vahan answer is simulated today.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-board.jpg" width="100%" alt="LED board"><br><b>9. LED board</b><br><b>Tells the rider at once what to change, and thanks those who ride safely.</b><br><br>Only the surest alerts are shown, for 5 seconds each. The plate is partly hidden and faces are blurred with YuNet. All other alerts wait for an officer.<br><br><b>Test:</b> Works on screen. The real board is priced, not built.</td>
+</tr>
+</table>
+<!-- /nine -->
+
+### The working website
 
 <table>
 <tr>
@@ -109,8 +120,20 @@ flowchart LR
 
 One picture never decides. For example, a bare head must be seen in 8 of 10 pictures.
 
-- **Five models of our own** (helmet, rider count, phone, number plate, crash), trained on 50,226 pictures.
-- **Four ready-made models:** UVH-26 (vehicles), YOLO11m (people), PaddleOCR (letters), YuNet (faces, only to blur them).
+| Model | Network | Input | Learned from | Made by |
+| --- | --- | --- | --- | --- |
+| Helmet | YOLO11s detector | 640 | 1,880 Indian road photos | **Us** |
+| Rider count | YOLO11s classifier | 224 | 17,227 pictures, Myanmar and Tamil Nadu | **Us** |
+| Phone | YOLO11s detector | 480 | 18,765 photos | **Us** |
+| Number plate | YOLO11s detector | 640 | 7,550 Indian plate photos | **Us** |
+| Crash | YOLO11s classifier | 224 | 4,804 vehicle pictures | **Us** |
+| Vehicles | YOLO11s | 1280 | UVH-26, Indian traffic | Ready-made |
+| People | YOLO11m | 1280 | COCO | Ready-made |
+| Letters | PaddleOCR | 48 high | | Ready-made |
+| Faces, only to blur them | YuNet | Full picture | | Ready-made |
+
+For the browser, our models are shrunk to 8 bit: 5 to 10 MB each. They run without any cloud.
+
 - `engine/` turns a road video into violations. `web/` is the control room; the same models also run inside the browser.
 - `training/` trains and tests the models. `rules/` follows vehicles. `video/` draws the demo video.
 
