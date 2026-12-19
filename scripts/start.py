@@ -34,7 +34,7 @@ def call(*command, **more):
 
 
 def install(*packages):
-    call(os.environ["UV"], "pip", "install", "-q", "--python", sys.executable, *packages)
+    call(os.environ["UV"], "pip", "install", "--python", sys.executable, *packages)
 
 
 def system():
@@ -142,7 +142,7 @@ def main(mode):
         if mode != "check":
             webbrowser.open(link)
             print("    You can use it now. Try 'Test a picture'.")
-        say("4/4", "Getting the AI engine ready (a big download the first time)")
+        say("4/4", "Getting the AI engine ready (about 1 to 4 GB the first time, please leave this window open)")
         try:
             engine()
         except subprocess.CalledProcessError:
