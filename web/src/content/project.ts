@@ -34,6 +34,26 @@ export const SOURCES: Source[] = [
     url: 'https://www.latestly.com/india/news/gurugrams-new-ai-traffic-screen-shows-pending-challans-expired-puc-at-sohna-chowk-video-7542212.html',
   },
   { id: 9, text: 'The Times of India, June 2026: price of one number plate camera, about ₹40,000.' },
+  {
+    id: 10,
+    text: 'Government of Tamil Nadu, Budget Speech 2026-27, 5 August 2026, paragraphs 115 and 146.',
+    url: 'https://images.assettype.com/dt-next/2026-08-05/q5sjjxhu/TamilNadu_Budget_2026_2027_____English___Date_05_08_2026.pdf',
+  },
+  {
+    id: 11,
+    text: 'DT Next, 27 March 2025: Tiruchy Corporation budget projects Rs 128 crore deficit (₹128.95 crore).',
+    url: 'https://www.dtnext.in/news/tamilnadu/tiruchy-corporation-budget-projects-rs-128-crore-deficit-827883',
+  },
+  {
+    id: 12,
+    text: 'Dharmapuri Municipality, budget 2026-27: planned spending of its three funds, added together.',
+    url: 'https://www.tnurbantree.tn.gov.in/dharmapuri/wp-content/uploads/sites/93/2026/04/DPI-BUDGET-2026-2027.pdf',
+  },
+  {
+    id: 13,
+    text: 'DT Next, 28 August 2024: four new corporations notified, 25 city corporations in Tamil Nadu.',
+    url: 'https://www.dtnext.in/amp/story/news/tamilnadu/orders-issued-for-upgradation-of-municipalities-as-4-new-corporations-in-tn-801395',
+  },
 ]
 
 export interface Module {
