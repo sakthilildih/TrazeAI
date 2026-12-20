@@ -297,7 +297,7 @@ Ultralytics YOLO11 and models trained from it are under AGPL-3.0, so this projec
 
 | Part | Price |
 | --- | --- |
-| Network camera (one that is already on the pole works too) | ₹17,249 |
+| 4K network camera (one that is already on the pole works too) | ₹17,249 |
 | Small AI computer, RDK X3 4 GB | ₹6,216 |
 | Infrared night light | ₹1,500 |
 | LED board, about 4 × 2 ft | ₹18,871 |
@@ -315,7 +315,7 @@ flowchart LR
   P -->|12 V| N[Infrared night light]
   P -->|5 V 3 A, USB-C| R[RDK X3<br>AI computer]
   P -->|5 V| K[LED card<br>Colorlight 5A-75B]
-  C[Network camera] <-->|one cable:<br>picture and power| S
+  C[4K camera] <-->|one cable:<br>picture and power| S
   S <-->|network| R
   R -->|USB to network| K
   K -->|flat ribbons| L[LED board<br>15 P10 modules]
@@ -349,7 +349,7 @@ All tests use pictures or videos that the models did not learn from.
 - **Crash is experimental.** It gives false alarms, and its limits were chosen on the same 8 crashes.
 - **Speed is an estimate.** It has not been compared with a speed gun, so it is only shown to the rider.
 - **Wrong side:** the limits were chosen on two of the four test videos. In the other two it found 6 of 6.
-- **Night and rain** have not been measured on real video.
+- **Night and rain** are not tested on real video yet. The models are ready for it: I trained them with rain, fog and night effects added to the photos. With the same effects on the 253 Indian test photos, the helmet model still finds 83% in rain and 79% at night (83% in clear photos). The number plate model finds 94% and 93% (97% in clear photos).
 - **People who sit close together** hide each other, and small children are missed.
 
 ### What is simulated

@@ -8,7 +8,7 @@ const REAL = `${import.meta.env.BASE_URL}real/`
 const STEPS: { title: string; body: string; src: string | null; alt: string; over?: ReactNode }[] = [
   {
     title: 'A camera that is already there',
-    body: 'A CCTV camera that is already on the pole works, or one normal network camera.',
+    body: 'A CCTV camera that is already on the pole works, or one normal 4K camera.',
     src: `${REAL}step-camera.webp`,
     alt: 'A busy junction in Mandalay, seen from a camera on a pole.',
   },

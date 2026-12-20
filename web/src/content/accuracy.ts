@@ -24,7 +24,7 @@ export const ACCURACY: AccuracyRow[] = [
     status: 'tested',
     tested_on: '96 road camera pictures from Tamil Nadu. The model had not seen them',
     right: [66, 66],
-    says: `Every alert was right, and about 9 of 10 bare heads were found. In a second test with 253 other Indian photos, 88% of its marks were right and it found 83%. The camera must be near the road: from far away only ${test.no_helmet.right[0]} of ${test.no_helmet.right[1]} alerts were right.`,
+    says: `Every alert was right, and about 9 of 10 bare heads were found. In a second test with 253 other Indian photos, 88% of its marks were right and it found 83%. With rain and night effects added to those photos it found 83% and 79%. Real night and rain video is not tested yet. The camera must be near the road: from far away only ${test.no_helmet.right[0]} of ${test.no_helmet.right[1]} alerts were right.`,
   },
   {
     id: 'plate',

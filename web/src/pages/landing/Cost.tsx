@@ -27,7 +27,7 @@ export function Cost() {
             <p className="numeral pb-[0.2em] text-[clamp(72px,9.6vw,140px)] !leading-[0.8] whitespace-nowrap">₹43,836</p>
             <p className="mt-[0.35em] text-[clamp(20px,1.8vw,26px)] leading-tight font-[740]">for all TRAZEAI parts of one road</p>
             <p className="mt-3 max-w-[44ch] text-[17px] leading-[1.5]">
-              One network camera, a small AI computer, a night light and an LED board. With a camera that is already there: ₹26,587.{' '}
+              One 4K camera, a small AI computer, a night light and an LED board. With a camera that is already there: ₹26,587.{' '}
               <Link to="/app/hardware" className="font-[620] underline">
                 See the parts
               </Link>
