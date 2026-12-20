@@ -9,6 +9,7 @@ import { Header } from './landing/Header'
 import { Hero } from './landing/Hero'
 import { Privacy } from './landing/Privacy'
 import { Problem } from './landing/Problem'
+import { RoadTest } from './landing/RoadTest'
 import { Steps } from './landing/Steps'
 
 export default function LandingPage() {
@@ -24,6 +25,7 @@ export default function LandingPage() {
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero />
         <div aria-hidden className="kerb h-5" />
+        <RoadTest />
         <Problem />
         <Checks />
         <Board />

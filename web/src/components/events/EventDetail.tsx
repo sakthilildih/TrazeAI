@@ -31,7 +31,7 @@ import {
   fmtTime,
 } from '../../lib/format'
 import { eventHeadline, eventStatus } from '../../lib/eventText'
-import { CLOSE_CAMERA } from '../../lib/clips'
+import { CLOSE_CAMERA, isRoadTest } from '../../lib/clips'
 import { cx } from '../../lib/cx'
 import { Button, ExperimentalBadge, Kbd, PlateText, ProvenanceBadge, StatusPill } from '../ui/primitives'
 import { Dialog } from '../ui/Dialog'
@@ -365,7 +365,7 @@ export function EventDetail({
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[12.5px] font-semibold text-white">
               <EyeOff aria-hidden className="size-3.5" />
-              {event.camera_id === CLOSE_CAMERA ? 'Faces blurred' : 'Plate and faces blurred'}
+              {event.camera_id === CLOSE_CAMERA ? 'Faces blurred' : isRoadTest(event.camera_id) ? 'Shown as filmed' : 'Plate and faces blurred'}
             </span>
           )}
         </div>
@@ -375,7 +375,7 @@ export function EventDetail({
         {publicSample ? (
           <span className="inline-flex items-center gap-2 text-[13.5px] text-fg-2">
             <EyeOff aria-hidden className="size-4" />
-            {event.camera_id === CLOSE_CAMERA ? 'Faces are blurred. The number plate is the real one, as the camera saw it.' : 'Faces and plates are blurred in the video itself. Nothing to reveal.'}
+            {event.camera_id === CLOSE_CAMERA ? 'Faces are blurred. The number plate is the real one, as the camera saw it.' : isRoadTest(event.camera_id) ? 'My own road test, shown as filmed. Nothing is hidden, so there is nothing to reveal.' : 'Faces and plates are blurred in the video itself. Nothing to reveal.'}
           </span>
         ) : event.vehicle?.plate || reviewable ? (
           isRevealed ? (
@@ -449,7 +449,7 @@ export function EventDetail({
           ) : publicSample && event.vehicle ? (
             <section aria-label="Vehicle documents" className="rounded-[10px] border border-line bg-ink-1 p-4">
               <h3 className="panel-title mb-2">Vehicle documents</h3>
-              <p className="text-[14px] text-fg-2">{event.camera_id === CLOSE_CAMERA ? 'Not asked. Only the government\'s Vahan service knows the papers of a real number.' : 'Not checked. The plate is too small to read in this video, and TRAZEAI does not guess a plate.'}</p>
+              <p className="text-[14px] text-fg-2">{event.camera_id === CLOSE_CAMERA ? 'Not asked. Only the government\'s Vahan service knows the papers of a real number.' : isRoadTest(event.camera_id) ? 'Not looked up. This is a stranger on the road, filmed only to test the models.' : 'Not checked. The plate is too small to read in this video, and TRAZEAI does not guess a plate.'}</p>
             </section>
           ) : null}
           <section aria-label="Audit trail" className="rounded-[10px] border border-line bg-ink-1 p-4">

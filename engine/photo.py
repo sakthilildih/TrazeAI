@@ -21,6 +21,7 @@ SIZE = dict(helmet=640, plate=640, phone=480, riders=224)
 BIKE_SURE, HEAD_SURE, BARE_SURE, PHONE_SURE, PLATE_SURE, THREE_SURE = 0.4, 0.35, 0.5, 0.5, 0.4, 0.7
 READ_SURE = 0.8  # a number below this is shown as "not sure", and nothing is looked up with it
 
+THREADS = 0  # processor cores for each model, 0: all. closeup.py runs several at once and gives each a few
 LETTERS, DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789"
 STATES = set("AN AP AR AS BH BR CG CH DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD OR PB PY RJ SK TG TN TR TS UK UP WB".split())
 AS_DIGIT = dict(O="0", Q="0", D="0", U="0", I="1", L="1", J="1", Z="2", A="4", S="5", G="6", T="7", B="8")
@@ -39,6 +40,7 @@ def load(name):
             out[at:at + n] = np.frombuffer(raw, "<f4", n, start)
         at += n
     options, data = ort.SessionOptions(), out.tobytes()
+    options.intra_op_num_threads = THREADS
     options.add_external_initializers_from_files_in_memory(["w"], [data], [len(data)])
     return ort.InferenceSession(str(MODELS / f"{name}.onnx"), options, providers=["CPUExecutionProvider"])
 

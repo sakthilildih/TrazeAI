@@ -1,6 +1,6 @@
 /**
  * Real road videos that the engine has gone through (engine/run.py). Each clip is a folder in
- * public/footage with the video (faces and plates blurred into the picture), the detections file and
+ * public/footage with the video (public clips have faces and plates blurred into the picture), the detections file and
  * one set of pictures per violation.
  */
 import { useEffect, useState } from 'react'
@@ -8,6 +8,10 @@ import type { Camera, DetectionsFile } from '../api/types'
 
 export interface Clip {
   key: string
+  /** I filmed it on a public road. It is shown as filmed, but no plate is looked up. */
+  road?: boolean
+  /** Speed limit used for the test, km/h. */
+  limit?: number
   /** Filmed by us, and everyone in it agreed: the plate may be read and its papers checked. */
   own?: boolean
   /** Camera id the events are filed under. */
@@ -18,6 +22,11 @@ export interface Clip {
 }
 
 export const CLIPS: Clip[] = [
+  { key: 'junction', cameraId: 'clip-junction', name: 'Junction', get: null, road: true, limit: 50 },
+  { key: 'market', cameraId: 'clip-market', name: 'Market road', get: null, road: true, limit: 50 },
+  { key: 'wall-c', cameraId: 'clip-wall-c', name: 'Metro road 1', get: null, road: true, limit: 50 },
+  { key: 'wall-b', cameraId: 'clip-wall-b', name: 'Metro road 2', get: null, road: true, limit: 50 },
+  { key: 'wall-a', cameraId: 'clip-wall-a', name: 'Metro road 3', get: null, road: true, limit: 50 },
   { key: 'street-test', cameraId: 'clip-street-test', name: 'My street test', get: null, own: true },
   { key: 'mumbai', cameraId: 'clip-mumbai', name: 'Mumbai road', get: 'https://pixabay.com/videos/id-120678/' },
   { key: 'mandalay', cameraId: 'clip-mandalay', name: 'Mandalay junction', get: null },
@@ -29,17 +38,20 @@ export const clipUrl = (clip: Clip, file: string) => `${import.meta.env.BASE_URL
 export const CLOSE_CAMERA = 'clip-close'
 export const CLOSE_CREDIT = 'Tamil Nadu, used with permission. Faces are blurred'
 
+/** My own road test clips: shown as filmed, nothing is blurred in them. */
+export const isRoadTest = (cameraId: string) => CLIPS.some((c) => c.road && c.cameraId === cameraId)
+
 /** The clips as cameras, so their events can be filtered and reviewed like any other. */
-export const CLIP_CAMERAS: Camera[] = [...CLIPS, { cameraId: CLOSE_CAMERA, name: 'Close camera', own: false }].map((c) => ({
+export const CLIP_CAMERAS: Camera[] = [...CLIPS, { cameraId: CLOSE_CAMERA, name: 'Close camera' } as Clip].map((c) => ({
   id: c.cameraId,
   name: c.name,
   lat: 0,
   lon: 0,
   status: 'online',
   scene: 'Recorded road video',
-  stream: { kind: 'file', label: c.own ? 'My own test video, faces blurred' : 'Public video, faces and plates blurred', public_sample: true },
+  stream: { kind: 'file', label: c.road ? 'My road test, Chennai' : c.own ? 'My own test video, faces blurred' : 'Public video, faces and plates blurred', public_sample: true },
   frame: { width: 1920, height: 1080, fps: 30 },
-  speed_limit_kmh: 40,
+  speed_limit_kmh: c.limit ?? 40,
   calibration: null,
   zones: [],
   led_board_id: 'led-01',

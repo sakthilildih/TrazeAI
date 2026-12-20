@@ -4,11 +4,20 @@
  * Model tests: training/train.py. Crash: training/crash.py.
  */
 import type { AccuracyRow } from '../api/types'
+import road from './street.json'
 import test from './test-results.json'
 
 const pair = (v: number[]): [number, number] => [v[0], v[1]]
 
 export const ACCURACY: AccuracyRow[] = [
+  {
+    id: 'road_test',
+    name: 'My road test in Chennai',
+    status: 'tested',
+    tested_on: `${road.clips} clips I filmed on 20 December 2026, ${Math.round(road.seconds)} seconds, ${road.vehicles} vehicles`,
+    right: [road.right, road.judged],
+    says: `No helmet and three on a bike, judged by eye. It missed ${road.missed} bare heads and one group of three, and ${road.too_short} bikes passed too quickly. Some limits were set while looking at these clips, so this is not an independent test.`,
+  },
   {
     id: 'no_helmet',
     name: 'No helmet',

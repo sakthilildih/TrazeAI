@@ -5,6 +5,7 @@ import { Logo } from '../../components/shell/Logo'
 import { cx } from '../../lib/cx'
 
 const NAV = [
+  ['road-test', 'Road test'],
   ['problem', 'Problem'],
   ['checks', 'What it does'],
   ['board', 'The board'],

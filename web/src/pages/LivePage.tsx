@@ -12,7 +12,7 @@ import { useReducedMotion } from '../lib/hooks'
 import { onLedMessage } from '../store/events'
 import { useBoard } from '../store/board'
 import { useCameras } from '../store/cameras'
-import { CLIPS, clipUrl, useClip } from '../lib/clips'
+import { CLIPS, clipUrl, isRoadTest, useClip } from '../lib/clips'
 import { ClipMissing, ClipView } from '../components/video/ClipView'
 import { LedPanel } from '../components/led/LedMatrix'
 import type { LedContent } from '../components/led/matrix'
@@ -61,10 +61,9 @@ export default function LivePage() {
   // The first choice is a real road video. ?source= keeps the choice in the address.
   const [params, setParams] = useSearchParams()
   const asked = params.get('source')
-  const [street, mumbai] = [useClip(CLIPS[0]), useClip(CLIPS[1])]
-  const clips = street.status === 'ready' ? CLIPS : CLIPS.filter((c) => !c.own)
-  const gone = mumbai.status === 'missing' || mumbai.status === 'no_video'
-  const clip = CLIPS.find((c) => c.key === asked) ?? (street.status === 'ready' ? CLIPS[0] : gone ? CLIPS[2] : CLIPS[1])
+  const [street, mumbai] = [useClip(CLIPS.find((c) => c.own)), useClip(CLIPS.find((c) => c.key === 'mumbai'))]
+  const clips = CLIPS.filter((c) => (!c.own || street.status === 'ready') && (c.key !== 'mumbai' || mumbai.status === 'ready'))
+  const clip = CLIPS.find((c) => c.key === asked) ?? CLIPS[0]
   const source = clip.key
   const start = Number(params.get('t')) || 0
   const clipState = useClip(clip)
@@ -93,7 +92,7 @@ export default function LivePage() {
     if (!demo) return
     const entry = (item: BoardItem, status: BoardDisplay['status'], held_reason?: string): Omit<BoardDisplay, 'id' | 'demo'> => ({
       board_id: BOARD_ID,
-      camera_id: item.meta?.camera_id ?? CLIPS[1].cameraId,
+      camera_id: item.meta?.camera_id ?? CLIPS[0].cameraId,
       event_id: item.msg.event_id ?? null,
       at: toIsoIst(Date.now()),
       status,
@@ -128,7 +127,7 @@ export default function LivePage() {
         eventId: ev.id,
       })
       if (!msg) return
-      const photo = msg.kind !== 'violation' ? 'off' : closeUp && pol.photo !== 'off' ? 'faces_blurred' : pol.photo
+      const photo = msg.kind !== 'violation' ? 'off' : isRoadTest(ev.camera_id) && pol.photo !== 'off' ? 'faces_visible' : closeUp && pol.photo !== 'off' ? 'faces_blurred' : pol.photo
       const item: BoardItem = {
         msg: photo === 'off' ? msg : { ...msg, photo: { event_id: ev.id, url: closeUp ?? undefined, faces: photo === 'faces_visible' ? 'visible' : 'blurred' } },
         meta: {
@@ -245,7 +244,7 @@ export default function LivePage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
             <Segmented
               label="What the camera shows"
-              className="max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5"
+              className="flex-wrap max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center max-sm:[&>button]:px-1.5"
               value={source}
               onChange={(v) => setParams({ source: v }, { replace: true })}
               options={clips.map((c) => ({ value: c.key, label: c.name }))}
@@ -278,7 +277,7 @@ export default function LivePage() {
               <p className="mt-1.5">On-screen copy of LED board 01 beside {camName}.</p>
               <p className="mt-1 flex items-start gap-1.5 font-semibold text-fg">
                 <EyeOff aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                {clip.own ? 'Faces stay blurred.' : 'Public video: faces stay blurred and no plate is shown, whatever the settings.'}
+                {clip.road ? 'My own road test. The clip is shown as filmed, and the board shows no number plate.' : clip.own ? 'Faces stay blurred.' : 'Public video: faces stay blurred and no plate is shown, whatever the settings.'}
               </p>
               <a href={`${import.meta.env.BASE_URL}board/${BOARD_ID}`} target="trazeai-board" className="link mt-2 inline-flex items-center gap-1.5 font-semibold">
                 Open the board in its own window <ExternalLink aria-hidden className="size-3.5" />
@@ -287,7 +286,7 @@ export default function LivePage() {
             </div>
             <PlateCheck
               read={plate?.source === source ? plate.read : null}
-              hint={clip.own ? 'The next vehicle that comes close is read here.' : 'This camera is too far away to read a plate. My close pictures can be read: open “Test a picture”.'}
+              hint={clip.road ? 'These are strangers, so their papers are not looked up. Open “Test a picture” to see the paper check.' : clip.own ? 'The next vehicle that comes close is read here.' : 'This camera is too far away to read a plate. My close pictures can be read: open “Test a picture”.'}
             />
           </div>
         </div>

@@ -1,5 +1,5 @@
 /**
- * A real road video with the engine's boxes drawn on it. Faces and plates are blurred in the video
+ * A real road video with the engine's boxes drawn on it. In public clips, faces and plates are blurred in the video
  * itself (engine/run.py), so nothing has to be hidden here. Under it, a timeline with a mark for
  * every violation: one click goes there.
  */
@@ -163,7 +163,7 @@ export function ClipView({
         <p className="osd pointer-events-none absolute top-3 left-4 text-[13px] max-sm:top-2 max-sm:left-2.5 max-sm:text-[11px]">{file.source.place ?? clip.name}</p>
         <p className="pointer-events-none absolute bottom-3.5 left-4 inline-flex items-center gap-1.5 rounded bg-black/70 px-2 py-1 text-[12.5px] font-semibold text-white max-sm:bottom-2 max-sm:left-2 max-sm:text-[11px]">
           <EyeOff aria-hidden className="size-3.5" />
-          {clip.own ? 'Real video, faces blurred' : 'Real video, faces and plates blurred'}
+          {clip.road ? 'My road test, Chennai' : clip.own ? 'Real video, faces blurred' : 'Real video, faces and plates blurred'}
         </p>
         <div className="pointer-events-none absolute right-4 bottom-3 max-sm:right-2 max-sm:bottom-2">
           <SpeedSign kmh={file.source.speed_limit_kmh ?? 40} title="Speed limit set for this demo. The real limit of this road is not known." />

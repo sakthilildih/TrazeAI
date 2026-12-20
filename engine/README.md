@@ -71,6 +71,29 @@ Wrong side, tested with `training/test_one_way.py` on four public videos of CATT
 wrong-way riders found, no false alarm. The settings were chosen on two of the videos; in the other two it found 6 of 6.
 Seven of the eight misses are in one video (140-6).
 
+## My road test
+
+Five clips that I filmed in Chennai on 20 December 2026 with a phone (4K, 60 pictures a second, held in the hand).
+
+```
+.venv/bin/python engine/street.py            # needs the 4K clips, which are too large for this repository
+.venv/bin/python engine/street.py --sum      # only the totals, for web/src/content/street.json
+```
+
+| File | What it does |
+| --- | --- |
+| `street.py` | Puts it together: follow, judge, write |
+| `ruler.py` | Takes out the shake of the hand, and works out the camera from the wheels and roofs of known cars, so that pixels become metres |
+| `closeup.py` | Cuts each near bike out of the 4K picture, makes it clearer, runs every model on both pictures, and lets up to 12 pictures vote |
+| `road_review.json` | What was seen by eye: wrong alerts and misses |
+
+A vehicle near the camera is too large for the vehicle model, which learned from far cameras. So each picture is checked at three sizes.
+A head is bare only when the helmet model says so on the original and on the clearer cut-out. Three on a bike needs the head count and the rider model. A phone in a holder does not count.
+
+Result: 273 vehicles, 107 speeds, 1,056 close-ups, 63 plates read, 38 alerts. By eye, 36 of 37 alerts were right, one grey helmet was taken for a bare head,
+and the speed alert could not be judged. Missed: 6 bare heads and one group of three. 11 bikes had fewer than three clear pictures. Some limits were set while looking at these clips.
+The speed was not compared with a speed gun. The clips are shown as filmed; `BLUR = True` in `street.py` covers faces and plates. No plate is looked up.
+
 ## Your own video
 
 Film a road from near (everyone in it must agree), then:

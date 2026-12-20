@@ -4,25 +4,62 @@
 
 # TRAZEAI
 
+**I stood on real roads in Chennai, filmed the traffic, and ran every model on it.**
+
 **One normal road camera. Nine safety features. The rider is told right there, on an LED board.**
 
 A rider passes without a helmet. An ordinary CCTV camera sees it, the LED board on the same road says so, and the case goes to an officer.
 No special number plate camera. No fine without a person.
 
 [![CI](https://github.com/sakthilildih/TrazeAI/actions/workflows/ci.yml/badge.svg)](https://github.com/sakthilildih/TrazeAI/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-62%20passing-157F3D)](#tests)
+[![Tests](https://img.shields.io/badge/tests-69%20passing-157F3D)](#tests)
 ![Own models](https://img.shields.io/badge/own%20AI%20models-5-FFC629)
 ![Trained on](https://img.shields.io/badge/trained%20on-50%2C226%20pictures-20242B)
 ![On-device AI](https://img.shields.io/badge/AI-on%20the%20device-22305E)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-[Demo video](submission/TRAZEAI-demo.mp4) · [Pitch deck](submission/TRAZEAI-pitch.pdf) · [Idea document](submission/TRAZEAI-idea.pdf) · [Run it with one file](#4-setup-and-run) · [Results](#6-results)
+[Demo video](submission/TRAZEAI-demo.mp4) · [My road test](#tested-on-real-roads-by-me) · [Pitch deck](submission/TRAZEAI-pitch.pdf) · [Idea document](submission/TRAZEAI-idea.pdf) · [Run it with one file](#4-setup-and-run) · [Results](#6-results)
 
-<img src="docs/images/demo.gif" width="840" alt="My models check two road photos: no helmet, three on a bike, number plate, fine and LED board">
+<img src="docs/images/street/road.gif" width="840" alt="Me filming beside the road, then every vehicle with its speed, then one bike cut out, made clearer and checked by every model">
 
-<sub>Real screen recording. The models run inside the browser.</sub>
+<sub>My own clips, filmed on 20 December 2026, with the real result on them.</sub>
 
 </div>
+
+## Tested on real roads, by me
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/street/me-road.jpg" alt="Me, filming beside the road"></td>
+<td width="33%"><img src="docs/images/street/me-close.jpg" alt="The phone that filmed the clips"></td>
+<td width="33%"><img src="docs/images/street/me-wide.jpg" alt="The same road, seen from further away"></td>
+</tr>
+</table>
+
+Datasets are one thing, a real road is another. So I stood beside the road with my phone and filmed **5 clips, 160 seconds**, at a junction, a market road and a road with metro work. The engine checked them afterwards.
+
+| Vehicles followed | Speeds measured | Close-ups checked by every model | Number plates read | Alerts |
+| --- | --- | --- | --- | --- |
+| **273** | **107** | **1,056** | **63** | **38** |
+
+**What happens to each bike**
+
+1. **Follow** it, and measure its speed. The known size of cars on the road is the ruler.
+2. **Cut it out** of the 4K video, up to 12 times.
+3. **Make it clearer:** less noise, more light, sharper edges.
+4. **Run every model:** helmet, people on the bike, phone, number plate.
+5. **Decide:** at least half of the pictures must agree. Wrong side and speed come from the video.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/street/case-three.jpg" alt="Three on a bike without helmets"></td>
+<td width="50%"><img src="docs/images/street/case-fast.jpg" alt="No helmet and too fast"></td>
+</tr>
+</table>
+
+**How good was it?** Checked by eye, **36 of 37 alerts were right** (36 for no helmet, 1 for three on a bike). One grey helmet was taken for a bare head. The 38th alert is for speed, which nobody can judge by eye.
+It missed 6 bare heads and one group of three, and 11 bikes passed too quickly to decide. It raised no alert for wrong side or phone.
+Some limits were set while looking at these clips, so this is a first road test, not an independent one. [See all 38 alerts](docs/images/street/alerts.jpg), [how it works](engine/README.md#my-road-test).
 
 | | |
 | --- | --- |
@@ -35,7 +72,7 @@ No special number plate camera. No fine without a person.
 | You score | Look here |
 | --- | --- |
 | Road safety impact | [Impact and how I measure it](#road-safety-impact) |
-| Proof of concept | [Run it with one file](#4-setup-and-run), [62 tests](#tests), [results and where it fails](#6-results) |
+| Proof of concept | [My own road test](#tested-on-real-roads-by-me), [run it with one file](#4-setup-and-run), [69 tests](#tests), [results and where it fails](#6-results) |
 | Novelty | [Nine things from one normal camera](#one-normal-camera-nine-things-it-can-do), told to the rider at once |
 | Technical soundness | [How it works, 9 models](#3-how-it-works) |
 | Problem and evidence | [The problem and the maths](#1-theme-and-problem), [sources](#sources) |
@@ -97,7 +134,7 @@ rider is still on that road, and sends the case to an officer. **Nothing becomes
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/images/features/f-way.webp" width="100%" alt="Wrong side"><br><b>4. Wrong side</b><br><b>Finds who rides against the traffic. Nobody has to draw an arrow.</b><br><br>The road is cut into 32 × 18 cells. Each cell learns its direction from 5 or more vehicles. A rider who goes against it (cos below −0.7) in 8 of 10 frames is caught.<br><br><b>Test:</b> 18 of 18 alerts right, 18 of 26 found (20 minutes, 448 riders).</td>
-<td width="33%" valign="top"><img src="docs/images/features/f-speed.webp" width="100%" alt="Speed"><br><b>5. Speed</b><br><b>Tells a fast rider to slow down.</b><br><br>Lane lines are the ruler: a homography turns pixels into metres, and a line is fitted through 1.2 seconds of movement. The alert starts at 5 km/h over the limit.<br><br><b>Test:</b> An estimate, not yet compared with a speed gun. Never a fine.</td>
+<td width="33%" valign="top"><img src="docs/images/features/f-speed.webp" width="100%" alt="Speed"><br><b>5. Speed</b><br><b>Tells a fast rider to slow down.</b><br><br>Lane lines are the ruler: a homography turns pixels into metres, and a line is fitted through 1.2 seconds of movement. The alert starts at 5 km/h over the limit.<br><br><b>Test:</b> 107 vehicles in my road test. An estimate, not yet compared with a speed gun. Never a fine.</td>
 <td width="33%" valign="top"><img src="docs/images/features/f-plate.webp" width="100%" alt="Number plate"><br><b>6. Number plate</b><br><b>Finds the plate and reads it, with one line or two.</b><br><br>My YOLO11s detector finds the plate and PaddleOCR reads it. The text must fit the Indian pattern, so a 5 read as S, or a 0 read as O, is put right. On video, 3 frames must give the same number.<br><br><b>Test:</b> Plate found: 94% right, 97% found (187 photos). Needs a near camera.</td>
 </tr>
 <tr>
@@ -189,14 +226,14 @@ It needs the internet and about 8 GB of free space. The website comes first; the
 | --- | --- |
 | `start.bat` or `bash start.sh` | Sets up everything and opens the website |
 | `start.bat engine` or `bash start.sh engine` | Also runs the engine on the sample road video and shows the result |
-| `start.bat check` or `bash start.sh check` | Sets up everything and runs all 62 tests |
+| `start.bat check` or `bash start.sh check` | Sets up everything and runs all 69 tests |
 
 **Then try these pages:**
 
 | Page | Try this |
 | --- | --- |
 | `/app/test` | Click a photo: helmet, three on a bike, phone, number plate, fine, LED board |
-| `/app/live` | A real road video with what the engine found |
+| `/app/live` | My own road clips with what the engine found |
 | `/app/violations` | Wrong side clips, and the officer's queue: approve or reject |
 | `/app/crash` | Run the crash model, see the ambulance called by itself (simulated) |
 | `/app/documents` | From a road picture to the insurance (simulated Vahan) |
@@ -230,11 +267,11 @@ More: [engine/README.md](engine/README.md), [docs/TRAINING.md](docs/TRAINING.md)
 
 ### Tests
 
-62 unit tests check the rules, the tracking, the number plates, the fines, the LED board and the crash alarm. Some of them run
+69 unit tests check the rules, the tracking, the number plates, the fines, the LED board and the crash alarm. Some of them run
 the real models on the real sample photos. GitHub runs all of them after every push.
 
 ```bash
-.venv/bin/python -m unittest discover -s tests   # 38 tests: engine and real models
+.venv/bin/python -m unittest discover -s tests   # 45 tests: engine and real models
 cd web && npm test                               # 24 tests: website
 ```
 
@@ -292,10 +329,11 @@ Step by step, with 3D models: website page `/app/hardware`. Facts: [web/src/cont
 
 ## 6. Results
 
-All tests use pictures or videos that the model did not learn from.
+All tests use pictures or videos that the models did not learn from.
 
 | Check | Test | Alerts that were right | Real cases found |
 | --- | --- | --- | --- |
+| **My road test: no helmet, three on a bike** | 5 clips I filmed in Chennai, 273 vehicles, checked by eye | **36 of 37** | 36 of 43 |
 | Helmet, near camera | 253 Indian photos | 88% | 83% |
 | Helmet, near camera | 96 road camera pictures, Tamil Nadu, checked by hand | 66 of 66 | about 9 of 10 |
 | Helmet, far street camera | 36 clips, 353 motorbikes | **51 of 96** | **51 of 109** |

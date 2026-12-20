@@ -183,7 +183,7 @@ def phone_at_head(phones, heads):
     return best
 
 
-def faces(path):
+def faces(path, largest=0.07):
     """Faces anywhere in the picture, also behind a windscreen. Only used to blur them."""
     out, net = {}, None
     for t, im in video(path):
@@ -191,21 +191,40 @@ def faces(path):
             net = cv2.FaceDetectorYN.create(str(ROOT / "models/yunet/face_detection_yunet_2023mar.onnx"), "", (im.shape[1], im.shape[0]), 0.5)
         _, f = net.detect(im)
         if f is not None:
-            b = f[(f[:, 14] > 0.6) & (f[:, 2] < 0.07 * im.shape[1]), :4]  # a larger "face" is something else
+            b = f[(f[:, 14] > 0.6) & (f[:, 2] < largest * im.shape[1]), :4]  # a larger "face" is something else
             out[t] = np.concatenate([b[:, :2], b[:, :2] + b[:, 2:]], 1)
     return out
 
 
-def look_at(path, eyes, steady_at=None, walkers=True, riders=True, say=print):
+# The vehicle model learned from far CCTV, where a bike is small. On a near camera every picture is made smaller, so that
+# a near bike looks like a far one again: (input size, least and most height of a vehicle, as part of the picture).
+NEAR_LOOKS = ((256, 0.50, 9), (416, 0.20, 0.75), (640, 0, 0.30))
+
+
+def vehicles(eyes, im, near):
+    """The vehicles in one picture, with the classes of the tracker."""
+    if not near:
+        v = eyes("vehicles", [im], 1280, 0.12)[0]
+    else:
+        looks = []
+        for size, least, most in NEAR_LOOKS:
+            d = eyes("vehicles", [im], size, 0.2)[0]
+            tall = (d[:, 3] - d[:, 1]) / im.shape[0]
+            looks.append(d[(tall >= least) & (tall < most)])
+        v = np.concatenate(looks)
+        v = v[np.argsort(-v[:, 4])]
+    v[:, 5] = [UVH[int(c)] for c in v[:, 5]]
+    return v[T.singles(v)]
+
+
+def look_at(path, eyes, steady_at=None, walkers=True, riders=True, say=print, near_camera=False):
     """Runs the models on every picture. This is the slow part, so its result is saved and used again.
     walkers: also look for people on foot. riders: also look closely at the people on each two-wheeler."""
     out, steady = [], None
     if steady_at is not None:
         steady = Steady(next(im for t, im in video(path) if t >= steady_at))
     for n, (t, im) in enumerate(video(path)):
-        v = eyes("vehicles", [im], 1280, 0.12)[0]
-        v[:, 5] = [UVH[int(c)] for c in v[:, 5]]
-        v = v[T.singles(v)]
+        v = vehicles(eyes, im, near_camera)
         if walkers:
             p = eyes("people", [im], 1280, 0.2, [PERSON, BICYCLE, BIKE])[0]
             two, p = p[p[:, 5] != PERSON], p[p[:, 5] == PERSON]

@@ -1,0 +1,9 @@
+{
+ "note": "Every alert of the road test was looked at by eye, and every near bike without an alert. A speed alert cannot be judged by eye.",
+ "wrong": ["wall-c-161-no_helmet"],
+ "not_judged": ["junction-264-overspeed"],
+ "missed_bare_head": ["wall-b-6", "wall-b-12", "wall-b-92", "wall-c-124", "wall-c-157", "market-162"],
+ "missed_three": ["junction-221"],
+ "too_short": ["market-1", "market-10", "market-78", "market-167", "market-184", "junction-7", "junction-121", "junction-129", "junction-186", "junction-192", "wall-c-4"],
+ "cases": ["market-117-triple_riding", "wall-b-30-no_helmet", "junction-264-overspeed", "market-100-no_helmet", "wall-a-11-no_helmet", "junction-196-no_helmet", "wall-c-122-no_helmet", "junction-17-no_helmet"]
+}

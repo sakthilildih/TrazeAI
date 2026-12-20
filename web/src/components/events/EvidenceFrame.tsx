@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { TrazeEvent } from '../../api/types'
 import { osdStamp } from '../../lib/format'
 import { eventHeadline } from '../../lib/eventText'
-import { CLOSE_CAMERA } from '../../lib/clips'
+import { CLOSE_CAMERA, isRoadTest } from '../../lib/clips'
 import { cx } from '../../lib/cx'
 import { EventIcon } from '../ui/EventIcon'
 import { PlateText } from '../ui/primitives'
@@ -17,7 +17,7 @@ function RealEvidence({ event, cameraName, className, children }: { event: Traze
     <figure className={cx('@container', className)}>
       <div className={cx('grid gap-2', close_up_url && '@xl:grid-cols-[minmax(0,2.9fr)_minmax(0,1fr)]')}>
         <div className="relative aspect-video overflow-hidden rounded-[8px] bg-ink-3">
-          <img src={snapshot_url} alt={`${eventHeadline(event)}. Frame from the video, faces and plates blurred.`} className="absolute inset-0 size-full object-cover" />
+          <img src={snapshot_url} alt={`${eventHeadline(event)}. Frame from the video${isRoadTest(event.camera_id) ? '' : ', faces and plates blurred'}.`} className="absolute inset-0 size-full object-cover" />
           {box ? (
             <div
               aria-hidden
@@ -41,7 +41,7 @@ function RealEvidence({ event, cameraName, className, children }: { event: Traze
         {close_up_url ? (
           <div className="grid grid-cols-2 gap-2 @xl:grid-cols-1 @xl:grid-rows-[minmax(0,1fr)_auto]">
             <div className="relative overflow-hidden rounded-[8px] bg-ink-3 @max-xl:aspect-square">
-              <img src={close_up_url} alt="The same vehicle close up, faces blurred" className="absolute inset-0 size-full object-cover" />
+              <img src={close_up_url} alt={`The same vehicle close up${isRoadTest(event.camera_id) ? '' : ', faces blurred'}`} className="absolute inset-0 size-full object-cover" />
             </div>
             <div className="flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[8px] bg-ink-3 px-3 py-3 text-center">
               <span className="text-[13px] text-fg-2">Number plate</span>
@@ -58,7 +58,7 @@ function RealEvidence({ event, cameraName, className, children }: { event: Traze
         ) : null}
       </div>
       <figcaption className="mt-1.5 text-[13px] text-fg-2">
-        <span className="font-[620] text-fg">{event.camera_id === CLOSE_CAMERA ? 'Real road camera picture.' : 'Frame from a real public video.'}</span> {credit ? `${credit}.` : null}
+        <span className="font-[620] text-fg">{event.camera_id === CLOSE_CAMERA ? 'Real road camera picture.' : isRoadTest(event.camera_id) ? 'My own road test.' : 'Frame from a real public video.'}</span> {credit ? `${credit}.` : null}
       </figcaption>
     </figure>
   )

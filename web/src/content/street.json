@@ -1,0 +1,78 @@
+{
+ "clips": 5,
+ "seconds": 159.7,
+ "vehicles": 273,
+ "bikes": 165,
+ "speeds": 107,
+ "looks": 1056,
+ "plates": 63,
+ "alerts": 38,
+ "no_helmet": 36,
+ "triple_riding": 1,
+ "overspeed": 1,
+ "wrong_side": 0,
+ "phone_use": 0,
+ "judged": 37,
+ "right": 36,
+ "missed": 6,
+ "missed_three": 1,
+ "too_short": 11,
+ "cases": [
+  {
+   "clip": "market",
+   "t": 10.8,
+   "picture": "117-triple_riding-near.jpg",
+   "says": "Three on a bike",
+   "detail": "3 of 6 pictures agree, about 14 km/h"
+  },
+  {
+   "clip": "wall-b",
+   "t": 9.4,
+   "picture": "30-no_helmet-near.jpg",
+   "says": "No helmet",
+   "detail": "10 of 11 pictures agree, about 29 km/h"
+  },
+  {
+   "clip": "junction",
+   "t": 45.4,
+   "picture": "264-overspeed-near.jpg",
+   "says": "Too fast",
+   "detail": "About 58 km/h, limit set to 50"
+  },
+  {
+   "clip": "market",
+   "t": 8.2,
+   "picture": "100-no_helmet-near.jpg",
+   "says": "No helmet",
+   "detail": "4 of 4 pictures agree, about 16 km/h"
+  },
+  {
+   "clip": "wall-a",
+   "t": 3.4,
+   "picture": "11-no_helmet-near.jpg",
+   "says": "No helmet",
+   "detail": "9 of 9 pictures agree"
+  },
+  {
+   "clip": "junction",
+   "t": 27.6,
+   "picture": "196-no_helmet-near.jpg",
+   "says": "No helmet",
+   "detail": "6 of 6 pictures agree, about 36 km/h"
+  },
+  {
+   "clip": "wall-c",
+   "t": 18.8,
+   "picture": "122-no_helmet-near.jpg",
+   "says": "No helmet",
+   "detail": "9 of 9 pictures agree, about 27 km/h"
+  },
+  {
+   "clip": "junction",
+   "t": 2.8,
+   "picture": "17-no_helmet-near.jpg",
+   "says": "No helmet",
+   "detail": "3 of 6 pictures agree, about 29 km/h"
+  }
+ ]
+}
