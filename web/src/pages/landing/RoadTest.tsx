@@ -17,7 +17,7 @@ const FIGURES = [
 ] as const
 const STEPS = [
   ['Follow', 'Every vehicle is found 10 times a second and keeps one number. Its speed comes from the size of known cars on the road.'],
-  ['Cut out', 'A bike that comes near is cut out of the 4K video, up to 12 times.'],
+  ['Cut out', 'A bike that comes near is cut out of the phone camera video, up to 12 times.'],
   ['Make clearer', 'Less noise, more light in dark parts, sharper edges. Nothing is invented.'],
   ['Run every model', 'Helmet, people on the bike, phone and number plate. The helmet model must agree on the original and on the clearer picture.'],
   ['Decide', 'At least half of the pictures must say the same. Speed and direction come from the video.'],

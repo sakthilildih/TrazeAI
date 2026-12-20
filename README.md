@@ -45,7 +45,7 @@ Datasets are one thing, a real road is another. So I stood beside the road with 
 **What happens to each bike**
 
 1. **Follow** it, and measure its speed. The known size of cars on the road is the ruler.
-2. **Cut it out** of the 4K video, up to 12 times.
+2. **Cut it out** of the phone camera video, up to 12 times.
 3. **Make it clearer:** less noise, more light, sharper edges.
 4. **Run every model:** helmet, people on the bike, phone, number plate.
 5. **Decide:** at least half of the pictures must agree. Wrong side and speed come from the video.
@@ -297,7 +297,7 @@ Ultralytics YOLO11 and models trained from it are under AGPL-3.0, so this projec
 
 | Part | Price |
 | --- | --- |
-| 4K network camera (one that is already on the pole works too) | ₹17,249 |
+| Network camera (one that is already on the pole works too) | ₹17,249 |
 | Small AI computer, RDK X3 4 GB | ₹6,216 |
 | Infrared night light | ₹1,500 |
 | LED board, about 4 × 2 ft | ₹18,871 |
@@ -315,7 +315,7 @@ flowchart LR
   P -->|12 V| N[Infrared night light]
   P -->|5 V 3 A, USB-C| R[RDK X3<br>AI computer]
   P -->|5 V| K[LED card<br>Colorlight 5A-75B]
-  C[4K camera] <-->|one cable:<br>picture and power| S
+  C[Network camera] <-->|one cable:<br>picture and power| S
   S <-->|network| R
   R -->|USB to network| K
   K -->|flat ribbons| L[LED board<br>15 P10 modules]
@@ -358,7 +358,7 @@ The Vahan answer, the ambulance and police call, SMS messages and fines. The web
 
 ## 7. Demo and pitch links
 
-- Video: [submission/TRAZEAI-demo.mp4](submission/TRAZEAI-demo.mp4), 1 minute 59 seconds
+- Video: [submission/TRAZEAI-demo.mp4](submission/TRAZEAI-demo.mp4), 2 minutes 4 seconds
 - Pitch deck: [submission/TRAZEAI-pitch.pdf](submission/TRAZEAI-pitch.pdf)
 - Idea document: [submission/TRAZEAI-idea.pdf](submission/TRAZEAI-idea.pdf)
 

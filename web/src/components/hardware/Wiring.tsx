@@ -188,7 +188,7 @@ export function Wiring({ step, part, onPart }: { step: number; part: PartId | nu
               <circle cx={70} cy={113} r={3} fill="#5aa9ff" />
               <rect x={150} y={111} width={30} height={5} rx={2} fill="#98a2b0" />
               <Text x={132} y={159} bold mid>
-                4K camera
+                Network camera
               </Text>
             </>,
           )}

@@ -1,5 +1,5 @@
 """My own road test: near video from a phone, filmed in Chennai. Every vehicle gets a speed, and every near bike is cut
-out of the 4K picture, made clearer, and checked by all models.
+out of the phone camera picture, made clearer, and checked by all models.
 
     .venv/bin/python engine/street.py                 all clips in clips.json with "near"
     .venv/bin/python engine/street.py --sum           only the totals
@@ -54,7 +54,7 @@ def rejoin(seen, names):
 
 
 def see(key, clip):
-    """The slow part: all models on ten pictures a second, the movement of the hand, and the close-ups in 4K."""
+    """The slow part: all models on ten pictures a second, the movement of the hand, and the close-ups at full size."""
     path = ROOT / clip["video"]
     pictures = look_at(path, Eyes(), say=lambda *a, **b: None, near_camera=True)
     ruler.hold_still(pictures, video(path))

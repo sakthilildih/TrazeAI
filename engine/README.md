@@ -73,10 +73,10 @@ Seven of the eight misses are in one video (140-6).
 
 ## My road test
 
-Five clips that I filmed in Chennai on 20 December 2026 with a phone (4K, 60 pictures a second, held in the hand).
+Five clips that I filmed in Chennai on 20 December 2026 with a phone camera (60 pictures a second, held in the hand).
 
 ```
-.venv/bin/python engine/street.py            # needs the 4K clips, which are too large for this repository
+.venv/bin/python engine/street.py            # needs the phone clips, which are too large for this repository
 .venv/bin/python engine/street.py --sum      # only the totals, for web/src/content/street.json
 ```
 
@@ -84,7 +84,7 @@ Five clips that I filmed in Chennai on 20 December 2026 with a phone (4K, 60 pic
 | --- | --- |
 | `street.py` | Puts it together: follow, judge, write |
 | `ruler.py` | Takes out the shake of the hand, and works out the camera from the wheels and roofs of known cars, so that pixels become metres |
-| `closeup.py` | Cuts each near bike out of the 4K picture, makes it clearer, runs every model on both pictures, and lets up to 12 pictures vote |
+| `closeup.py` | Cuts each near bike out of the phone camera picture, makes it clearer, runs every model on both pictures, and lets up to 12 pictures vote |
 | `road_review.json` | What was seen by eye: wrong alerts and misses |
 
 A vehicle near the camera is too large for the vehicle model, which learned from far cameras. So each picture is checked at three sizes.

@@ -27,7 +27,7 @@ export interface Part {
 
 export const PARTS: Record<PartId, Part> = {
   camera: {
-    name: '4K network camera',
+    name: 'Network camera',
     price: 17249,
     does: 'Films the road. One cable carries the picture down and the power up.',
     facts: ['A normal CCTV camera, not a special plate camera', 'A camera that is already on the pole works too'],

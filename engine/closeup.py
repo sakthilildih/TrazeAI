@@ -1,4 +1,4 @@
-"""The second look at a near vehicle: cut it out of the original 4K picture, make the cut-out clearer, and run every
+"""The second look at a near vehicle: cut it out of the original phone camera picture, make the cut-out clearer, and run every
 model on it. Several pictures of the same bike are checked, and they vote.
 
 Used by engine/street.py. The numbers that come out are the same kind as in rules.py, but from larger pictures.
